@@ -54,40 +54,40 @@ QRUN				= DISPLAY=${DISPLAY} qrsh -V -cwd
 IRUN      			= irun -unbuffered -sv -v93  -access rw +TB=tb -timescale 1ns/1ps +define+STD_SIM +define+HAMSA_DIX +define+HAMSA_PREFETCH -top fpgnix_tb
 IRUN_F_FILES	= -f ${PULP_ENV}/src/tb/fpgnix_tb.f
 
-_IRUN_FLAGS = ${IRUN_FLAGS}
+_XRUN_FLAGS = ${XRUN_FLAGS}
 ifeq ($(GUI), true)
-    _IRUN_FLAGS += -gui
+    _XRUN_FLAGS += -gui
 endif
 
 ifeq ($(MMAP), true)
-	_IRUN_FLAGS += -input ${PULP_ENV}/src/tb/mmap.tcl
+	_XRUN_FLAGS += -input ${PULP_ENV}/src/tb/mmap.tcl
 endif
 
 ifeq ($(RTL_SIM), true)
-    _IRUN_FLAGS += +define+RTL_SIM +define+FAKED_FAST_SIM_ALTPLL +define+SMART_UART_TB_NON_R2D2
+    _XRUN_FLAGS += +define+RTL_SIM +define+FAKED_FAST_SIM_ALTPLL +define+SMART_UART_TB_NON_R2D2
 endif
 
 ifeq ($(DI), true)
-    _IRUN_FLAGS += +define+HAMSA_DI
+    _XRUN_FLAGS += +define+HAMSA_DI
     INSTR_WIDTH = 4
 else
     INSTR_WIDTH = 1
 endif
 
 ifeq ($(CACHE), true)
-   _IRUN_FLAGS += +define+CACHE
+   _XRUN_FLAGS += +define+CACHE
 endif
 
-_IRUN_FLAGS += +define+ALTERA
-_IRUN_FLAGS += -f ${PULP_ENV}/src/tb/altera.f
+_XRUN_FLAGS += +define+ALTERA
+_XRUN_FLAGS += -f ${PULP_ENV}/src/tb/altera.f
 CLK_PERIOD = 100
 BAUD_RATE ?= 115200
-_IRUN_FLAGS += +define+CLK_PERIOD=${CLK_PERIOD}
-_IRUN_FLAGS += +define+BAUD_RATE=${BAUD_RATE}
+_XRUN_FLAGS += +define+CLK_PERIOD=${CLK_PERIOD}
+_XRUN_FLAGS += +define+BAUD_RATE=${BAUD_RATE}
 
 ifeq ($(TELNET), true)
     SOCKET = true
-    _IRUN_FLAGS += +define+R2D2_TELNET
+    _XRUN_FLAGS += +define+R2D2_TELNET
 
     TXONLY  = false
     PYSHELL = false
@@ -96,7 +96,7 @@ endif
 
 ifeq ($(PYSHELL), true)
     SOCKET = true
-    _IRUN_FLAGS += +define+R2D2_PYSHELL
+    _XRUN_FLAGS += +define+R2D2_PYSHELL
 
     TXONLY  = false
     TELNET  = false
@@ -105,7 +105,7 @@ endif
 
 ifeq ($(JTAG_UART), true)
     SOCKET = true
-    _IRUN_FLAGS += +define+R2D2_JTAG
+    _XRUN_FLAGS += +define+R2D2_JTAG
 
     PYSHELL = false
     TXONLY  = false
@@ -113,12 +113,12 @@ ifeq ($(JTAG_UART), true)
 endif
 
 ifeq ($(TRACE), true)
-    _IRUN_FLAGS += +define+TRACE_EXECUTION
+    _XRUN_FLAGS += +define+TRACE_EXECUTION
 endif
 
 ifeq ($(TXONLY), true)
     SOCKET      = true
-    _IRUN_FLAGS += +define+R2D2_TXONLY
+    _XRUN_FLAGS += +define+R2D2_TXONLY
 
     TELNET  = false
     PYSHELL = false
@@ -126,16 +126,16 @@ ifeq ($(TXONLY), true)
 endif
 
 ifeq ($(SOCKET), true)
-    _IRUN_FLAGS += +define+USE_SOCKET
+    _XRUN_FLAGS += +define+USE_SOCKET
 endif
 
 
 ifeq ($(PROBE), true)
-    _IRUN_FLAGS += -input ${PULP_ENV}/src/tb/probe_fpga.tcl
+    _XRUN_FLAGS += -input ${PULP_ENV}/src/tb/probe_fpga.tcl
 endif
 
 ifeq ($(JTAG_BITBANG), true)
-  _IRUN_FLAGS += -L${REMOTE_BITBANG_DIR} -lrbs +define+JTAG_BITBANG
+  _XRUN_FLAGS += -L${REMOTE_BITBANG_DIR} -lrbs +define+JTAG_BITBANG
   LIBRARIES += ${REMOTE_BITBANG_DIR}/librbs.so
   TOOLCHAIN = pulp
   #TODO, support toolchain=wd?
@@ -167,25 +167,25 @@ endif
 
 ifeq ($(COVERAGE), true)
   $(info ****************** COVERAGE FLAG *********************)
-  _IRUN_FLAGS +=  -uvm -define COVERAGE  +licq +nowarn+CUVWSP +nowarn+LIBNOU +nowarn+SPDUSD -linedebug -uvmlinedebug -coverage all +define+DUMP+TRN +access+rc +UVM_TESTNAME=riscv_vip_base_test
+  _XRUN_FLAGS +=  -uvm -define COVERAGE  +licq +nowarn+CUVWSP +nowarn+LIBNOU +nowarn+SPDUSD -linedebug -uvmlinedebug -coverage all +define+DUMP+TRN +access+rc +UVM_TESTNAME=riscv_vip_base_test
   IRUN_F_FILES	= -f ${PULP_ENV}/src/tb/riscv_vip_tb.f -f ${PULP_ENV}/src/tb/fpgnix_tb.f
 endif
 
 ifeq ($(SPIKE), true)
-  _IRUN_FLAGS += -L${PULP_ENV}/src/ips/spike/spike_install/lib  -lspike_dpi +define+SPIKE
+  _XRUN_FLAGS += -L${PULP_ENV}/src/ips/spike/spike_install/lib  -lspike_dpi +define+SPIKE
   IRUN_F_FILES += -f ${PULP_ENV}/src/tb/spike_sv.f
 endif
 
 
 ifneq ($(COMPLIANCE),)
-  _IRUN_FLAGS += +REF_FILE=$(COMPLIANCE)
+  _XRUN_FLAGS += +REF_FILE=$(COMPLIANCE)
   ifeq ($(PULP_SECURE), true)  
-    _IRUN_FLAGS += -defparam  pulpenix_tb.msystem.core_region_i.CORE.RISCV_CORE.PULP_SECURE=1
+    _XRUN_FLAGS += -defparam  pulpenix_tb.msystem.core_region_i.CORE.RISCV_CORE.PULP_SECURE=1
   endif
 endif
 
 ifneq ($(TIMEOUT),)
-  _IRUN_FLAGS +=  -defparam pulpenix_tb.timeout=$(TIMEOUT)
+  _XRUN_FLAGS +=  -defparam pulpenix_tb.timeout=$(TIMEOUT)
 endif
 
 
@@ -220,14 +220,14 @@ run: compile
 	mkdir -p ${APP_RUN_DIR}
 	\rm -f ${APP_RUN_DIR}/app_src_dir
 	ln -s ${APP_SRC_DIR} ${APP_RUN_DIR}/app_src_dir    
-	cd ${APP_RUN_DIR} && ${IRUN} ${_IRUN_FLAGS} ${IRUN_F_FILES}
+	cd ${APP_RUN_DIR} && ${IRUN} ${_XRUN_FLAGS} ${IRUN_F_FILES}
 
 .PHONY: run_only
 run_only: ${APP_RUN_DIR}/slm_files/app_instr.mif ${LIBRARIES}
 	mkdir -p ${APP_RUN_DIR}
 	\rm -f ${APP_RUN_DIR}/app_src_dir    
 	ln -f -s ${APP_SRC_DIR} ${APP_RUN_DIR}/app_src_dir    
-	cd ${APP_RUN_DIR} &&  ${IRUN} ${_IRUN_FLAGS} ${IRUN_F_FILES}
+	cd ${APP_RUN_DIR} &&  ${IRUN} ${_XRUN_FLAGS} ${IRUN_F_FILES}
 
 
 .PHONY: compile

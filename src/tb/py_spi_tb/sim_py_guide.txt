@@ -48,7 +48,7 @@
     python $PULP_ENV/src/tb/py_spi_tb/py/py_tests/test_example.py  # Example
     
     # on terminal #2 run:   
-    ddp23_make APP=idle_loop IRUN_FLAGS="+define+ENABLE_SPI_PY_TB" # example, can be any desired Hamsa running SW app
+    ddp23_make APP=idle_loop XRUN_FLAGS="+define+ENABLE_SPI_PY_TB" # example, can be any desired Hamsa running SW app
     
     # to run with probe for simvision waves debug
     ... TBC PROBE COMMAND

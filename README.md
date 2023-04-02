@@ -13,7 +13,7 @@ VLSI SERVER ONLY
 
 mkdir /project/tsmc65/users/$USER/ws/DDP2022/ddp23_pulpenix/  
 cd /project/tsmc65/users/$USER/ws/DDP2022/ddp23_pulpenix/  
-git clone https://gitlab.com/ddp23/ddp23_pnx.git   
+git clone https://gitlab.com/ddp23_pnx_env/ddp23_pnx.git   
 mkdir sim  
   
 Edit ~/.bashrc  (This file automatically runs every time you open a terminal)  
@@ -32,7 +32,7 @@ Open a terminal and enter following commands:
 generic  
 mkdir /project/generic/users/$USER/ws/ddp23_pulpenix  
 cd  /project/generic/users/$USER/ws/ddp23_pulpenix  
-git clone https://gitlab.com/ddp23/ddp23_pnx.git  
+git clone https://gitlab.com/ddp23_pnx_env/ddp23_pnx.git 
 mkdir sim  
  
 Add this line to your ~/.cshrc  
@@ -60,5 +60,7 @@ ddp23_make APP=helloworld
 
 Your modification should be noticed in the outcome simulation print.
 
+Running with DDR interface enabled  
+------------------------------------
 
-
+ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC"
