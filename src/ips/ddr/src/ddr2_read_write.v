@@ -198,7 +198,7 @@ output [31:0] soc_ddr_data_out      // output from buffer
  // Avoid 'X' when DDR Interface is excluded
  assign soc_ddr_status = {28'b0,DDR_IDLE} ; 
  assign ddr_rdata_soc_avail_pulse = 0 ;
- assign ddr_rdata_phy_s = DDR_DATA_WIDTH'b0 ; 
+ assign ddr_rdata_phy_s = {DDR_DATA_WIDTH{1'b0}} ; 
  `endif
 
 endmodule

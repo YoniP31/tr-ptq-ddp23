@@ -55,7 +55,7 @@ wire   [127 :0]    local_wdata;
 wire               phy_clk;
 
 
-`ifdef DDR_INTRFC
+`ifndef PSD_DDR // Not pseudo DDR
 	
 	ddr2_64bit ddr2_64bit (
 	.local_address(local_address),
@@ -92,34 +92,29 @@ wire               phy_clk;
 	.mem_dq(mem_dq),
 	.mem_dqs(mem_dqs));
 
-`else
-
-
-   `ifdef SIM_PSD_DDR_INTRFC // Pseudo DDR interface for supporting for fast simulation. (Altera DDR model is heavy)
+`else // Pseudo DDR interface for supporting for fast simulation. (Altera DDR model is heavy)
    
-        assign phy_clk = ref_clk ; // For simplicity we initially assume that in the pseudo mode they are the same ;
-                                   // TODO make phy_clk as DDR rate range 
+    assign phy_clk = ref_clk ; // For simplicity we initially assume that in the pseudo mode they are the same ;
+                               // TODO make phy_clk as DDR rate range 
 
-        sim_psd_ddr_intrfc #(        
-         .DDR_ADDR_WIDTH ( DDR_ADDR_WIDTH ),
-         .DDR_DATA_WIDTH ( DDR_DATA_WIDTH )         
-        ) sim_psd_ddr_intrfc (
-        
-         .phy_clk           (phy_clk),
-         .rst_n             (ref_rst_n),
-         .local_address     (local_address),
-         .local_burstbegin  (local_burstbegin),
-         .local_init_done   (local_init_done),
-         .local_rdata       (local_rdata),
-         .local_rdata_valid (local_rdata_valid),
-         .local_read_req    (local_read_req),
-         .local_ready       (local_ready),
-         .local_wdata       (local_wdata),
-         .local_write_req   (local_write_req)) ;
-
-   `endif 	// SIM_PSD_DDR_INTRFC
+    sim_psd_ddr_intrfc #(        
+     .DDR_ADDR_WIDTH ( DDR_ADDR_WIDTH ),
+     .DDR_DATA_WIDTH ( DDR_DATA_WIDTH )         
+    ) sim_psd_ddr_intrfc (
+    
+     .phy_clk           (phy_clk),
+     .rst_n             (ref_rst_n),
+     .local_address     (local_address),
+     .local_burstbegin  (local_burstbegin),
+     .local_init_done   (local_init_done),
+     .local_rdata       (local_rdata),
+     .local_rdata_valid (local_rdata_valid),
+     .local_read_req    (local_read_req),
+     .local_ready       (local_ready),
+     .local_wdata       (local_wdata),
+     .local_write_req   (local_write_req)) ;
      
-`endif	// DDR_INTRFC
+`endif	
 
 ddr2_read_write #(        
          .DDR_ADDR_WIDTH ( DDR_ADDR_WIDTH ),

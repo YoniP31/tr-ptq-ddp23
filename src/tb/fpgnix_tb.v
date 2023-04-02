@@ -45,6 +45,8 @@ assign nSRST = 1'b1;
 
 // DDR memory instance
 `ifdef DDR_INTRFC
+`ifndef PSD_DDR
+
 	wire [1:0]	mem_odt;
 	wire [1:0]	mem_cs_n;
 	wire [1:0]	mem_cke;
@@ -83,9 +85,10 @@ ddr2_dimm ddr2_dimm (     // ddr2 actual DIMM
 	   .mem_dq     ( mem_dq    ),  // inout
 	   .mem_dqs    ( mem_dqs   )   // inout	         
 	);
-    
-    
-`endif
+        
+
+`endif // DDR_INTRFC
+`endif // ndef PSD_DDR
 
 
 fpgnix fpgnix (
@@ -106,6 +109,7 @@ fpgnix fpgnix (
               .nSRST                    (nSRST),
               
               `ifdef DDR_INTRFC
+              `ifndef PSD_DDR             
                
               .mem_odt    ( mem_odt   ),  // output [1:0]	
 	          .mem_cs_n   ( mem_cs_n  ),  // output [1:0]	
@@ -119,9 +123,10 @@ fpgnix fpgnix (
 	          .mem_clk    ( mem_clk   ),  // inout  [1:0]	
 	          .mem_clk_n  ( mem_clk_n ),  // inout  [1:0]	
 	          .mem_dq     ( mem_dq    ),  // inout  [63:0]	
-	          .mem_dqs    ( mem_dqs   ), // inout  [7:0]
-                
-              `endif              
+	          .mem_dqs    ( mem_dqs   ),  // inout  [7:0]
+                           
+              `endif // DDR_INTRFC
+              `endif // ndef PSD_DDR
 
               .pad_spis_clk        (pad_spis_clk),
               .pad_spis_cs         (pad_spis_cs),
