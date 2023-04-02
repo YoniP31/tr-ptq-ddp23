@@ -152,29 +152,29 @@ output [31:0] soc_ddr_data_out      // output from buffer
     DDR_INIT : begin
 	    if (local_init_done) begin
 	    	state <= DDR_IDLE;
-            $display ("ddr2_read_write: state DDR_INIT -> DDR_IDLE") ;  
+            //$display ("ddr2_read_write: state DDR_INIT -> DDR_IDLE") ;  
         end            
     end
 	DDR_IDLE : begin
 	    if (ddr_write_cond) begin
 	    	state <= DDR_WRITE;
-            $display ("ddr2_read_write: state DDR_IDLE -> DDR_WRITE") ;  
+            //$display ("ddr2_read_write: state DDR_IDLE -> DDR_WRITE") ;  
         end
 	    else if (ddr_read_cond) begin
 	    	state <= DDR_READ;
-            $display ("ddr2_read_write: state DDR_IDLE -> DDR_READ") ;  
+            //$display ("ddr2_read_write: state DDR_IDLE -> DDR_READ") ;  
         end           
 	end
 	DDR_WRITE : begin
 		if (ddr_wr_finished) begin
 			state <= DDR_IDLE;
-            $display ("ddr2_read_write: state DDR_WRITE -> DDR_IDLE") ;             
+            //$display ("ddr2_read_write: state DDR_WRITE -> DDR_IDLE") ;             
         end
 	end
 	DDR_READ : begin
 		if (ddr_rd_finished) begin
 			state <= DDR_IDLE;
-            $display ("ddr2_read_write: state DDR_READ -> DDR_IDLE") ;                      
+            //$display ("ddr2_read_write: state DDR_READ -> DDR_IDLE") ;                      
         end
 	end
 	default : state <= state;
