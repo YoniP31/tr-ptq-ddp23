@@ -1,24 +1,24 @@
 //Author qiu bin 
 //Email : chat1@126.dom
 
-`define DDR_ADDR_WIDTH  26
-`define DDR_DATA_WIDTH  128
-
-module ddr2_read_write (
+module ddr2_read_write # (    
+    parameter DDR_ADDR_WIDTH = 26,
+    parameter DDR_DATA_WIDTH = 128
+) (
 
 // Interface to DDR PHY
 
 input                        phy_clk,
 input                        rst_n,
 input                        local_init_done,
-output [`DDR_ADDR_WIDTH-1:0] local_address,
+output [DDR_ADDR_WIDTH-1:0] local_address,
 output                       local_burstbegin,
 input                        local_ready,
 output                       local_read_req,
-input  [`DDR_DATA_WIDTH-1:0] local_rdata,
+input  [DDR_DATA_WIDTH-1:0] local_rdata,
 input                        local_rdata_valid,
 output                       local_write_req,
-output [`DDR_DATA_WIDTH-1:0] local_wdata,
+output [DDR_DATA_WIDTH-1:0] local_wdata,
 output                       led,
 
 // SOC System Interface
@@ -46,7 +46,7 @@ output [31:0] soc_ddr_data_out      // output from buffer
  logic [31:0] soc_ddr_buf_dout ;
   
   wire ddr_rdata_soc_avail_pulse ;
-  logic [`DDR_DATA_WIDTH-1:0]  ddr_rdata_phy_s ;  // returned local_rdata sampled by phy_clk
+  logic [DDR_DATA_WIDTH-1:0]  ddr_rdata_phy_s ;  // returned local_rdata sampled by phy_clk
   
  // SOC/PHY WRITE TO BUFFER
  always @(posedge soc_clk, negedge soc_rst_n) begin
@@ -72,8 +72,8 @@ output [31:0] soc_ddr_data_out      // output from buffer
  
  `ifdef DDR_INTRFC
  
- reg  [`DDR_ADDR_WIDTH-1:0]  ddr_addr_out;  // external ddr port address out
- reg  [`DDR_DATA_WIDTH-1:0]  ddr_data_out;  // external ddr portd ata out
+ reg  [DDR_ADDR_WIDTH-1:0]  ddr_addr_out;  // external ddr port address out
+ reg  [DDR_DATA_WIDTH-1:0]  ddr_data_out;  // external ddr portd ata out
  
  reg  ddr_rdata_phy_avail ;
  reg  ddr_rdata_soc_taken_phy_pulse ;
@@ -92,7 +92,7 @@ output [31:0] soc_ddr_data_out      // output from buffer
  
  always @(posedge phy_clk or negedge rst_n) 
   if (!rst_n) begin 
-    ddr_rdata_phy_s <= `DDR_DATA_WIDTH'b0 ;
+    ddr_rdata_phy_s <= {DDR_DATA_WIDTH{1'b0}};
     ddr_rdata_phy_avail <= 0 ;
   end else begin
     if (ddr_rd_finished) begin 
@@ -115,7 +115,7 @@ output [31:0] soc_ddr_data_out      // output from buffer
   end 
  assign ddr_rdata_soc_avail_pulse =!ddr_rdata_soc_avail_s && ddr_rdata_soc_avail ; 
 
- assign ddr_addr_out = soc_ddr_cmd[`DDR_ADDR_WIDTH-1:0] ;
+ assign ddr_addr_out = soc_ddr_cmd[DDR_ADDR_WIDTH-1:0] ;
  assign soc_cmd = soc_ddr_cmd[31:28] ;
 
  // End of Sync returned
@@ -198,7 +198,7 @@ output [31:0] soc_ddr_data_out      // output from buffer
  // Avoid 'X' when DDR Interface is excluded
  assign soc_ddr_status = {28'b0,DDR_IDLE} ; 
  assign ddr_rdata_soc_avail_pulse = 0 ;
- assign ddr_rdata_phy_s = `DDR_DATA_WIDTH'b0 ; 
+ assign ddr_rdata_phy_s = DDR_DATA_WIDTH'b0 ; 
  `endif
 
 endmodule

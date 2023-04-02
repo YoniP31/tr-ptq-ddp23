@@ -39,6 +39,8 @@ module ddr2_sodimm (
     output [31:0] soc_ddr_data_out      // output from buffer    
 );
 	
+localparam DDR_ADDR_WIDTH  = 26 ;
+localparam DDR_DATA_WIDTH  = 128 ;
 
 
 wire               local_init_done;
@@ -51,6 +53,7 @@ wire               local_rdata_valid;
 wire               local_write_req;
 wire   [127 :0]    local_wdata;
 wire               phy_clk;
+
 
 `ifdef DDR_INTRFC
 	
@@ -88,11 +91,42 @@ wire               phy_clk;
 	.mem_clk_n(mem_clk_n),
 	.mem_dq(mem_dq),
 	.mem_dqs(mem_dqs));
-	
-`endif	
 
-ddr2_read_write ddr2_read_write
-(
+`else
+
+
+   `ifdef SIM_PSD_DDR_INTRFC // Pseudo DDR interface for supporting for fast simulation. (Altera DDR model is heavy)
+   
+        assign phy_clk = ref_clk ; // For simplicity we initially assume that in the pseudo mode they are the same ;
+                                   // TODO make phy_clk as DDR rate range 
+
+        sim_psd_ddr_intrfc #(        
+         .DDR_ADDR_WIDTH ( DDR_ADDR_WIDTH ),
+         .DDR_DATA_WIDTH ( DDR_DATA_WIDTH )         
+        ) sim_psd_ddr_intrfc (
+        
+         .phy_clk           (phy_clk),
+         .rst_n             (ref_rst_n),
+         .local_address     (local_address),
+         .local_burstbegin  (local_burstbegin),
+         .local_init_done   (local_init_done),
+         .local_rdata       (local_rdata),
+         .local_rdata_valid (local_rdata_valid),
+         .local_read_req    (local_read_req),
+         .local_ready       (local_ready),
+         .local_wdata       (local_wdata),
+         .local_write_req   (local_write_req)) ;
+
+   `endif 	// SIM_PSD_DDR_INTRFC
+     
+`endif	// DDR_INTRFC
+
+ddr2_read_write #(        
+         .DDR_ADDR_WIDTH ( DDR_ADDR_WIDTH ),
+         .DDR_DATA_WIDTH ( DDR_DATA_WIDTH )         
+        ) ddr2_read_write (
+        
+        
   .phy_clk (phy_clk),
   .rst_n (ref_rst_n),
   .local_address (local_address),

@@ -266,7 +266,6 @@ assign s_fpgnix_master_bus.pwdata = s_gpp_master_bus_pwdata ;
 assign s_xbox_master_bus.pwrite   = s_gpp_master_bus_pwrite ;
 assign s_fpgnix_master_bus.pwrite = s_gpp_master_bus_pwrite ;
 
-
 assign s_gpp_master_bus_pready   = s_xbox_master_bus.psel ? s_xbox_master_bus.pready : s_fpgnix_master_bus.pready ;
 assign s_gpp_master_bus_pslverr  = 1'b0; // not applied
 assign s_gpp_master_bus_prdata   = s_xbox_master_bus.psel ? s_xbox_master_bus.prdata : s_fpgnix_master_bus.prdata ;  
