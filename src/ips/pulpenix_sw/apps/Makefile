@@ -59,6 +59,7 @@ OBJ =	build/test.o \
 		${PULP_LIBS}/build/uart.o \
 		${PULP_LIBS}/build/utils.o \
 		${PULP_LIBS}/build/bm_printf.o \
+		${PULP_LIBS}/build/ddr_lib.o \
 		${PULP_LIBS}/build/iosim.o \
 		${PULP_LIBS}/build/pnx_util.o \
 		${PULP_LIBS}/build/hamsa_config.o \
@@ -96,6 +97,7 @@ build/test.o: ${TEST}.c
 	-I${PULP_LIBS}/bench_lib/inc \
 	-I${PULP_LIBS}/bm_printf_lib \
 	-I${PULP_LIBS}/iosim_lib/inc \
+	-I${PULP_LIBS}/ddr_lib \
 	-I./ \
 	${INCDIR} \
 	-DBAUD_RATE=${BAUD_RATE} -DCLK_PERIOD=${CLK_PERIOD} \
@@ -112,6 +114,7 @@ build/test.elf: ${OBJ}
 	-I${PULP_LIBS}/sys_lib/inc \
 	-I${PULP_LIBS}/bm_printf_lib \
 	-I${PULP_LIBS}/iosim_lib/inc \
+	-I${PULP_LIBS}/ddr_lib \
 	-L${PULP_SW_APPS_REF} \
 	-T${PULP_SW_APPS_REF}/link.riscv.ld -nostartfiles -Wl,--gc-sections \
 	-D__riscv__ \

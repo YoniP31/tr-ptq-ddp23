@@ -80,6 +80,7 @@ OBJ =	build/crt0.riscv.tmp_no_eret.o  \
 		build/hamsa_config.o \
 		build/pnx_util.o \
 		build/io_ctrl.o \
+        build/ddr_lib.o \
 
 #FPGNIX
 OBJ := $(filter-out %spi.o, ${OBJ})
@@ -161,6 +162,20 @@ build/%.o: bm_printf_lib/%.c
 	-D__riscv__ -D${PLATFORM} \
 	$< -o $@
 
+build/%.o: ddr_lib/%.c
+	mkdir -p build
+	$(CC) -ggdb -march=${MARCH} ${OPT} -mabi=ilp32 \
+	-c -Wextra -Wall  \
+	-Wno-unused-parameter -Wno-unused-variable -Wno-unused-function \
+	-fdata-sections -ffunction-sections -fdiagnostics-color=always \
+	-I${PULP_LIBS}/ddr_lib \
+	-I${PULP_LIBS}/bm_printf_lib \
+    -I${PULP_LIBS}/iosim_lib/inc \
+    -I${PULP_LIBS}/sys_lib/inc \
+	${INCDIR} \
+	-D__riscv__ -D${PLATFORM} \
+	$< -o $@
+
 build/boot_dma.o: ../ref/boot_dma.S
 	mkdir -p build
 	$(CC) -march=rv32i -mabi=ilp32 -c $< -o $@
@@ -168,7 +183,6 @@ build/boot_dma.o: ../ref/boot_dma.S
 build/flash.o: ../ref/flash.S
 	mkdir -p build
 	$(CC) -c -march=rv32i -mabi=ilp32 $< -o $@
-
 
 build/%.o: ../ref/%.S
 	mkdir -p build
