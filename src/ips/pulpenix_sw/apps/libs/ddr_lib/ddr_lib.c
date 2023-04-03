@@ -133,7 +133,7 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
   // 1. It is assumed that ddr_addr is quad word aligned meaning divides by 16.
   // 2. If num_byte does not divide by 16 then unpredicted garbage round-up values are written to DDR to complete the quad-word chunk  
     
-  char do_print = 1 ;
+  char do_print = 0 ;
         
   unsigned char buf [FILE_TO_DDR_BUF_NUM_BYTES+4] ; // +4 safety alignment overflow
 
@@ -171,7 +171,7 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
 
 void ddr_dump_to_hex_file (int file_id, int num_bytes , unsigned int ddr_addr, int num_bytes_per_first_line, int num_bytes_per_non_first_line) {
   
-  char do_print = 1 ; 
+  char do_print = 0 ; 
     
   unsigned char buf [FILE_TO_DDR_BUF_NUM_BYTES] ; 
   
