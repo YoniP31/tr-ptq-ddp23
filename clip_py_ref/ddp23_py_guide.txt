@@ -9,4 +9,4 @@ python video_to_frames.py tj_full.mp4 -sf 2000 -n 2  -cw 0.88 -sc 0.263
  
  
 # To view image by python
-python .\plot_img_hex_dump.py  .\frames\frame1_hex.txt # Example
+python plot_img_hex_dump.py  frames/frame1_hex.txt # Example
