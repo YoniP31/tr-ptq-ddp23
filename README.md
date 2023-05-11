@@ -11,8 +11,8 @@ First time setup (just once)
 VLSI SERVER ONLY
 -----------------
 
-mkdir /project/tsmc65/users/$USER/ws/DDP2022/ddp23_pulpenix/  
-cd /project/tsmc65/users/$USER/ws/DDP2022/ddp23_pulpenix/  
+mkdir /project/tsmc65/users/$USER/ws/DDP2023/ddp23_pulpenix/  
+cd /project/tsmc65/users/$USER/ws/DDP2023/ddp23_pulpenix/  
 git clone https://gitlab.com/ddp23_pnx_env/ddp23_pnx.git   
 mkdir sim  
   
@@ -23,7 +23,7 @@ source  ~/.aliases
 module unload INCISIV  
 module load XCELIUM  
 Add this line to ~/.bashrc:  
-source /project/tsmc65/users/$USER/ws/DDP2022/ddp23_pulpenix/ddp23_pnx/setup.sh  
+source /project/tsmc65/users/$USER/ws/DDP2023/ddp23_pulpenix/ddp23_pnx/setup.sh  
 close all terminal and open a new one to proceed.  
 
 Enics environment ONLY
@@ -63,4 +63,8 @@ Your modification should be noticed in the outcome simulation print.
 Running with DDR interface enabled  
 ------------------------------------
 
+**Real DDR simulated, extremely slow runtime**  
 ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC"
+
+**Pseudo DDR simulated, much faster runtime**  
+ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR"

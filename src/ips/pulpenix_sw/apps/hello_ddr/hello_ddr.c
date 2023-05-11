@@ -8,7 +8,7 @@ int main() {
  
   int          store_src_file_id ;
   int          dump_dst_file_id ;
-  int          num_bytes = 192*256 ;
+  int          num_bytes = 32*32 ; // 192*256 ;
   unsigned int ddr_addr = 0 ; 
 
   unsigned int ddr_hex_inF  = bm_fopen_r("app_src_dir/ddr_hex_in.txt") ;  

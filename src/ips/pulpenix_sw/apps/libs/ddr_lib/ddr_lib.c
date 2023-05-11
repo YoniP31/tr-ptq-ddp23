@@ -168,7 +168,6 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
 //----------------------------------------------------------------------------------------
 
 
-
 void ddr_dump_to_hex_file (int file_id, int num_bytes , unsigned int ddr_addr, int num_bytes_per_first_line, int num_bytes_per_non_first_line) {
   
   char do_print = 0 ; 
@@ -185,62 +184,61 @@ void ddr_dump_to_hex_file (int file_id, int num_bytes , unsigned int ddr_addr, i
   
   char ms_hex_val, ls_hex_val ;
   char ms_hex_char, ls_hex_char ;
-  
-  int itr_num_bytes_transfer = num_bytes > (FILE_TO_DDR_BUF_NUM_WORDS*4) ? FILE_TO_DDR_BUF_NUM_WORDS : num_bytes/4 ; 
-  
+
+  // First Chunk transfer
+  int itr_num_bytes_transfer = num_bytes > (FILE_TO_DDR_BUF_NUM_WORDS*4) ? FILE_TO_DDR_BUF_NUM_WORDS : num_bytes/4 ;   
   load_from_ddr(buf_word_addr, ddr_addr, itr_num_bytes_transfer , do_print) ; // Load from file into intermediate buffer
 
-  bm_access_file(file_id) ;  
-   
+  bm_access_file(file_id) ;
   while (1) { // will break when done dumping
-     
-      ms_hex_val = buf[byte_idx]/16  ;
-      ms_hex_char = ms_hex_val < 10 ? '0'+ms_hex_val : 'a'+(ms_hex_val-10) ;
-      if (ms_hex_char=='0') ms_hex_char=' ' ;
-	  uart_sendchar(ms_hex_char);    
-      
-      ls_hex_val = buf[byte_idx]%16   ; 
-      ls_hex_char = ls_hex_val < 10 ? '0'+ls_hex_val : 'a'+(ls_hex_val-10) ;
-	  uart_sendchar(ls_hex_char);    
-      
-      byte_idx++ ;
-      num_bytes_dumped++ ;  
-      
-      idx_within_line ++ ;
-      
-      if (num_bytes_dumped == num_bytes) {
-         uart_sendchar('\n'); ;
-         break ;         
-      }
-      
-      if (is_first_line) {
-         if (idx_within_line==num_bytes_per_first_line) {
-           uart_sendchar('\n');
-           idx_within_line = 0 ;
-            is_first_line = 0 ;
-         }    
-         else uart_sendchar(' ');        
-      } else {
-          if (idx_within_line==num_bytes_per_non_first_line) {
-              uart_sendchar('\n');
-              idx_within_line = 0 ;
-          }
-          else uart_sendchar(' ');             
-      }
-      
-      if (byte_idx==FILE_TO_DDR_BUF_NUM_BYTES) {
-         ddr_addr += FILE_TO_DDR_BUF_NUM_BYTES ;
-         if (do_print) bm_access_file(-1) ;   // return to default stdio for ddr_load prints
-         
-         int pending_bytes = num_bytes-num_bytes_dumped ;
-         itr_num_bytes_transfer = pending_bytes > (FILE_TO_DDR_BUF_NUM_WORDS*4) ? FILE_TO_DDR_BUF_NUM_WORDS : pending_bytes/4 ; 
-         
-         load_from_ddr(buf_word_addr, ddr_addr, itr_num_bytes_transfer , do_print) ; 
-         if (do_print) bm_access_file(file_id) ;  // return to source access
-         byte_idx = 0 ;
-      }  
+              
+       ms_hex_val = buf[byte_idx]/16  ;
+       ms_hex_char = ms_hex_val < 10 ? '0'+ms_hex_val : 'a'+(ms_hex_val-10) ;
+       if (ms_hex_char=='0') ms_hex_char=' ' ;
+       uart_sendchar(ms_hex_char);    
+       
+       ls_hex_val = buf[byte_idx]%16   ; 
+       ls_hex_char = ls_hex_val < 10 ? '0'+ls_hex_val : 'a'+(ls_hex_val-10) ;
+       uart_sendchar(ls_hex_char);    
+       
+       byte_idx++ ;
+       num_bytes_dumped++ ;  
+       
+       idx_within_line ++ ;
+       
+       if (num_bytes_dumped == num_bytes) {
+          uart_sendchar('\n'); ;
+          break ;         
+       }
+       
+       if (is_first_line) {
+          if (idx_within_line==num_bytes_per_first_line) {
+            uart_sendchar('\n');
+            idx_within_line = 0 ;
+             is_first_line = 0 ;
+          }    
+          else uart_sendchar(' ');        
+       } else {
+           if (idx_within_line==num_bytes_per_non_first_line) {
+               uart_sendchar('\n');
+               idx_within_line = 0 ;
+           }
+           else uart_sendchar(' ');             
+       }
+       
+       if (byte_idx==FILE_TO_DDR_BUF_NUM_BYTES) {
+          ddr_addr += FILE_TO_DDR_BUF_NUM_BYTES ;
+          if (do_print) bm_access_file(-1) ;   // return to default stdio for ddr_load prints
+          
+          int pending_bytes = num_bytes-num_bytes_dumped ;
+          itr_num_bytes_transfer = pending_bytes > (FILE_TO_DDR_BUF_NUM_WORDS*4) ? FILE_TO_DDR_BUF_NUM_WORDS : pending_bytes/4 ; 
+          
+          load_from_ddr(buf_word_addr, ddr_addr, itr_num_bytes_transfer , do_print) ; 
+          if (do_print) bm_access_file(file_id) ;  // return to source access
+          byte_idx = 0 ;
+       }  
   }
-  
+     
   bm_access_file(-1) ;   // return to default stdio  
     
 }
