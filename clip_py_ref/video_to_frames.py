@@ -32,11 +32,16 @@ def get_diff(p1,p2) :
       return (0,int(p1)-int(p2))   
 
 #----------------------------------------------------------------------------------
-def v2f (src_file_name, start_frame_idx, num_frames, scale, crop_w, crop_h):
+def v2f (src_file_name, start_frame_idx, num_frames, scale, crop_w, crop_h, xp,yp):
 
     vid = cv2.VideoCapture(src_file_name) # Read the video from specified path
 
     totalFrames = vid.get(cv2.CAP_PROP_FRAME_COUNT) # get total number of frames
+    
+    xyp_mode = (xp!=-1) or (yp!=-1)
+    if xyp_mode :
+       print('Explicit target mode detected')
+
 
     # Check Range Validity
     if (start_frame_idx >= 0) & (start_frame_idx <= totalFrames) : # check for valid start frame number    
@@ -79,27 +84,55 @@ def v2f (src_file_name, start_frame_idx, num_frames, scale, crop_w, crop_h):
 
             print('Creating...' + name)
 
-            height,width = frame.shape[:2]        
+            height,width = frame.shape[:2]  
+            # print('Source frame size  height=%d,width=%d ' % (height,width))           
             
-            h_rmv = height - int(height*crop_h)
-            y_bot = h_rmv
-            y_up  = height - h_rmv 
 
-            w_rmv = width - int(width*crop_w)            
-            x_left = w_rmv 
-            x_right = width - w_rmv 
-                        
-            frame_c = frame[y_bot:y_up, x_left:x_right]            
+            if xyp_mode:
+            
+                size_factor = (height*scale)/yp
+               
+                height_c = int(yp*size_factor)
+                width_c  = int(xp*size_factor)
 
-            height_c,width_c = frame_c.shape[:2]
+                y_bot = max((height-height_c)//2-1,0)  
+                y_up  = min(y_bot + height_c,height-1)
+
+                x_left  = max((width-width_c)//2-1,0)  
+                x_right = min(x_left + width_c,width-1)
+                                     
+                frame_c = frame[y_bot:y_up, x_left:x_right]            
+                                               
+                w_s = xp 
+                h_s = yp
+
+                # print('height_c=%d,width_c=%d'%(height_c,width_c))
+                # print('sf=%.2f,y_bot=%d,y_up=%d,x_left=%d,x_right=%d'%(size_factor,y_bot,y_up,x_left,x_right))
+             
                             
-            w_s = int(round(width_c*scale,0))
-            h_s = int(round(height_c*scale,0))  
+            else:
+
+                h_rmv = height - int(height*crop_h)
+                y_bot = h_rmv//2 
+                y_up  = height - (h_rmv//2) 
+                
+                w_rmv = width - int(width*crop_w)            
+                x_left = w_rmv//2 
+                x_right = width - (w_rmv//2) 
+                                  
+                frame_c = frame[y_bot:y_up, x_left:x_right]            
+                
+                height_c,width_c = frame_c.shape[:2]
+                                
+                w_s = int(round(width_c*scale,0))
+                h_s = int(round(height_c*scale,0))  
+
+                
                  
             frame_s = cv2.resize(frame_c, (w_s,h_s), interpolation=cv2.INTER_NEAREST)
             
-            TEST_MANIP = True
-            if TEST_MANIP :
+            DO_MANIP = True
+            if DO_MANIP :
                  frame_s = cv2.blur(frame_s,(2,2))
                  frame_s = cv2.cvtColor(frame_s, cv2.COLOR_BGR2GRAY)
                  #frame_s = (frame_s//4)*4
@@ -163,6 +196,8 @@ ap.add_argument('-nf'  , metavar='<frequency>', type=str, default='10', help='Nu
 ap.add_argument('-sc'  , metavar='<scale>'    , type=str,  default='1', help='image scaling factor')
 ap.add_argument('-cw'  , metavar='<crop_w>'   , type=str, default='1' , help='crop_w factor')
 ap.add_argument('-ch'  , metavar='<crop_h>'   , type=str, default='1' , help='crop_h factor')
+ap.add_argument('-xp'  , metavar='<crop_h>'   , type=str, default='-1' , help='target x pixels around center')
+ap.add_argument('-yp'  , metavar='<crop_h>'   , type=str, default='-1' , help='target y pixels around center')
 ap.add_argument('-dth'  , metavar='<diff_th>' , type=str, default='0' , help='diff threshold')
 
 args = ap.parse_args()
@@ -171,4 +206,5 @@ if int(args.nf) <= 1 :
   print('\nERROR: number of frames -nf should be at least 2\n')
   exit()
 
-v2f (src_file_name=args.sfn,start_frame_idx=int(args.sfi),num_frames=int(args.nf),scale=float(args.sc),crop_w=float(args.cw),crop_h=float(args.ch)) ; 
+v2f (src_file_name=args.sfn,start_frame_idx=int(args.sfi),num_frames=int(args.nf),\
+     scale=float(args.sc),crop_w=float(args.cw),crop_h=float(args.ch),xp=int(args.xp),yp=int(args.yp)) ; 

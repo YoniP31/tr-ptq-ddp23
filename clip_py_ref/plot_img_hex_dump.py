@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 #-------------------------------------------------------------------------------
 
 def plot_img(img_array, pause_seconds) :
-   size_factor = 0.05
+   size_factor = 0.1
    sy = img_array.shape[0]*size_factor
    sx = img_array.shape[1]*size_factor
    plt.figure(figsize=(sy,sx))

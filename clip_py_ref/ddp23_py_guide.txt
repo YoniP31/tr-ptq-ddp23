@@ -1,12 +1,27 @@
 
-python video_to_frames.py tj_full.mp4 -sf 2000 -n 2 -cw 0.88 -sc 0.527    
+python video_to_frames.py tj_full.mp4 -sf 2000 -n 2 -cw 0.76 -sc 0.527    
 
  => 256 X 190 (48,640 pixels)
  
-python video_to_frames.py tj_full.mp4 -sf 2000 -n 2  -cw 0.88 -sc 0.263
+python video_to_frames.py tj_full.mp4 -sf 2000 -n 2  -cw 0.76 -sc 0.263
  
- => w_s=128,h_s=24
+ => w_s=128,h_s=95
  
  
 # To view image by python
 python plot_img_hex_dump.py  frames/frame1_hex.txt # Example
+
+
+display -resize 200 200 frames/frame1.jpg
+
+-------------------------------
+~full frame
+python video_to_frames.py tj_full.mp4 -sf 20000 -n 2 -sc 1 -xp 256 -yp 192
+
+
+32x32 example:
+
+
+
+
+
