@@ -43,17 +43,38 @@ load_sub_img_file(char * dst_addr, char * file_name)  {
 
 //---------------------------------------------------------------------------------------------
 
+diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out) {
+    
+    int dco_idx ; // diff_cmpr_out index
+    int zero_diff_cnt = 0 ; // count current consecutive zeros
+    
+    for (int i; i<SUB_IMG_NUM_BYTES ; i++) {
+       unsigned char diff = nf_sub_img - bf_sub_img ;
+       if (diff !=0) {
+           diff_cmpr_out[dco_idx++] = diff ;
+           zero_diff_cnt = 0 ;
+           // TBC
+       } else zero_diff_cnt++ ;
+    }
+}
+
+
+//----------------------------------------------------------------------------------------------
 
 int main() {
     
  bm_printf("\nHELLO DDP23 VIDEO COMPRESSION\n"); 
 
  // Locate the Base and Next of multiple lines each of 32 bytes,  cast to 2D-array
-  unsigned char (* bf_sub_img_addr)[32] = (unsigned char **) BF_SUB_IMG_ADDR; // Base
-  unsigned char (* nf_sub_img_addr)[32] = (unsigned char **) NF_SUB_IMG_ADDR; // Next
+  unsigned char (* bf_sub_img)[32] = (unsigned char **) BF_SUB_IMG_ADDR; // Base
+  unsigned char (* nf_sub_img)[32] = (unsigned char **) NF_SUB_IMG_ADDR; // Next
 
-  load_sub_img_file((char *)bf_sub_img_addr,"bf_sub_img.txt"); // Load base frame sub image
-  load_sub_img_file((char *)bf_sub_img_addr,"nf_sub_img.txt"); // Load next frame sub image
+  load_sub_img_file((char *)bf_sub_img,"bf_sub_img.txt"); // Load base frame sub image
+  load_sub_img_file((char *)bf_sub_img,"nf_sub_img.txt"); // Load next frame sub image
+  
+  char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
+  
+  diff_cmprs((char *)bf_sub_img,(char *)nf_sub_img,(char *)diff_cmpr_out) ;
   
   sim_finish();  // flag to trigger execution termination 
     
