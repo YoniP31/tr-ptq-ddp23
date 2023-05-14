@@ -22,34 +22,39 @@
 
 /*********************************************************************************/
 
+load_sub_img_file(char * dst_addr, char * file_name)  {
+    
+  bm_printf("C MSG: Loading sub image from file %s to address 0x%08x\n",file_name,dst_addr) ; 
+  unsigned int img_file  = bm_fopen_r("app_src_dir/bf_sub_img.txt") ; // Open the image input file
+ 
+  // Starting a SOC level file to memory copy transfer
+  bm_start_soc_load_hex_file (img_file, SUB_IMG_NUM_BYTES, (unsigned char *) dst_addr) ; 
+
+  // Polling till transfer completed (SW may also do other stuff mean while)
+  int num_loaded = 0 ;
+  while (num_loaded==0) num_loaded = bm_check_soc_load_hex_file () ; // num_loaded!=0 indicates completion.
+  
+  bm_printf("C MSG: Loaded %d bytes\n",num_loaded) ;
+
+  // Close image input files.
+  bm_fclose(img_file); 
+
+}
+
+//---------------------------------------------------------------------------------------------
+
 
 int main() {
     
  bm_printf("\nHELLO DDP23 VIDEO COMPRESSION\n"); 
 
- // Locate the Base and Next of multiple lines each of 32 bytes
- // Cast to 2D-array
-
-  int (*abc)[] ;
+ // Locate the Base and Next of multiple lines each of 32 bytes,  cast to 2D-array
   unsigned char (* bf_sub_img_addr)[32] = (unsigned char **) BF_SUB_IMG_ADDR; // Base
   unsigned char (* nf_sub_img_addr)[32] = (unsigned char **) NF_SUB_IMG_ADDR; // Next
 
-  bm_printf("C MSG: Loading base image from to address 0x%08x\n",(unsigned char *) bf_sub_img_addr) ; 
-
-  unsigned int img_inF  = bm_fopen_r("app_src_dir/image_in_hex.txt") ; // Open the image input file
-
- 
-  // Starting a SOC level file to memory copy transfer
-  bm_start_soc_load_hex_file (img_inF, SUB_IMG_NUM_BYTES, (unsigned char *) bf_sub_img_addr) ; 
-
-  // Polling till transfer completed (SW may also do other stuff mean while)
-  int num_loaded = 0 ;
-  while (num_loaded==0) num_loaded = bm_check_soc_load_hex_file () ; // num_loaded!=0 indicates completion.
-   
-  bm_printf("C MSG: Loaded %d bytes\n",num_loaded) ;
-
-  bm_fclose(img_inF); // Close image input file.
-
+  load_sub_img_file((char *)bf_sub_img_addr,"bf_sub_img.txt"); // Load base frame sub image
+  load_sub_img_file((char *)bf_sub_img_addr,"nf_sub_img.txt"); // Load next frame sub image
+  
   sim_finish();  // flag to trigger execution termination 
     
  return 0;
