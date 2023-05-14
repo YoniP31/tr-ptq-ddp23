@@ -19,7 +19,9 @@ display -resize 200 200 frames/frame1.jpg
 python video_to_frames.py tj_full.mp4 -sf 20000 -n 2 -sc 1 -xp 256 -yp 192
 
 
-32x32 example:
+32x32 candidate example:
+
+python video_to_frames.py tj_full.mp4 -sf 5006 -n 2 -sc 0.5 -xp 64 -yp 64 -dth 10
 
 
 
