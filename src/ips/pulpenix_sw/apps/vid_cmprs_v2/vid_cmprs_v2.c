@@ -38,7 +38,6 @@ void load_sub_img_file(char * dst_addr, char * file_name)  {
   
   bm_printf("C MSG: Loaded %d bytes\n",num_loaded) ;
 
-  
   bm_fclose(img_file); // Close image input file.
 
 }
@@ -58,14 +57,13 @@ void save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_nam
 
 //---------------------------------------------------------------------------------------------
 
-int diff_cmprs_line (char * bf_line, char * nf_line,  // Base and next frames lines
-                     int  num_pending_zeros,
+int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base and next frames lines
                      char * diff_cmpr_out, 
                      int dco_idx,
                      unsigned char *zero_diff_cnt_ptr
                     ) {
 
-    unsigned char zero_diff_cnt = 0 ; // count current consecutive zeros
+    unsigned char zero_diff_cnt =  *zero_diff_cnt_ptr ; // count current consecutive zeros
     
     for (int i=0; i<BYTES_PER_LINE ; i++) {
        unsigned char diff = nf_line[i] - bf_line[i] ;
@@ -78,13 +76,17 @@ int diff_cmprs_line (char * bf_line, char * nf_line,  // Base and next frames li
            }
            diff_cmpr_out[dco_idx++] = diff ;
            zero_diff_cnt = 0 ;
-       } else zero_diff_cnt++ ;
-    }
-    
+       } else {       
+          zero_diff_cnt++ ;
+          if (zero_diff_cnt==255) { // 255 (0xff) is the limit compressed zerod cout.
+            diff_cmpr_out[dco_idx++] = 0 ;
+            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;  
+            zero_diff_cnt = 0 ;         
+          }
+       }
+    }   
     *zero_diff_cnt_ptr = zero_diff_cnt ;
     return dco_idx;
-
-
 }
 
 //---------------------------------------------------------------------------------------------
@@ -95,29 +97,16 @@ int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out) {
     int zero_diff_cnt = 0 ; // count current consecutive zeros
     
     for (int ri=0; ri<NUM_LINES ; ri++) {
-      for (int ci=0; ci<BYTES_PER_LINE ; ci++) {
-       int i = (ri*NUM_LINES)+ci ; 
-       unsigned char diff = nf_sub_img[i] - bf_sub_img[i] ;
-       //bm_printf("i=%d :bf_sub_img[i]=%02x , bf_sub_img[i]=%02x\n", i, bf_sub_img[i] , nf_sub_img[i]); // DEBUG Print Example
-       char diff_exist = (diff!=0) ;
-       char is_last_idx = (i==(SUB_IMG_NUM_BYTES-1));
-       if (diff_exist) {
-           if (zero_diff_cnt!=0) {   
-            diff_cmpr_out[dco_idx++] = 0 ;
-            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;
-           }
-           diff_cmpr_out[dco_idx++] = diff ;
-           zero_diff_cnt = 0 ;
-       } else {
-          zero_diff_cnt++ ;
-          if ((is_last_idx)||(zero_diff_cnt==255)) { // 255 (0xff) is the limit compressed zerod cout.
-            diff_cmpr_out[dco_idx++] = 0 ;
-            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;  
-            zero_diff_cnt = 0 ;         
-          }
-       }
-      } // ci column loop
-    } // ri row loop
+ 
+      dco_idx = diff_cmprs_line (&(bf_sub_img[ri*BYTES_PER_LINE]), &(nf_sub_img[ri*BYTES_PER_LINE]), 
+                     diff_cmpr_out, dco_idx, &zero_diff_cnt);
+    }
+
+    if (zero_diff_cnt!=0) {
+      diff_cmpr_out[dco_idx++] = 0 ;
+      diff_cmpr_out[dco_idx++] = zero_diff_cnt ;        
+    } 
+
     return dco_idx;
 }
 
