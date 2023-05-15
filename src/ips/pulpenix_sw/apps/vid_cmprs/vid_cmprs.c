@@ -36,28 +36,50 @@ load_sub_img_file(char * dst_addr, char * file_name)  {
   
   bm_printf("C MSG: Loaded %d bytes\n",num_loaded) ;
 
-  // Close image input files.
-  bm_fclose(img_file); 
+  
+  bm_fclose(img_file); // Close image input file.
 
 }
 
 //---------------------------------------------------------------------------------------------
 
-diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out) {
+save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_name) {
+ // Save the diff comprased output file
+
+ unsigned int out_file  = bm_fopen_w(out_file_name) ; // Open the output file
+
+ bm_dump_hex_file (out_file, diff_cmpr_out, num_bytes);
+
+ bm_fclose(out_file); // Close the output file.
+
+}
+
+//---------------------------------------------------------------------------------------------
+int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out) {
     
     int dco_idx ; // diff_cmpr_out index
     int zero_diff_cnt = 0 ; // count current consecutive zeros
     
     for (int i; i<SUB_IMG_NUM_BYTES ; i++) {
-       unsigned char diff = nf_sub_img - bf_sub_img ;
+       unsigned char diff = nf_sub_img[i] - bf_sub_img[i] ;
        if (diff !=0) {
+           if (zero_diff_cnt!=0) {
+            diff_cmpr_out[dco_idx++] = 0 ;
+            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;
+           }
            diff_cmpr_out[dco_idx++] = diff ;
            zero_diff_cnt = 0 ;
-           // TBC
        } else zero_diff_cnt++ ;
     }
-}
+    
+    // Incase the last bytes were zero
+    if (zero_diff_cnt!=0) {
+            diff_cmpr_out[dco_idx++] = 0 ;
+            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;
+    }
 
+    return dco_idx;
+}
 
 //----------------------------------------------------------------------------------------------
 
@@ -74,8 +96,10 @@ int main() {
   
   char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
   
-  diff_cmprs((char *)bf_sub_img,(char *)nf_sub_img,(char *)diff_cmpr_out) ;
-  
+  int cmpr_byte_length = diff_cmprs((char *)bf_sub_img,(char *)nf_sub_img,(char *)diff_cmpr_out) ;
+
+  save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length, "diff_cmpr_out.txt"); // Save the diff comprased output file
+
   sim_finish();  // flag to trigger execution termination 
     
  return 0;
