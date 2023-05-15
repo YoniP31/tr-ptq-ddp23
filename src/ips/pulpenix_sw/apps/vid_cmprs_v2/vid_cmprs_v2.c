@@ -12,14 +12,19 @@
 #define BF_SUB_IMG_ADDR ((volatile unsigned int  *)  XBOX_TCM_ADDR(0,0,0))  // base frame sub image
 #define NF_SUB_IMG_ADDR ((volatile unsigned int  *)  XBOX_TCM_ADDR(0,32,0)) // next frame sub image
 
+#define DIFF_LINE ((volatile unsigned int  *)  XBOX_TCM_ADDR(0,64,0)) // Intermidiate next-base line diffrence
+
+// SW-HW TCM CMD/STATUS handshake TCM locations addressing 
+#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(65,0,1))
+#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(65,0,2))
+
+
 # define BYTES_PER_LINE 32
 # define NUM_LINES 32
 # define SUB_IMG_NUM_BYTES (NUM_LINES*BYTES_PER_LINE)
 
 
-// SW-HW TCM CMD/STATUS handshake TCM locations addressing 
-#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(0,0,64))
-#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(0,0,65))
+
 
 
 /*********************************************************************************/
@@ -71,7 +76,7 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
                      unsigned char *zero_diff_cnt_ptr
                     ) {
 
-    char diff_line[BYTES_PER_LINE] ;
+    unsigned char * diff_line = (unsigned char *) DIFF_LINE; // Intermidiate next-base line diffrence
 
     subtract_line (bf_line, nf_line, diff_line) ;
 

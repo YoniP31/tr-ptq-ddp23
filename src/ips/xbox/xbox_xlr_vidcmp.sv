@@ -1,5 +1,5 @@
 
-module xbox_xlr_crp1 #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
+module xbox_xlr_vidcmp #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
 
   // XBOX memories interface
 
