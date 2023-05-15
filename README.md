@@ -8,6 +8,21 @@ Getting Started guidelines for Cadence IRUN simulation users VLSI-Server/Enics
 First time setup (just once)  
 ----------------------------
 
+CLOUD SERVER ONLY
+------------------
+
+mkdir /data/home/$USER/ddp23  
+cd  /data/home/$USER/ddp23  
+git clone https://gitlab.com/ddp23_pnx_env/ddp23_pnx.git   
+mkdir sim  
+  
+Edit ~/.bashrc  (This file automatically runs every time you open a terminal)  
+Add this line to ~/.bashrc:  
+source /data/home/$USER/ddp23/ddp23_pnx/cloud_setup.sh  
+close all terminal and open a new one to proceed.  
+
+
+
 VLSI SERVER ONLY
 -----------------
 
