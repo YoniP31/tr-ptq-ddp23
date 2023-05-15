@@ -21,26 +21,6 @@ Add this line to ~/.bashrc:
 source /data/home/$USER/ddp23/ddp23_pnx/cloud_setup.sh  
 close all terminal and open a new one to proceed.  
 
-
-
-VLSI SERVER ONLY
------------------
-
-mkdir /project/tsmc65/users/$USER/ws/DDP2023/ddp23_pulpenix/  
-cd /project/tsmc65/users/$USER/ws/DDP2023/ddp23_pulpenix/  
-git clone https://gitlab.com/ddp23_pnx_env/ddp23_pnx.git   
-mkdir sim  
-  
-Edit ~/.bashrc  (This file automatically runs every time you open a terminal)  
-Make sure it include following lines (should already have them)  
-source /opt/common/bashrc  
-source  ~/.aliases  
-module unload INCISIV  
-module load XCELIUM  
-Add this line to ~/.bashrc:  
-source /project/tsmc65/users/$USER/ws/DDP2023/ddp23_pulpenix/ddp23_pnx/setup.sh  
-close all terminal and open a new one to proceed.  
-
 Enics environment ONLY
 -----------------------
 Open a terminal and enter following commands:  

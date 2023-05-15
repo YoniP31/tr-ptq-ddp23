@@ -62,22 +62,27 @@ int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out) {
     
     for (int i; i<SUB_IMG_NUM_BYTES ; i++) {
        unsigned char diff = nf_sub_img[i] - bf_sub_img[i] ;
-       if (diff !=0) {
-           if (zero_diff_cnt!=0) {
+       // bm_printf("i=%d :bf_sub_img[i]=%02x , bf_sub_img[i]=%02x\n", i, bf_sub_img[i] , nf_sub_img[i]); // DEBUG Print Example
+       char diff_exist = (diff !=0) ;
+       char is_last_idx = (i==(SUB_IMG_NUM_BYTES-1));
+       if (diff_exist) {
+           if (zero_diff_cnt!=0) {   
             diff_cmpr_out[dco_idx++] = 0 ;
             diff_cmpr_out[dco_idx++] = zero_diff_cnt ;
            }
            diff_cmpr_out[dco_idx++] = diff ;
            zero_diff_cnt = 0 ;
-       } else zero_diff_cnt++ ;
+       } else {
+          zero_diff_cnt++ ;
+          if ((is_last_idx)||(zero_diff_cnt==255)) { // 255 (0xff) is the limit compressed zerod cout.
+            diff_cmpr_out[dco_idx++] = 0 ;
+            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;  
+            zero_diff_cnt = 0 ;         
+          }
+       }
     }
     
-    // Incase the last bytes were zero
-    if (zero_diff_cnt!=0) {
-            diff_cmpr_out[dco_idx++] = 0 ;
-            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;
-    }
-
+ 
     return dco_idx;
 }
 
@@ -92,13 +97,15 @@ int main() {
   unsigned char (* nf_sub_img)[32] = (unsigned char **) NF_SUB_IMG_ADDR; // Next
 
   load_sub_img_file((char *)bf_sub_img,"bf_sub_img.txt"); // Load base frame sub image
-  load_sub_img_file((char *)bf_sub_img,"nf_sub_img.txt"); // Load next frame sub image
+  load_sub_img_file((char *)nf_sub_img,"nf_sub_img.txt"); // Load next frame sub image
   
   char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
   
   int cmpr_byte_length = diff_cmprs((char *)bf_sub_img,(char *)nf_sub_img,(char *)diff_cmpr_out) ;
 
-  save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length, "diff_cmpr_out.txt"); // Save the diff comprased output file
+  // Save the diff comprased output file at the sim folder
+  save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length, "../diff_cmpr_out.txt"); 
+
 
   sim_finish();  // flag to trigger execution termination 
     
