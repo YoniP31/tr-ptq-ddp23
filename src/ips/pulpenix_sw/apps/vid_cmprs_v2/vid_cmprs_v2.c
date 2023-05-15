@@ -15,8 +15,8 @@
 #define DIFF_LINE ((volatile unsigned int  *)  XBOX_TCM_ADDR(0,64,0)) // Intermidiate next-base line diffrence
 
 // SW-HW TCM CMD/STATUS handshake TCM locations addressing 
-#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(65,0,1))
-#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(65,0,2))
+#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,0))
+#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,1))
 
 
 # define BYTES_PER_LINE 32
