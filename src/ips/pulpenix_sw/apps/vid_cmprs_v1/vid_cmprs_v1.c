@@ -57,10 +57,10 @@ save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_name) {
 //---------------------------------------------------------------------------------------------
 int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out) {
     
-    int dco_idx ; // diff_cmpr_out index
+    int dco_idx = 0 ; // diff_cmpr_out index
     int zero_diff_cnt = 0 ; // count current consecutive zeros
     
-    for (int i; i<SUB_IMG_NUM_BYTES ; i++) {
+    for (int i=0; i<SUB_IMG_NUM_BYTES ; i++) {
        unsigned char diff = nf_sub_img[i] - bf_sub_img[i] ;
        // bm_printf("i=%d :bf_sub_img[i]=%02x , bf_sub_img[i]=%02x\n", i, bf_sub_img[i] , nf_sub_img[i]); // DEBUG Print Example
        char diff_exist = (diff !=0) ;
