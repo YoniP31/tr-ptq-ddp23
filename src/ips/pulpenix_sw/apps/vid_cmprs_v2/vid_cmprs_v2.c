@@ -24,9 +24,6 @@
 # define SUB_IMG_NUM_BYTES (NUM_LINES*BYTES_PER_LINE)
 
 
-
-
-
 /*********************************************************************************/
 
 void load_sub_img_file(char * dst_addr, char * file_name)  {
@@ -64,7 +61,16 @@ void save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_nam
 
 void subtract_line (unsigned char * bf_line, unsigned char * nf_line, unsigned char * diff_line) {
 
-       for (int i=0; i<BYTES_PER_LINE ; i++)  diff_line[i] = nf_line[i] - bf_line[i] ;
+       #ifndef XLRT
+           for (int i=0; i<BYTES_PER_LINE ; i++)  diff_line[i] = nf_line[i] - bf_line[i] ;
+        #else
+           // Accelerted calculachion of CH
+           *XLRTR_TCM_CMD_ADDR = i ; // Trigger accelerator , provide line index
+           *XLRTR_TCM_STATUS_ADDR = 0 ; // initilize done polling indication // TODO use a real done
+           char polling_done=0 ;  // Polling to check if accelerator is done         
+           while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0); 
+        #endif
+
 }
 
 //---------------------------------------------------------------------------------------------
