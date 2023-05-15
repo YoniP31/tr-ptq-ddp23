@@ -57,16 +57,29 @@ void save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_nam
 
 //---------------------------------------------------------------------------------------------
 
+void subtract_line (unsigned char * bf_line, unsigned char * nf_line, unsigned char * diff_line) {
+
+       for (int i=0; i<BYTES_PER_LINE ; i++)  diff_line[i] = nf_line[i] - bf_line[i] ;
+}
+
+//---------------------------------------------------------------------------------------------
+
+
 int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base and next frames lines
                      char * diff_cmpr_out, 
                      int dco_idx,
                      unsigned char *zero_diff_cnt_ptr
                     ) {
 
+    char diff_line[BYTES_PER_LINE] ;
+
+    subtract_line (bf_line, nf_line, diff_line) ;
+
     unsigned char zero_diff_cnt =  *zero_diff_cnt_ptr ; // count current consecutive zeros
     
     for (int i=0; i<BYTES_PER_LINE ; i++) {
-       unsigned char diff = nf_line[i] - bf_line[i] ;
+      
+       unsigned char diff = diff_line[i];
 
        char diff_exist = (diff !=0) ;
        if (diff_exist) {
@@ -129,7 +142,6 @@ int main() {
 
   // Save the diff comprased output file at the sim folder
   save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length, "../diff_cmpr_out.txt"); 
-
 
   sim_finish();  // flag to trigger execution termination 
     
