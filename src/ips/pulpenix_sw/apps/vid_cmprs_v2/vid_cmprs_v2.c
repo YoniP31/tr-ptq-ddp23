@@ -59,13 +59,15 @@ void save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_nam
 
 //---------------------------------------------------------------------------------------------
 
-void subtract_line (unsigned char * bf_line, unsigned char * nf_line, unsigned char * diff_line) {
+void subtract_line (unsigned char * bf_line, unsigned char * nf_line, unsigned char * diff_line, int line_idx) {
+
+       #define XLRT
 
        #ifndef XLRT
            for (int i=0; i<BYTES_PER_LINE ; i++)  diff_line[i] = nf_line[i] - bf_line[i] ;
         #else
            // Accelerted calculachion of CH
-           *XLRTR_TCM_CMD_ADDR = i ; // Trigger accelerator , provide line index
+           *XLRTR_TCM_CMD_ADDR = line_idx ; // Trigger accelerator , provide line index
            *XLRTR_TCM_STATUS_ADDR = 0 ; // initilize done polling indication // TODO use a real done
            char polling_done=0 ;  // Polling to check if accelerator is done         
            while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0); 
@@ -79,12 +81,13 @@ void subtract_line (unsigned char * bf_line, unsigned char * nf_line, unsigned c
 int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base and next frames lines
                      char * diff_cmpr_out, 
                      int dco_idx,
-                     unsigned char *zero_diff_cnt_ptr
+                     unsigned char *zero_diff_cnt_ptr,
+                     int line_idx
                     ) {
 
     unsigned char * diff_line = (unsigned char *) DIFF_LINE; // Intermidiate next-base line diffrence
 
-    subtract_line (bf_line, nf_line, diff_line) ;
+    subtract_line (bf_line, nf_line, diff_line, line_idx) ;
 
     unsigned char zero_diff_cnt =  *zero_diff_cnt_ptr ; // count current consecutive zeros
     
@@ -122,8 +125,8 @@ int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out) {
     
     for (int ri=0; ri<NUM_LINES ; ri++) {
  
-      dco_idx = diff_cmprs_line (&(bf_sub_img[ri*BYTES_PER_LINE]), &(nf_sub_img[ri*BYTES_PER_LINE]), 
-                     diff_cmpr_out, dco_idx, &zero_diff_cnt);
+      dco_idx = diff_cmprs_line ((unsigned char *)(&(bf_sub_img[ri*BYTES_PER_LINE])), (unsigned char *)(&(nf_sub_img[ri*BYTES_PER_LINE])), 
+                     diff_cmpr_out, dco_idx, &zero_diff_cnt, ri);
     }
 
     if (zero_diff_cnt!=0) {

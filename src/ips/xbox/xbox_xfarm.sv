@@ -72,7 +72,7 @@ module xbox_xfarm #(parameter NUM_MEMS=2,LOG2_LINES_PER_MEM=8)  (
 
 // ======================  ACCELERATORS INSTANCES ===========================================
 
-xbox_xlr_vidcmp #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_crp1 (   
+xbox_xlr_vidcmp #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_vidcmp (   
 
    .clk   (clk),
    .rst_n (rst_n), 
@@ -92,7 +92,7 @@ xbox_xlr_vidcmp #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  
 
 //----------------------------------------------------------------------------------------------
 
-xbox_xlr_dmy2 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_crp2 (   
+xbox_xlr_dmy2 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy2 (   
 
    .clk   (clk),
    .rst_n (rst_n), 
@@ -112,7 +112,7 @@ xbox_xlr_dmy2 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xb
 
 //----------------------------------------------------------------------------------------------
 
-xbox_xlr_dmy3 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy1 (   
+xbox_xlr_dmy3 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy3 (   
   
    .clk   (clk),
    .rst_n (rst_n), 
@@ -133,7 +133,7 @@ xbox_xlr_dmy3 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xb
 
 //----------------------------------------------------------------------------------------------
  
-xbox_xlr_dmy4 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy2 (   
+xbox_xlr_dmy4 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy4 (   
   
    .clk   (clk),
    .rst_n (rst_n), 

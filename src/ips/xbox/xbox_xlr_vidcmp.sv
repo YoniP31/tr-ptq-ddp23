@@ -56,7 +56,7 @@ logic [4:0] cmp_line_idx ;
 
 //----------------------------------------------------------------------------------------
 
-`define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*1024*32)+(line_idx*32)+(word_idx*4))
+`define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*(2**LOG2_LINES_PER_MEM)*32)+(line_idx*32)+(word_idx*4))
 
 assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFFSET_ADDR(0,65,0) ; // SW Writing to CMD word in TCM
 
@@ -144,7 +144,7 @@ always @(posedge clk, negedge rst_n) begin
       state_wr_back_diff_line  <= state_mem_access_nf_line ;       
       state_wr_back_status     <= state_wr_back_diff_line ;         
 
-     if (state_mem_get_cmd ) begin
+     if (state_mem_get_cmd) begin
         cmp_line_idx <= xlr_mem_rdata[0][65][0] ;
 
      end
@@ -164,7 +164,10 @@ always @(posedge clk, negedge rst_n) begin
    end
 end
 
+
+
 //--------------------------------------------------------------------------
+
 
 // ACCELERATION - Combinatorial part
 
