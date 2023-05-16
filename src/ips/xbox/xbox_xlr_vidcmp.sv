@@ -69,17 +69,13 @@ always_comb begin
   mem_rd    = 0 ;
   mem_wr    = 0 ;
  
-  // Upon trigger we want to read the trnsformation initial state vector 
-  // into the accelerator for immidiate local access.
-
   if (state_in_updated_trig) begin
      // We want to access the second line (xmem addr 0) of the second memory (idx #1)
      // where we agreed with SW to locate the transorm state     
      mem_addr[0]  = 65 ; // read the command
      mem_rd  [0]  = 1 ;  
   end
-  
- 
+
   if (state_mem_access_bf_line) begin
      mem_addr[0] = cmp_line_idx ; 
      mem_rd  [0] = 1 ;  
@@ -91,17 +87,17 @@ always_comb begin
   end
 
   else if (state_wr_back_diff_line) begin 
-     mem_addr [0] = 64 ; // write back the diffrence line
+     mem_addr [0] = 64 ; // write back the difference line
      mem_wr   [0] = 1 ;  
      mem_wdata[0] = diff_line ; // place in word [0] of memory [1] data input.
      mem_be   [0] = 32'hffff_ffff  ;  // byte enable (bit per byte)       
   end
 
   else if (state_wr_back_status) begin 
-     mem_addr [0] = 65 ; // write back the diffrence line
+     mem_addr [0] = 65 ; // write back the difference line
      mem_wr   [0] = 1 ;  
      mem_wdata[0][1] = 1 ;  // Indicate done
-     mem_be   [0][0] = 1 ;  // byte enable (bit per byte)       
+     mem_be   [0][1] = 4'b1111 ;  // byte enable (bit per byte)       
   end
 
 end // always_comb
@@ -129,7 +125,7 @@ end
 always @(posedge clk, negedge rst_n) begin
 
    if (!rst_n) begin
-      
+      state_in_updated_trig    <= 0 ;
       state_mem_get_cmd        <= 0 ;            
       state_mem_access_bf_line <= 0 ;     
       state_mem_access_nf_line <= 0 ;    
@@ -137,15 +133,15 @@ always @(posedge clk, negedge rst_n) begin
       state_wr_back_status     <= 0 ;         
 
    end else begin
-  
-      state_mem_get_cmd        <= trig_detected ;            
+      state_in_updated_trig    <= trig_detected ;
+      state_mem_get_cmd        <= state_in_updated_trig ;            
       state_mem_access_bf_line <= state_mem_get_cmd ;     
       state_mem_access_nf_line <= state_mem_access_bf_line ;    
       state_wr_back_diff_line  <= state_mem_access_nf_line ;       
       state_wr_back_status     <= state_wr_back_diff_line ;         
 
      if (state_mem_get_cmd) begin
-        cmp_line_idx <= xlr_mem_rdata[0][65][0] ;
+        cmp_line_idx <= xlr_mem_rdata[0] ;
 
      end
 
@@ -159,7 +155,7 @@ always @(posedge clk, negedge rst_n) begin
       cmp_line_idx <= 0 ;            
    end else begin 
      if (state_mem_get_cmd) begin
-        cmp_line_idx <= xlr_mem_rdata[0][65][0] ;
+        cmp_line_idx <= xlr_mem_rdata[0][0] ;
      end
    end
 end
@@ -169,7 +165,7 @@ end
 //--------------------------------------------------------------------------
 
 
-// ACCELERATION - Combinatorial part
+// ACCELERATION - Commbinatorial part
 
 int i ;
 always_comb begin
