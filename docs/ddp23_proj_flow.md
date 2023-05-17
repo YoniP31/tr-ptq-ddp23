@@ -16,7 +16,7 @@ Study the acceleration mechanism, suggest your HW acceleration solution
 Deadline XX.6.23 at the lab session. Make sure to have a diagram description of your
 solution
 
-Task 4 : Project Implmentation
+Task 4 : Project Implementation
 ------------------------------
 Implement your solution in Simulation, validate and measure performance
 Deadline XX.6.23 You need to present a working solution during the lab
