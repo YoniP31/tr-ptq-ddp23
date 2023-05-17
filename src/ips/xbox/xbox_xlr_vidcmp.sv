@@ -24,21 +24,12 @@ module xbox_xlr_vidcmp #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
                                                     // provided that the register specific host_regs_valid_out is asserted
    output       [31:0] host_regs_valid_out,         // reg accelerator (one per register)
 
-   // TCM access tiggering interface
+   // TCM access triggering interface
    input [18:0]        trig_soc_xmem_wr_addr,       // optional trigger, XBOX memory address accessed by SOC (processor/apb)
    input               trig_soc_xmem_wr             // optional trigger, validate actual SOC xmem wr access   
 ) ;
 
 //---------------------------------------------------------------
-
-
-logic state_in_updated_trig ;        // State updated trigger
-logic state_mem_get_cmd ;            // State updated command
-logic state_mem_access_bf_line ;     // Accessing State
-logic state_mem_access_nf_line ;     // Accessing State sampled
-logic state_wr_back_diff_line ;      // Write back to memory difff line
-logic state_wr_back_status ;         // Write back to memory difff line
-
   
 // xbox memory access pre sampled ports
 logic [NUM_MEMS-1:0][LOG2_LINES_PER_MEM-1:0] mem_addr;  //  address per memory instance  
@@ -49,7 +40,7 @@ logic [NUM_MEMS-1:0]             mem_wr;    // write signal per instance.
 
 logic [31:0][7:0]  bf_line ; // sampled copy base frame line
 logic [31:0][7:0]  nf_line ; // sampled copy next frame line
-logic [31:0][7:0]  diff_line ; // calculated diffrence line
+logic [31:0][7:0]  diff_line ; // calculated difference line
 
 logic [4:0] cmp_line_idx ;
 
@@ -57,6 +48,26 @@ logic [4:0] cmp_line_idx ;
 //----------------------------------------------------------------------------------------
 
 `define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*(2**LOG2_LINES_PER_MEM)*32)+(line_idx*32)+(word_idx*4))
+
+//----------------------------------------------------------------------------------------
+
+// State machine - states
+
+enum {
+
+   IDLE,       // Idle
+   READ_CMD,   // Read the Command
+   CMD_AVAIL,  // Extra cycle to sample command before using.
+   READ_BF,    // Read the base frame line    
+   READ_NF,    // Read the next frame line
+   NF_AVAIL,   // Extra cycle to sample nf_line before using.
+   WRITE_DIFF, // Write back the diff line
+   WRITE_DONE  // Write back Done Status
+
+} current_state, next_state, mem_avail_state ;
+
+//-----------------------------------------------------------------------------------------
+
 
 assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFFSET_ADDR(0,65,0) ; // SW Writing to CMD word in TCM
 
@@ -68,39 +79,66 @@ always_comb begin
   mem_be    = 0 ;
   mem_rd    = 0 ;
   mem_wr    = 0 ;
+  
+  next_state = current_state ; // Default
  
-  if (state_in_updated_trig) begin
-     // We want to access the second line (xmem addr 0) of the second memory (idx #1)
-     // where we agreed with SW to locate the transorm state     
-     mem_addr[0]  = 65 ; // read the command
-     mem_rd  [0]  = 1 ;  
-  end
-
-  if (state_mem_access_bf_line) begin
-     mem_addr[0] = cmp_line_idx ; 
-     mem_rd  [0] = 1 ;  
-  end
+  case (current_state)
  
-  if (state_mem_access_nf_line) begin
-     mem_addr[0] = 32 + cmp_line_idx ; 
-     mem_rd  [0] = 1 ;  
-  end
-
-  else if (state_wr_back_diff_line) begin 
-     mem_addr [0] = 64 ; // write back the difference line
-     mem_wr   [0] = 1 ;  
-     mem_wdata[0] = diff_line ; // place in word [0] of memory [1] data input.
-     mem_be   [0] = 32'hffff_ffff  ;  // byte enable (bit per byte)       
-  end
-
-  else if (state_wr_back_status) begin 
-     mem_addr [0] = 65 ; // write back the difference line
-     mem_wr   [0] = 1 ;  
-     mem_wdata[0][1] = 1 ;  // Indicate done
-     mem_be   [0][1] = 4'b1111 ;  // byte enable (bit per byte)       
-  end
+    IDLE :  begin
+        if (trig_detected) next_state = READ_CMD ;        
+    end
+  
+    READ_CMD :  begin
+        mem_addr[0]  = 65 ; 
+        mem_rd  [0]  = 1 ; 
+        next_state = CMD_AVAIL ;        
+     end
+     
+    CMD_AVAIL: begin    
+        next_state = READ_BF ;  
+    end
+       
+    READ_BF: begin
+       mem_addr[0] = cmp_line_idx ; 
+       mem_rd  [0] = 1 ; 
+       next_state  = READ_NF ;         
+    end
+    
+    READ_NF: begin
+       mem_addr[0] = 32 + cmp_line_idx ; 
+       mem_rd  [0] = 1 ;
+       next_state  = WRITE_DIFF ;         
+    end
+    
+    NF_AVAIL: begin    
+        next_state = READ_BF ;  
+    end
+      
+    WRITE_DIFF: begin 
+       mem_addr [0] = 64 ; // write back the difference line
+       mem_wr   [0] = 1 ;  
+       mem_wdata[0] = diff_line ;       
+       mem_be   [0] = 32'hffff_ffff  ;  // byte enable (bit per byte)
+       next_state  = WRITE_DONE ;        
+    end
+    
+    WRITE_DONE: begin 
+       mem_addr [0] = 65 ; // write back the difference line
+       mem_wr   [0] = 1 ;  
+       mem_wdata[0][1] = 1 ;        // Indicate done
+       mem_be   [0][1] = 4'b1111 ;  // byte enable (bit per byte) 
+       next_state  = IDLE ;        
+    end
+    
+  endcase ;
 
 end // always_comb
+
+// States machine sequential
+always @(posedge clk, negedge rst_n) begin
+   if (!rst_n) current_state <= 0 ;
+   else current_state <= next_state ;
+end
 
 //------------------------------------------------------------------------------
 
@@ -121,49 +159,26 @@ always @(posedge clk, negedge rst_n) begin
    end
 end
 
-// Simple State machine
+//--------------------------------------------------------------------------
+
+// Sample memory output 
+
 always @(posedge clk, negedge rst_n) begin
-
-   if (!rst_n) begin
-      state_in_updated_trig    <= 0 ;
-      state_mem_get_cmd        <= 0 ;            
-      state_mem_access_bf_line <= 0 ;     
-      state_mem_access_nf_line <= 0 ;    
-      state_wr_back_diff_line  <= 0 ;       
-      state_wr_back_status     <= 0 ;         
-
-   end else begin
-      state_in_updated_trig    <= trig_detected ;
-      state_mem_get_cmd        <= state_in_updated_trig ;            
-      state_mem_access_bf_line <= state_mem_get_cmd ;     
-      state_mem_access_nf_line <= state_mem_access_bf_line ;    
-      state_wr_back_diff_line  <= state_mem_access_nf_line ;       
-      state_wr_back_status     <= state_wr_back_diff_line ;         
-
-     if (state_mem_get_cmd) begin
-        cmp_line_idx <= xlr_mem_rdata[0] ;
-
+     if (!rst_n) begin
+        mem_avail_state <= 0 ;
+        cmp_line_idx    <= 0 ;
      end
-
-   end
+     else begin             
+        case (mem_avail_state)         
+          READ_CMD: cmp_line_idx <= xlr_mem_rdata[0][0] ;                
+          READ_BF:  bf_line      <= xlr_mem_rdata[0] ;    
+          READ_NF:  bf_line      <= xlr_mem_rdata[0] ;          
+        endcase ;          
+        mem_avail_state <= current_state ;  
+     end     
 end
 
 //--------------------------------------------------------------------------
-
-always @(posedge clk, negedge rst_n) begin
-   if (!rst_n) begin      
-      cmp_line_idx <= 0 ;            
-   end else begin 
-     if (state_mem_get_cmd) begin
-        cmp_line_idx <= xlr_mem_rdata[0][0] ;
-     end
-   end
-end
-
-
-
-//--------------------------------------------------------------------------
-
 
 // ACCELERATION - Commbinatorial part
 
