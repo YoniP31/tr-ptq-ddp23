@@ -57,10 +57,12 @@ enum {
 
    IDLE,       // Idle
    READ_CMD,   // Read the Command
-   CMD_AVAIL,  // Extra cycle to sample command before using.
+   CMD_ACCESS, // Extra cycle for xlrtr memory access input sample 
+   CMD_SAMPLE, // Extra cycle to sample command before using.
    READ_BF,    // Read the base frame line    
    READ_NF,    // Read the next frame line
-   NF_AVAIL,   // Extra cycle to sample nf_line before using.
+   NF_ACCESS,  // Extra cycle for xlrtr memory access input sample 
+   NF_SAMPLE,  // Extra cycle to sample nf_line before using.
    WRITE_DIFF, // Write back the diff line
    WRITE_DONE  // Write back Done Status
 
@@ -91,12 +93,12 @@ always_comb begin
     READ_CMD :  begin
         mem_addr[0]  = 65 ; 
         mem_rd  [0]  = 1 ; 
-        next_state = CMD_AVAIL ;        
+        next_state = CMD_ACCESS ;        
      end
      
-    CMD_AVAIL: begin    
-        next_state = READ_BF ;  
-    end
+    CMD_ACCESS: next_state = CMD_SAMPLE ;  
+    
+    CMD_SAMPLE: next_state = READ_BF ;  
        
     READ_BF: begin
        mem_addr[0] = cmp_line_idx ; 
@@ -104,15 +106,18 @@ always_comb begin
        next_state  = READ_NF ;         
     end
     
-    READ_NF: begin
+    READ_NF: begin // Also BF Access
        mem_addr[0] = cmp_line_idx+32 ; 
        mem_rd  [0] = 1 ;
-       next_state  = WRITE_DIFF ;         
+       next_state  = NF_ACCESS ;         
     end
     
-    NF_AVAIL: begin    
-        next_state = READ_BF ;  
+    NF_ACCESS: begin    
+        next_state = NF_SAMPLE ;  
     end
+    
+    NF_SAMPLE: next_state = WRITE_DIFF ;  
+
       
     WRITE_DIFF: begin 
        mem_addr [0] = 64 ; // write back the difference line
@@ -124,8 +129,8 @@ always_comb begin
     
     WRITE_DONE: begin 
        mem_addr [0] = 65 ; // write back the difference line
-       mem_wr   [0] = 1 ;  
-       mem_wdata[0][1] = 1 ;        // Indicate done
+       mem_wr   [0] = 1 ; 
+       mem_wdata[0][1] = 1 ;        // Indicate done word
        mem_be   [0][1] = 4'b1111 ;  // byte enable (bit per byte) 
        next_state  = IDLE ;        
     end
