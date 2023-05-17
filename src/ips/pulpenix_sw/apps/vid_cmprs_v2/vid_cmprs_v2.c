@@ -138,14 +138,13 @@ int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out, int i
     return dco_idx;
 }
 
-
 //----------------------------------------------------------------------------------------------
 
 int main() {
     
  bm_printf("\nHELLO DDP23 VIDEO COMPRESSION\n"); 
 
-  int is_xltr_enabled = 0 ; // 1: enabled ; 0: disabled
+  int is_xltr_enabled = 1 ; // 1: enabled ; 0: disabled
 
  // Locate the Base and Next of multiple lines each of 32 bytes,  cast to 2D-array
   unsigned char (* bf_sub_img)[BYTES_PER_LINE] = (unsigned char **) BF_SUB_IMG_ADDR; // Base
@@ -155,10 +154,21 @@ int main() {
   load_sub_img_file((char *)nf_sub_img,"nf_sub_img.txt"); // Load next frame sub image
   
   char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
-    
+  
+  int start_cycle,end_cycle ; // For performance checking.
+  
+  ENABLE_CYCLE_COUNT ; // Enable the cycle counter
+  RESET_CYCLE_COUNT  ; // Reset counter to ensure 32 bit counter does not wrap in-between start and end.   
+  GET_CYCLE_COUNT_START(start_cycle) ;   
+
   int cmpr_byte_length = diff_cmprs((char *)bf_sub_img,(char *)nf_sub_img,(char *)diff_cmpr_out,is_xltr_enabled) ;
 
-  // Save the diff comprased output file at the sim folder
+  GET_CYCLE_COUNT_END(end_cycle) ;
+  int cycle_cnt = end_cycle-start_cycle ;
+  
+  bm_printf("Compression took %d cycles \n\n",cycle_cnt);
+
+  // Save the diff compressed output file at the sim folder
   save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length, "../diff_cmpr_out.txt"); 
 
   sim_finish();  // flag to trigger execution termination 
