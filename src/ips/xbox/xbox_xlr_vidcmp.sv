@@ -64,7 +64,7 @@ enum {
    WRITE_DIFF, // Write back the diff line
    WRITE_DONE  // Write back Done Status
 
-} current_state, next_state, mem_avail_state ;
+} current_state, next_state, mem_rd_state, mem_rdata_state ;
 
 //-----------------------------------------------------------------------------------------
 
@@ -105,7 +105,7 @@ always_comb begin
     end
     
     READ_NF: begin
-       mem_addr[0] = 32 + cmp_line_idx ; 
+       mem_addr[0] = cmp_line_idx+32 ; 
        mem_rd  [0] = 1 ;
        next_state  = WRITE_DIFF ;         
     end
@@ -165,16 +165,20 @@ end
 
 always @(posedge clk, negedge rst_n) begin
      if (!rst_n) begin
-        mem_avail_state <= 0 ;
+        mem_rd_state    <= 0 ;
+        mem_rdata_state <= 0 ;
         cmp_line_idx    <= 0 ;
+        bf_line         <= 0 ;
+        nf_line         <= 0 ;
      end
      else begin             
-        case (mem_avail_state)         
+        case (mem_rdata_state)         
           READ_CMD: cmp_line_idx <= xlr_mem_rdata[0][0] ;                
           READ_BF:  bf_line      <= xlr_mem_rdata[0] ;    
-          READ_NF:  bf_line      <= xlr_mem_rdata[0] ;          
+          READ_NF:  nf_line      <= xlr_mem_rdata[0] ;          
         endcase ;          
-        mem_avail_state <= current_state ;  
+        mem_rd_state <= current_state ;  
+        mem_rdata_state <= mem_rd_state ;
      end     
 end
 
