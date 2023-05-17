@@ -13,7 +13,10 @@ CLOUD SERVER ONLY
 
 mkdir /data/home/$USER/ddp23  
 cd  /data/home/$USER/ddp23  
-git clone https://gitlab.com/ddp23_pnx_env/ddp23_pnx.git   
+git clone git@gitlab.com:udik/ddp23_pnx.git  
+In case that does not work try:  
+git clone  https://gitlab.com/udik/ddp23_pnx.git  
+
 mkdir sim  
   
 Edit ~/.bashrc  (This file automatically runs every time you open a terminal)  
