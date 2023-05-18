@@ -34,7 +34,7 @@ module xbox_xfarm #(parameter NUM_MEMS=2,LOG2_LINES_PER_MEM=8)  (
 
 //------------------------------------------------------------------------------------------
 
- enum {CRP1=0,CRP2=1,DMY1=2, DMY2=3} xlr_idx ; // Accelerators reference indexing
+ enum {XLR0=0,XLR1=1,XLR2=2, XLR3=3} xlr_idx ; // Accelerators reference indexing
 
  localparam NUM_XLRS = 4 ;
 
@@ -76,56 +76,56 @@ xbox_xlr_vidcmp #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  
 
    .clk   (clk),
    .rst_n (rst_n), 
-   .xlr_mem_addr           ( xi_mem_addr                [CRP1] ),
-   .xlr_mem_wdata          ( xi_mem_wdata               [CRP1] ),
-   .xlr_mem_be             ( xi_mem_be                  [CRP1] ), 
-   .xlr_mem_rd             ( xi_mem_rd                  [CRP1] ),
-   .xlr_mem_wr             ( xi_mem_wr                  [CRP1] ),
-   .xlr_mem_rdata          ( xi_mem_rdata               [CRP1] ),
-   .host_regs              ( xi_host_regs               [CRP1] ),
-   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [CRP1] ),
-   .host_regs_data_out     ( xi_host_regs_data_out      [CRP1] ),
-   .host_regs_valid_out    ( xi_host_regs_valid_out     [CRP1] ),  
+   .xlr_mem_addr           ( xi_mem_addr                [XLR0] ),
+   .xlr_mem_wdata          ( xi_mem_wdata               [XLR0] ),
+   .xlr_mem_be             ( xi_mem_be                  [XLR0] ), 
+   .xlr_mem_rd             ( xi_mem_rd                  [XLR0] ),
+   .xlr_mem_wr             ( xi_mem_wr                  [XLR0] ),
+   .xlr_mem_rdata          ( xi_mem_rdata               [XLR0] ),
+   .host_regs              ( xi_host_regs               [XLR0] ),
+   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [XLR0] ),
+   .host_regs_data_out     ( xi_host_regs_data_out      [XLR0] ),
+   .host_regs_valid_out    ( xi_host_regs_valid_out     [XLR0] ),  
    .trig_soc_xmem_wr_addr  (trig_soc_xmem_wr_addr              ),
    .trig_soc_xmem_wr       (trig_soc_xmem_wr                   )  
  ) ;
 
 //----------------------------------------------------------------------------------------------
 
-xbox_xlr_dmy2 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy2 (   
+xbox_xlr_dmy1 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy1 (   
 
    .clk   (clk),
    .rst_n (rst_n), 
-   .xlr_mem_addr           ( xi_mem_addr                [CRP2] ),
-   .xlr_mem_wdata          ( xi_mem_wdata               [CRP2] ),
-   .xlr_mem_be             ( xi_mem_be                  [CRP2] ), 
-   .xlr_mem_rd             ( xi_mem_rd                  [CRP2] ),
-   .xlr_mem_wr             ( xi_mem_wr                  [CRP2] ),
-   .xlr_mem_rdata          ( xi_mem_rdata               [CRP2] ),
-   .host_regs              ( xi_host_regs               [CRP2] ),
-   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [CRP2] ),
-   .host_regs_data_out     ( xi_host_regs_data_out      [CRP2] ),
-   .host_regs_valid_out    ( xi_host_regs_valid_out     [CRP2] ),
+   .xlr_mem_addr           ( xi_mem_addr                [XLR1] ),
+   .xlr_mem_wdata          ( xi_mem_wdata               [XLR1] ),
+   .xlr_mem_be             ( xi_mem_be                  [XLR1] ), 
+   .xlr_mem_rd             ( xi_mem_rd                  [XLR1] ),
+   .xlr_mem_wr             ( xi_mem_wr                  [XLR1] ),
+   .xlr_mem_rdata          ( xi_mem_rdata               [XLR1] ),
+   .host_regs              ( xi_host_regs               [XLR1] ),
+   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [XLR1] ),
+   .host_regs_data_out     ( xi_host_regs_data_out      [XLR1] ),
+   .host_regs_valid_out    ( xi_host_regs_valid_out     [XLR1] ),
    .trig_soc_xmem_wr_addr  (trig_soc_xmem_wr_addr              ),
    .trig_soc_xmem_wr       (trig_soc_xmem_wr                   )     
  ) ;
 
 //----------------------------------------------------------------------------------------------
 
-xbox_xlr_dmy3 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy3 (   
+xbox_xlr_dmy2 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy2 (   
   
    .clk   (clk),
    .rst_n (rst_n), 
-   .xlr_mem_addr           ( xi_mem_addr                [DMY1] ),
-   .xlr_mem_wdata          ( xi_mem_wdata               [DMY1] ),
-   .xlr_mem_be             ( xi_mem_be                  [DMY1] ), 
-   .xlr_mem_rd             ( xi_mem_rd                  [DMY1] ),
-   .xlr_mem_wr             ( xi_mem_wr                  [DMY1] ),
-   .xlr_mem_rdata          ( xi_mem_rdata               [DMY1] ),
-   .host_regs              ( xi_host_regs               [DMY1] ),
-   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [DMY1] ),
-   .host_regs_data_out     ( xi_host_regs_data_out      [DMY1] ),
-   .host_regs_valid_out    ( xi_host_regs_valid_out     [DMY1] ),
+   .xlr_mem_addr           ( xi_mem_addr                [XLR2] ),
+   .xlr_mem_wdata          ( xi_mem_wdata               [XLR2] ),
+   .xlr_mem_be             ( xi_mem_be                  [XLR2] ), 
+   .xlr_mem_rd             ( xi_mem_rd                  [XLR2] ),
+   .xlr_mem_wr             ( xi_mem_wr                  [XLR2] ),
+   .xlr_mem_rdata          ( xi_mem_rdata               [XLR2] ),
+   .host_regs              ( xi_host_regs               [XLR2] ),
+   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [XLR2] ),
+   .host_regs_data_out     ( xi_host_regs_data_out      [XLR2] ),
+   .host_regs_valid_out    ( xi_host_regs_valid_out     [XLR2] ),
    .trig_soc_xmem_wr_addr  (trig_soc_xmem_wr_addr              ),
    .trig_soc_xmem_wr       (trig_soc_xmem_wr                   )  
    
@@ -133,20 +133,20 @@ xbox_xlr_dmy3 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xb
 
 //----------------------------------------------------------------------------------------------
  
-xbox_xlr_dmy4 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy4 (   
+xbox_xlr_dmy3 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy3 (   
   
    .clk   (clk),
    .rst_n (rst_n), 
-   .xlr_mem_addr           ( xi_mem_addr                [DMY2] ),
-   .xlr_mem_wdata          ( xi_mem_wdata               [DMY2] ),
-   .xlr_mem_be             ( xi_mem_be                  [DMY2] ), 
-   .xlr_mem_rd             ( xi_mem_rd                  [DMY2] ),
-   .xlr_mem_wr             ( xi_mem_wr                  [DMY2] ),
-   .xlr_mem_rdata          ( xi_mem_rdata               [DMY2] ),
-   .host_regs              ( xi_host_regs               [DMY2] ),
-   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [DMY2] ),
-   .host_regs_data_out     ( xi_host_regs_data_out      [DMY2] ),
-   .host_regs_valid_out    ( xi_host_regs_valid_out     [DMY2] ),
+   .xlr_mem_addr           ( xi_mem_addr                [XLR3] ),
+   .xlr_mem_wdata          ( xi_mem_wdata               [XLR3] ),
+   .xlr_mem_be             ( xi_mem_be                  [XLR3] ), 
+   .xlr_mem_rd             ( xi_mem_rd                  [XLR3] ),
+   .xlr_mem_wr             ( xi_mem_wr                  [XLR3] ),
+   .xlr_mem_rdata          ( xi_mem_rdata               [XLR3] ),
+   .host_regs              ( xi_host_regs               [XLR3] ),
+   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [XLR3] ),
+   .host_regs_data_out     ( xi_host_regs_data_out      [XLR3] ),
+   .host_regs_valid_out    ( xi_host_regs_valid_out     [XLR3] ),
    .trig_soc_xmem_wr_addr  (trig_soc_xmem_wr_addr              ),
    .trig_soc_xmem_wr       (trig_soc_xmem_wr                   )  
    
