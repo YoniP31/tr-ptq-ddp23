@@ -30,13 +30,20 @@ module xbox_xlr_vidcmp #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
 ) ;
 
 //---------------------------------------------------------------
-  
-// xbox memory access pre sampled ports
-logic [NUM_MEMS-1:0][LOG2_LINES_PER_MEM-1:0] mem_addr;  //  address per memory instance  
-logic [NUM_MEMS-1:0] [7:0][31:0] mem_wdata; // 32 bytes write data interface per memory instance
-logic [NUM_MEMS-1:0] [7:0][3:0]  mem_be;    // byte-enable bute mask per word per instance.
-logic [NUM_MEMS-1:0]             mem_rd;    // read signal per instance.
-logic [NUM_MEMS-1:0]             mem_wr;    // write signal per instance.
+
+typedef struct packed {
+
+  logic [LOG2_LINES_PER_MEM-1:0] addr;  //  address per memory instance  
+  logic [7:0][31:0] wdata; // 32 bytes write data interface per memory instance
+  logic [7:0][3:0]  be;    // byte-enable bute mask per word per instance.
+  logic             rd;    // read signal per instance.
+  logic             wr;    // write signal per instance.
+
+} to_mem_t ;
+
+//----------------------------------------------------------------
+
+to_mem_t [NUM_MEMS-1:0] to_mem ; // xbox memory access pre sampled ports
 
 logic [31:0][7:0]  bf_line ; // sampled copy base frame line
 logic [31:0][7:0]  nf_line ; // sampled copy next frame line
@@ -44,10 +51,12 @@ logic [31:0][7:0]  diff_line ; // calculated difference line
 
 logic [4:0] cmp_line_idx ;
 
-
 //----------------------------------------------------------------------------------------
 
 `define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*(2**LOG2_LINES_PER_MEM)*32)+(line_idx*32)+(word_idx*4))
+
+enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox memories reference indexing
+
 
 //----------------------------------------------------------------------------------------
 
@@ -74,13 +83,8 @@ enum {
 assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFFSET_ADDR(0,65,0) ; // SW Writing to CMD word in TCM
 
 always_comb begin
-  
-  // default all to avoid undesired latches
-  mem_addr  = 0 ;
-  mem_wdata = 0 ;
-  mem_be    = 0 ;
-  mem_rd    = 0 ;
-  mem_wr    = 0 ;
+    
+  to_mem = 0 ; // default all to avoid undesired latches
   
   next_state = current_state ; // Default
  
@@ -91,8 +95,8 @@ always_comb begin
     end
   
     READ_CMD :  begin
-        mem_addr[0]  = 65 ; 
-        mem_rd  [0]  = 1 ; 
+        to_mem[MEM0].addr  = 65 ; 
+        to_mem[MEM0].rd    = 1 ;                  
         next_state = CMD_ACCESS ;        
      end
      
@@ -101,14 +105,16 @@ always_comb begin
     CMD_SAMPLE: next_state = READ_BF ;  
        
     READ_BF: begin
-       mem_addr[0] = cmp_line_idx ; 
-       mem_rd  [0] = 1 ; 
-       next_state  = READ_NF ;         
+       to_mem[MEM0].addr = cmp_line_idx ;
+       to_mem[MEM0].rd   = 1 ; 
+       
+      next_state  = READ_NF ;         
     end
     
     READ_NF: begin // Also BF Access
-       mem_addr[0] = cmp_line_idx+32 ; 
-       mem_rd  [0] = 1 ;
+       to_mem[MEM0].addr = cmp_line_idx+32 ;
+       to_mem[MEM0].rd   = 1 ;
+       
        next_state  = NF_ACCESS ;         
     end
     
@@ -120,19 +126,21 @@ always_comb begin
 
       
     WRITE_DIFF: begin 
-       mem_addr [0] = 64 ; // write back the difference line
-       mem_wr   [0] = 1 ;  
-       mem_wdata[0] = diff_line ;       
-       mem_be   [0] = 32'hffff_ffff  ;  // byte enable (bit per byte)
+       to_mem[MEM0].addr  = 64 ; // write back the difference line         
+       to_mem[MEM0].wr    = 1 ;                                            
+       to_mem[MEM0].wdata = diff_line ;                                    
+       to_mem[MEM0].be    = 32'hffff_ffff  ;  // byte enable (bit per byte)
+                                                                               
        next_state  = WRITE_DONE ;        
     end
     
     WRITE_DONE: begin 
-       mem_addr [0] = 65 ; // write back the difference line
-       mem_wr   [0] = 1 ; 
-       mem_wdata[0][1] = 1 ;        // Indicate done word
-       mem_be   [0][1] = 4'b1111 ;  // byte enable (bit per byte) 
-       next_state  = IDLE ;        
+       to_mem[MEM0].addr  = 65 ; // write back the difference line      
+       to_mem[MEM0].wr    = 1 ;                                         
+       to_mem[MEM0].wdata[1] = 1 ;        // Indicate done word         
+       to_mem[MEM0].be   [1] = 4'b1111 ;  // byte enable (bit per byte) 
+       
+       next_state  = IDLE ;      
     end
     
   endcase ;
@@ -147,7 +155,7 @@ end
 
 //------------------------------------------------------------------------------
 
-// xbox memory access seq logic
+// xbox memory access input sampling seq logic
 always @(posedge clk, negedge rst_n) begin
    if (!rst_n) begin
      xlr_mem_addr   <= 0 ;
@@ -156,11 +164,11 @@ always @(posedge clk, negedge rst_n) begin
      xlr_mem_rd     <= 0 ;
      xlr_mem_wr     <= 0 ;
    end else begin
-     xlr_mem_addr   <= mem_addr ;   
-     xlr_mem_wdata  <= mem_wdata ;
-     xlr_mem_be     <= mem_be    ;
-     xlr_mem_rd     <= mem_rd    ;
-     xlr_mem_wr     <= mem_wr    ;
+     xlr_mem_addr [MEM0]  <= to_mem[MEM0].addr ;   
+     xlr_mem_wdata[MEM0]  <= to_mem[MEM0].wdata ;
+     xlr_mem_be   [MEM0]  <= to_mem[MEM0].be    ;
+     xlr_mem_rd   [MEM0]  <= to_mem[MEM0].rd    ;
+     xlr_mem_wr   [MEM0]  <= to_mem[MEM0].wr    ;
    end
 end
 
@@ -178,9 +186,9 @@ always @(posedge clk, negedge rst_n) begin
      end
      else begin             
         case (mem_rdata_state)         
-          READ_CMD: cmp_line_idx <= xlr_mem_rdata[0][0] ;                
-          READ_BF:  bf_line      <= xlr_mem_rdata[0] ;    
-          READ_NF:  nf_line      <= xlr_mem_rdata[0] ;          
+          READ_CMD: cmp_line_idx <= xlr_mem_rdata[MEM0][0] ;                
+          READ_BF:  bf_line      <= xlr_mem_rdata[MEM0] ;    
+          READ_NF:  nf_line      <= xlr_mem_rdata[MEM0] ;          
         endcase ;          
         mem_rd_state <= current_state ;  
         mem_rdata_state <= mem_rd_state ;
