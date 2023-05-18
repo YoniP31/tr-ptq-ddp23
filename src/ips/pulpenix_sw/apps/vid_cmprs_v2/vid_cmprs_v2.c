@@ -64,23 +64,38 @@ void subtract_line (unsigned char * bf_line, unsigned char * nf_line,
                     int is_xltr_enabled) {
          
        if(is_xltr_enabled) {
+
            // Accelerated calculation of diff
            *XLRTR_TCM_CMD_ADDR = line_idx ; // Trigger accelerator , provide line index
            *XLRTR_TCM_STATUS_ADDR = 0 ; // initialize done polling indication // TODO use a real done
            char polling_done=0 ;  // Polling to check if accelerator is done         
            while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0); 
-       } else {
+
+
+       } else {  
+           // Non Accelerated mode   
            for (int i=0; i<BYTES_PER_LINE ; i++)  diff_line[i] = nf_line[i] - bf_line[i] ;          
        }
 }
 
 //---------------------------------------------------------------------------------------------
 
+int num_cz_from_idx(unsigned char *  diff_line, int start_idx) {
+    
+   int num_cz = 0 ;
+   for (int i=start_idx; i<BYTES_PER_LINE ; i++) {
+      if (diff_line[i]==0) num_cz+=1 ; 
+      else break ;
+   }
+   return num_cz ;   
+}
+
+//----------------------------------------------------------------------------------------------
 
 int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base and next frames lines
-                     char * diff_cmpr_out, 
+                     char * diff_cmpr_out,              // difference vector (passed by reference)
                      int dco_idx,
-                     unsigned char *zero_diff_cnt_ptr,
+                     unsigned char *zero_diff_cnt_ptr,  // zero counter argument (passed by reference)
                      int line_idx,
                      int is_xltr_enabled
                     ) {
@@ -90,29 +105,38 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
     subtract_line (bf_line, nf_line, diff_line, line_idx, is_xltr_enabled) ;
 
     unsigned char zero_diff_cnt =  *zero_diff_cnt_ptr ; // count current consecutive zeros
-    
-    for (int i=0; i<BYTES_PER_LINE ; i++) {
-      
-       unsigned char diff = diff_line[i];
 
-       char diff_exist = (diff !=0) ;
-       if (diff_exist) {
-           if (zero_diff_cnt!=0) {   
-            diff_cmpr_out[dco_idx++] = 0 ;
-            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;
-           }
-           diff_cmpr_out[dco_idx++] = diff ;
-           zero_diff_cnt = 0 ;
-       } else {       
-          zero_diff_cnt++ ;
-          if (zero_diff_cnt==255) { // 255 (0xff) is the limit compressed zerod cout.
-            diff_cmpr_out[dco_idx++] = 0 ;
-            diff_cmpr_out[dco_idx++] = zero_diff_cnt ;  
-            zero_diff_cnt = 0 ;         
-          }
-       }
-    }   
-    //bm_printf("DBG: zero_diff_cnt = %d\n",zero_diff_cnt); // Example of debug print
+    int i ;
+    while (i < BYTES_PER_LINE) {
+            
+       int num_cz = num_cz_from_idx(diff_line,i) ; // Number of consecutive zeros in line starting from given index within line
+       i += num_cz ;
+       if (num_cz>0) { // one or more consecutive zeros detected in line
+
+           int zero_diff_cnt_sum = zero_diff_cnt + num_cz ;
+           
+           int over_ff_limit = zero_diff_cnt_sum - 255 ;
+           if (over_ff_limit >= 0) {
+             zero_diff_cnt = (unsigned char) over_ff_limit ;
+             diff_cmpr_out[dco_idx++] = 0 ;
+             diff_cmpr_out[dco_idx++] = 255 ;             
+           }             
+           else {
+             //i += num_cz ; 
+             zero_diff_cnt = (unsigned char) zero_diff_cnt_sum  ;
+             if (i<BYTES_PER_LINE) {
+               diff_cmpr_out[dco_idx++] = 0 ;
+               diff_cmpr_out[dco_idx++] = zero_diff_cnt ;             
+             } 
+           }      
+       } else  { // non zero difference
+         diff_cmpr_out[dco_idx++] = diff_line[i];
+         zero_diff_cnt = 0 ;
+       }       
+       i++ ;
+    }  // while 
+    
+    //bm_printf("DBG: zero_diff_cnt = %d ; dco_idx = %d\n",zero_diff_cnt,dco_idx); // Example of debug print
     *zero_diff_cnt_ptr = zero_diff_cnt ;
     return dco_idx;
 }
