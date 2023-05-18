@@ -80,13 +80,26 @@ void subtract_line (unsigned char * bf_line, unsigned char * nf_line,
 
 //---------------------------------------------------------------------------------------------
 
-int num_cz_from_idx(unsigned char *  diff_line, int start_idx) {
+int num_cz_from_idx(unsigned char *  diff_line, int start_idx, char is_xltr_enabled) {
     
+   is_xltr_enabled = 0 ; // OVERWRITE PARAM, TO BE REMOVED ONCE XLRTR IS PROVIDED !!!
+
    int num_cz = 0 ;
-   for (int i=start_idx; i<BYTES_PER_LINE ; i++) {
-      if (diff_line[i]==0) num_cz+=1 ; 
-      else break ;
+   
+   if  (is_xltr_enabled) {
+       
+       //*** YOUR XLRTR INTERFACE CODE HERE ***//
+              
+   } 
+   
+   else {    
+
+      for (int i=start_idx; i<BYTES_PER_LINE ; i++) {
+         if (diff_line[i]==0) num_cz+=1 ; 
+         else break ;
+      }      
    }
+   
    return num_cz ;   
 }
 
@@ -97,7 +110,7 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
                      int dco_idx,
                      unsigned char *zero_diff_cnt_ptr,  // zero counter argument (passed by reference)
                      int line_idx,
-                     int is_xltr_enabled
+                     char is_xltr_enabled
                     ) {
 
     unsigned char * diff_line = (unsigned char *) DIFF_LINE; // Intermediate next-base line difference
@@ -109,7 +122,7 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
     int i ;
     while (i < BYTES_PER_LINE) {
             
-       int num_cz = num_cz_from_idx(diff_line,i) ; // Number of consecutive zeros in line starting from given index within line
+       int num_cz = num_cz_from_idx(diff_line, i, is_xltr_enabled) ; // Number of consecutive zeros in line starting from given index within line
        i += num_cz ;
        if (num_cz>0) { // one or more consecutive zeros detected in line
 
@@ -122,7 +135,6 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
              diff_cmpr_out[dco_idx++] = 255 ;             
            }             
            else {
-             //i += num_cz ; 
              zero_diff_cnt = (unsigned char) zero_diff_cnt_sum  ;
              if (i<BYTES_PER_LINE) {
                diff_cmpr_out[dco_idx++] = 0 ;
@@ -143,7 +155,7 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
 
 //---------------------------------------------------------------------------------------------
 
-int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out, int is_xltr_enabled) {
+int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out, char is_xltr_enabled) {
     
     int dco_idx = 0; // diff_cmpr_out index
     int zero_diff_cnt = 0 ; // count current consecutive zeros
