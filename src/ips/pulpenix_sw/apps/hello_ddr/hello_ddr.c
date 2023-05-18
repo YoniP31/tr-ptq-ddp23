@@ -2,7 +2,7 @@
 
 int main() {
     
- bm_printf("\n\nHELLO DDR STORE/LOAD\n\n");    
+ bm_printf("\n\nHELLO DDR STORE/LOAD EXAMPLE\n\n");    
  
  init_ddr() ;
  
