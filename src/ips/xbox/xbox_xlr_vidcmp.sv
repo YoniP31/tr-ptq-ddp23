@@ -31,6 +31,8 @@ module xbox_xlr_vidcmp #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
 
 //---------------------------------------------------------------
 
+// XBOX memories interface types.
+
 typedef struct packed {
 
   logic [LOG2_LINES_PER_MEM-1:0] addr;  //  address per memory instance  
@@ -41,9 +43,19 @@ typedef struct packed {
 
 } to_mem_t ;
 
+typedef struct packed { [7:0][31:0] rdata; } from_mem_t ; // type of read data returned from memory.
+
 //----------------------------------------------------------------
 
-to_mem_t [NUM_MEMS-1:0] to_mem ; // xbox memory access pre sampled ports
+// Memory access busses.
+
+to_mem_t   [NUM_MEMS-1:0] to_mem ;   // xbox to-memory access pre sampled ports
+from_mem_t [NUM_MEMS-1:0] from_mem ; // xbox from memory access  presampled ports
+
+assign from_mem = xlr_mem_rdata ;
+
+//----------------------------------------------------------------
+
 
 logic [31:0][7:0]  bf_line ; // sampled copy base frame line
 logic [31:0][7:0]  nf_line ; // sampled copy next frame line
@@ -186,9 +198,9 @@ always @(posedge clk, negedge rst_n) begin
      end
      else begin             
         case (mem_rdata_state)         
-          READ_CMD: cmp_line_idx <= xlr_mem_rdata[MEM0][0] ;                
-          READ_BF:  bf_line      <= xlr_mem_rdata[MEM0] ;    
-          READ_NF:  nf_line      <= xlr_mem_rdata[MEM0] ;          
+          READ_CMD: cmp_line_idx <= from_mem[MEM0].rdata[0] ;               
+          READ_BF:  bf_line      <= from_mem[MEM0].rdata ;
+          READ_NF:  nf_line      <= from_mem[MEM0].rdata ;       
         endcase ;          
         mem_rd_state <= current_state ;  
         mem_rdata_state <= mem_rd_state ;
