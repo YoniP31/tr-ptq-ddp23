@@ -43,7 +43,7 @@ typedef struct packed {
 
 } to_mem_t ;
 
-typedef struct packed { [7:0][31:0] rdata; } from_mem_t ; // type of read data returned from memory.
+typedef struct packed {logic [7:0][31:0] rdata; } from_mem_t ; // type of read data returned from memory.
 
 //----------------------------------------------------------------
 
@@ -59,9 +59,11 @@ assign from_mem = xlr_mem_rdata ;
 
 logic [31:0][7:0]  bf_line ; // sampled copy base frame line
 logic [31:0][7:0]  nf_line ; // sampled copy next frame line
-logic [31:0][7:0]  diff_line ; // calculated difference line
+logic [31:0][7:0]  diff_line; // calculated difference line
+logic [31:0][7:0]  diff_line_s ; // Sampled recent diff line, to avoid fetching again from memory for further calculations.
 
 logic [4:0] cmp_line_idx ;
+logic [7:0] xlrtr_cmd ;
 
 //----------------------------------------------------------------------------------------
 
@@ -69,6 +71,9 @@ logic [4:0] cmp_line_idx ;
 
 enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox memories reference indexing
 
+enum {XLRTR_SUB_CMD=0,   // Subtract lines command
+      XLRTR_CNZ_CMD=1    // Count Zeros Command
+     } xlrtr_cmd_t ;
 
 //----------------------------------------------------------------------------------------
 
@@ -85,7 +90,8 @@ enum {
    NF_ACCESS,  // Extra cycle for xlrtr memory access input sample 
    NF_SAMPLE,  // Extra cycle to sample nf_line before using.
    WRITE_DIFF, // Write back the diff line
-   WRITE_DONE  // Write back Done Status
+   WRITE_DONE,  // Write back Done Status
+   CNT_ZEROS    // Count zeros acceleration
 
 }  next_state,            // Next State
    current_state,         // Current State
@@ -119,8 +125,11 @@ always_comb begin
      
     CMD_ACCESS: next_state = CMD_SAMPLE ;  
     
-    CMD_SAMPLE: next_state = READ_BF ;  
-       
+    CMD_SAMPLE: begin
+      if      (xlrtr_cmd==XLRTR_SUB_CMD) next_state = READ_BF ; 
+      else if (xlrtr_cmd==XLRTR_CNZ_CMD) next_state = CNT_ZEROS ;     
+    end
+    
     READ_BF: begin
        to_mem[MEM0].addr = cmp_line_idx ;
        to_mem[MEM0].rd   = 1 ; 
@@ -160,6 +169,19 @@ always_comb begin
        next_state  = IDLE ;      
     end
     
+    CNT_ZEROS : begin 
+    
+     // YOUR ACCELERATION HANDLING STARTS HERE
+     // Number of consecutive zeros in line starting from given index within line
+     
+     // provide staring index and return result in XLRTR_TCM_CMD_INFO 
+     // Returned result to SW can also be provided by XLRTR_TCM_CMD_INFO
+     // You can assume that operation is performed on recent diff line which is sampled intp diff_line_s  
+     // meaning no need to fetch diff line from memory.
+       
+    end
+    
+    
   endcase ;
 
 end // always_comb
@@ -172,7 +194,20 @@ end
 
 //------------------------------------------------------------------------------
 
-// xbox memory access input sampling seq logic
+// Sample recent diff_line to avoid fetching again from memory for further calculations.
+
+always @(posedge clk, negedge rst_n) begin
+   if (!rst_n) begin
+     diff_line_s <= 0 ;
+   end else begin
+     if (current_state==WRITE_DIFF) diff_line_s <= diff_line ;
+   end
+end
+
+
+//-------------------------------------------------------------------------------
+
+// xbox memory access input sampling seq logic - DO NOT TOUCH!
 always @(posedge clk, negedge rst_n) begin
    if (!rst_n) begin
      xlr_mem_addr   <= 0 ;
@@ -203,7 +238,10 @@ always @(posedge clk, negedge rst_n) begin
      end
      else begin             
         case (mem_rdata_state)         
-          READ_CMD: cmp_line_idx <= from_mem[MEM0].rdata[1] ;               
+          READ_CMD: begin
+            cmp_line_idx <= from_mem[MEM0].rdata[1] ; 
+            xlrtr_cmd    <= from_mem[MEM0].rdata[0] ;             
+          end           
           READ_BF:  bf_line      <= from_mem[MEM0].rdata ;
           READ_NF:  nf_line      <= from_mem[MEM0].rdata ;       
         endcase ;          

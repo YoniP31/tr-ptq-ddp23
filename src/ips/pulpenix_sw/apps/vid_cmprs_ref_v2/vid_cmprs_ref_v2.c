@@ -24,6 +24,12 @@
 # define NUM_LINES 32
 # define SUB_IMG_NUM_BYTES (NUM_LINES*BYTES_PER_LINE)
 
+//---------------------------------------------------------------------------------
+
+enum {XLRTR_SUB_CMD=0,   // Subtract lines command
+      XLRTR_CNZ_CMD=1    // Count Zeros Command
+     } xlrtr_cmd ;
+
 
 /*********************************************************************************/
 
@@ -42,7 +48,6 @@ void load_sub_img_file(char * dst_addr, char * file_name)  {
   bm_printf("C MSG: Loaded %d bytes\n",num_loaded) ;
 
   bm_fclose(img_file); // Close image input file.
-
 }
 
 //---------------------------------------------------------------------------------------------
@@ -67,8 +72,9 @@ void subtract_line (unsigned char * bf_line, unsigned char * nf_line,
        if(is_xltr_enabled) {
 
            // Accelerated calculation of diff
-           *XLRTR_TCM_CMD_ADDR = 1 ; // Trigger accelerator , provide line index
-           *XLRTR_TCM_CMD_INFO = line_idx ; // Trigger accelerator , provide line index
+
+           *XLRTR_TCM_CMD_INFO = line_idx ; //  provide line index
+           *XLRTR_TCM_CMD_ADDR = XLRTR_SUB_CMD ; // Trigger accelerator , after providing info            
            *XLRTR_TCM_STATUS_ADDR = 0 ; // initialize done polling indication // TODO use a real done
            char polling_done=0 ;  // Polling to check if accelerator is done         
            while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0); 
@@ -84,7 +90,9 @@ void subtract_line (unsigned char * bf_line, unsigned char * nf_line,
 
 int num_cz_from_idx(unsigned char *  diff_line, int start_idx, char is_xltr_enabled) {
     
-   is_xltr_enabled = 0 ; // OVERWRITE PARAM, TO BE REMOVED ONCE XLRTR IS PROVIDED !!!
+   // Number of consecutive zeros in line starting from given index within line
+    
+   is_xltr_enabled = 0 ; // TEMP!!!! OVERWRITE PARAM, TO BE REMOVED ONCE XLRTR IS PROVIDED !!!
 
    int num_cz = 0 ;
    
