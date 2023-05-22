@@ -62,8 +62,14 @@ logic [31:0][7:0]  nf_line ; // sampled copy next frame line
 logic [31:0][7:0]  diff_line; // calculated difference line
 logic [31:0][7:0]  diff_line_s ; // Sampled recent diff line, to avoid fetching again from memory for further calculations.
 
+
+logic [31:0] xlrtr_cmd_info ;
+
 logic [4:0] cmp_line_idx ;
-logic [7:0] xlrtr_cmd ;
+
+logic [4:0] ncz_start_idx ;
+
+logic [5:0] num_cz  ; // Notice value can be 32, need 4 bits !!! // TODO - USE FOR ZERO COUNT RESULT  
 
 //----------------------------------------------------------------------------------------
 
@@ -73,7 +79,7 @@ enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox
 
 enum {XLRTR_SUB_CMD=0,   // Subtract lines command
       XLRTR_CNZ_CMD=1    // Count Zeros Command
-     } xlrtr_cmd_t ;
+     } xlrtr_cmd ;
 
 //----------------------------------------------------------------------------------------
 
@@ -85,6 +91,7 @@ enum {
    READ_CMD,   // Read the Command
    CMD_ACCESS, // Extra cycle for xlrtr memory access input sample 
    CMD_SAMPLE, // Extra cycle to sample command before using.
+   CMD_SELECT, // Decide what command to execute.
    READ_BF,    // Read the base frame line    
    READ_NF,    // Read the next frame line
    NF_ACCESS,  // Extra cycle for xlrtr memory access input sample 
@@ -95,12 +102,12 @@ enum {
 
 }  next_state,            // Next State
    current_state,         // Current State
-   mem_rd_state,          // The state relevant for current memory access, sampled from current state)
+   mem_access_state,      // The state relevant for current memory access, sampled from current state)
    mem_rdata_state ;      // The state relevant for current memory returned data,  sampled from current state)
 
 
 // Notice: Since memory access is wrapped by sampling cycles , we sample states as follow
-// next-state -> current_state ->  mem_rd_state ->  mem_rdata_state 
+// next-state -> current_state ->  mem_access_state ->  mem_rdata_state 
 
 //-----------------------------------------------------------------------------------------
 
@@ -125,11 +132,13 @@ always_comb begin
      
     CMD_ACCESS: next_state = CMD_SAMPLE ;  
     
-    CMD_SAMPLE: begin
+    CMD_SAMPLE: next_state = CMD_SELECT ;
+
+    CMD_SELECT: begin
       if      (xlrtr_cmd==XLRTR_SUB_CMD) next_state = READ_BF ; 
       else if (xlrtr_cmd==XLRTR_CNZ_CMD) next_state = CNT_ZEROS ;     
     end
-    
+ 
     READ_BF: begin
        to_mem[MEM0].addr = cmp_line_idx ;
        to_mem[MEM0].rd   = 1 ; 
@@ -166,18 +175,23 @@ always_comb begin
        to_mem[MEM0].wdata[2] = 1 ;        // Indicate done word         
        to_mem[MEM0].be   [2] = 4'b1111 ;  // byte enable (bit per byte) , writing only to the least significant word
        
+       // TODO COUNT ZERO XLRTR WRITE RESULT HERE
+        
        next_state  = IDLE ;      
     end
     
     CNT_ZEROS : begin 
     
-     // YOUR ACCELERATION HANDLING STARTS HERE
+     // YOUR COUNT ZERO ACCELERATION HANDLING STARTS HERE
+     next_state  = WRITE_DONE ;   
      // Number of consecutive zeros in line starting from given index within line
      
      // provide staring index and return result in XLRTR_TCM_CMD_INFO 
      // Returned result to SW can also be provided by XLRTR_TCM_CMD_INFO
      // You can assume that operation is performed on recent diff line which is sampled intp diff_line_s  
      // meaning no need to fetch diff line from memory.
+     // Notice you can write done status and result at same cycle, or you can add a a WRITE_CNZ state
+     // Notice that if counting works we might not need to write back the diff line at all
        
     end
     
@@ -230,36 +244,48 @@ end
 
 always @(posedge clk, negedge rst_n) begin
      if (!rst_n) begin
-        mem_rd_state    <= 0 ;
+        mem_access_state    <= 0 ;
         mem_rdata_state <= 0 ;
-        cmp_line_idx    <= 0 ;
+        xlrtr_cmd_info  <= 0 ;
         bf_line         <= 0 ;
         nf_line         <= 0 ;
      end
      else begin             
         case (mem_rdata_state)         
           READ_CMD: begin
-            cmp_line_idx <= from_mem[MEM0].rdata[1] ; 
-            xlrtr_cmd    <= from_mem[MEM0].rdata[0] ;             
+            xlrtr_cmd_info <= from_mem[MEM0].rdata[1] ; 
+            xlrtr_cmd      <= from_mem[MEM0].rdata[0] ;             
           end           
           READ_BF:  bf_line      <= from_mem[MEM0].rdata ;
           READ_NF:  nf_line      <= from_mem[MEM0].rdata ;       
         endcase ;          
-        mem_rd_state <= current_state ;  
-        mem_rdata_state <= mem_rd_state ;
+        mem_access_state <= current_state ;  
+        mem_rdata_state <= mem_access_state ;
      end     
 end
 
+// Just for code readability
+assign cmp_line_idx = xlrtr_cmd_info ; 
+
+
+
 //--------------------------------------------------------------------------
 
-// ACCELERATION - Commbinatorial part
+// DIFF ACCELERATION - Commbinatorial part
 
 int i ;
 always_comb begin
+  diff_line = 0 ; // always default outputs at comb
   for (int i=0;i<32;i=i+1) begin: sub
       diff_line[i] = nf_line[i] - bf_line[i] ;
    end
 end
+
+//----------------------------------------------------------------------------
+
+
+// TODO COUNT ZERO acceleration- Commbinatorial part
+
 
 //--------------------------------------------------------------------------
 

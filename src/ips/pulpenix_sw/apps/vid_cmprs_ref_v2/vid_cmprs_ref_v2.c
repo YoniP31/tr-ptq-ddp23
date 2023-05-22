@@ -3,7 +3,7 @@
 /****************************** MACROS ******************************/
 
 // XBOX SW addressing defines
-#define XBOX_APB_BASE_ADDR 0x1A400000   // APB MAPPED
+//#define XBOX_APB_BASE_ADDR 0x1A400000   // APB MAPPED // Not in use for this app
 #define XBOX_TCM_BASE_ADDR 0x00200000   // TCM MAPPED
 
 #define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*1024*32)+(line_idx*32)+(word_idx*4))
@@ -72,10 +72,10 @@ void subtract_line (unsigned char * bf_line, unsigned char * nf_line,
        if(is_xltr_enabled) {
 
            // Accelerated calculation of diff
-
+           
+           *XLRTR_TCM_STATUS_ADDR = 0 ; // initialize done polling indication // TODO use a real done
            *XLRTR_TCM_CMD_INFO = line_idx ; //  provide line index
            *XLRTR_TCM_CMD_ADDR = XLRTR_SUB_CMD ; // Trigger accelerator , after providing info            
-           *XLRTR_TCM_STATUS_ADDR = 0 ; // initialize done polling indication // TODO use a real done
            char polling_done=0 ;  // Polling to check if accelerator is done         
            while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0); 
 
@@ -92,17 +92,25 @@ int num_cz_from_idx(unsigned char *  diff_line, int start_idx, char is_xltr_enab
     
    // Number of consecutive zeros in line starting from given index within line
     
-   is_xltr_enabled = 0 ; // TEMP!!!! OVERWRITE PARAM, TO BE REMOVED ONCE XLRTR IS PROVIDED !!!
+
 
    int num_cz = 0 ;
-   
+
+   is_xltr_enabled = 0 ; // TEMP!!!! OVERWRITE PARAM, TO BE REMOVED ONCE XLRTR IS SUPPORTED !!!   
    if  (is_xltr_enabled) {
        
-       //*** YOUR XLRTR INTERFACE CODE HERE ***//
-              
+       //  XLRTR INTERFACE 
+       // Make sure it is well supported by xbox_xlrtr_vid_cmprs.sv
+
+       *XLRTR_TCM_STATUS_ADDR = 0 ; // initialize done polling indication // TODO use a real done
+       *XLRTR_TCM_CMD_INFO = start_idx ;       
+       *XLRTR_TCM_CMD_ADDR = XLRTR_CNZ_CMD ; // Trigger accelerator , after providing info
+       char polling_done=0 ;  // Polling to check if accelerator is done         
+       while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0); 
+       num_cz = *XLRTR_TCM_CMD_INFO  ;                    
    } 
    
-   else {    
+   else {  // Non Accelerated   
 
       for (int i=start_idx; i<BYTES_PER_LINE ; i++) {
          if (diff_line[i]==0) num_cz+=1 ; 
