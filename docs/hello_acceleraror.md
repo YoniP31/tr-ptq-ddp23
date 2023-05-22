@@ -1,6 +1,8 @@
 
 **Create Your SW application start point copy**
 ```
+cd $PULP_ENV
+git pull
 cd $PULP_ENV/src/ips/pulpenix_sw/apps/
 mkdir vid_cmprs
 cd vid_cmprs 
