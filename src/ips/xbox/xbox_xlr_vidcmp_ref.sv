@@ -87,7 +87,14 @@ enum {
    WRITE_DIFF, // Write back the diff line
    WRITE_DONE  // Write back Done Status
 
-} current_state, next_state, mem_rd_state, mem_rdata_state ;
+}  next_state,            // Next State
+   current_state,         // Current State
+   mem_rd_state,          // The state relevant for current memory access, sampled from current state)
+   mem_rdata_state ;      // The state relevant for current memory returned data,  sampled from current state)
+
+
+// Notice: Since memory access is wrapped by sampling cycles , we sample states as follow
+// next-state -> current_state ->  mem_rd_state ->  mem_rdata_state 
 
 //-----------------------------------------------------------------------------------------
 
@@ -102,9 +109,7 @@ always_comb begin
  
   case (current_state)
  
-    IDLE :  begin
-        if (trig_detected) next_state = READ_CMD ;        
-    end
+    IDLE : if (trig_detected) next_state = READ_CMD ;        
   
     READ_CMD :  begin
         to_mem[MEM0].addr  = 65 ; 
@@ -149,8 +154,8 @@ always_comb begin
     WRITE_DONE: begin 
        to_mem[MEM0].addr  = 65 ; // write back the difference line      
        to_mem[MEM0].wr    = 1 ;                                         
-       to_mem[MEM0].wdata[1] = 1 ;        // Indicate done word         
-       to_mem[MEM0].be   [1] = 4'b1111 ;  // byte enable (bit per byte) 
+       to_mem[MEM0].wdata[2] = 1 ;        // Indicate done word         
+       to_mem[MEM0].be   [2] = 4'b1111 ;  // byte enable (bit per byte) , writing only to the least significant word
        
        next_state  = IDLE ;      
     end
@@ -198,7 +203,7 @@ always @(posedge clk, negedge rst_n) begin
      end
      else begin             
         case (mem_rdata_state)         
-          READ_CMD: cmp_line_idx <= from_mem[MEM0].rdata[0] ;               
+          READ_CMD: cmp_line_idx <= from_mem[MEM0].rdata[1] ;               
           READ_BF:  bf_line      <= from_mem[MEM0].rdata ;
           READ_NF:  nf_line      <= from_mem[MEM0].rdata ;       
         endcase ;          

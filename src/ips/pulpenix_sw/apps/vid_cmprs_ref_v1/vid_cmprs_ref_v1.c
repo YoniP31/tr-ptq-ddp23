@@ -12,7 +12,7 @@
 #define BF_SUB_IMG_ADDR ((volatile unsigned int  *)  XBOX_TCM_ADDR(0,0,0))  // base frame sub image
 #define NF_SUB_IMG_ADDR ((volatile unsigned int  *)  XBOX_TCM_ADDR(0,32,0)) // next frame sub image
 
-# define SUB_IMG_NUM_BYTES (32*32)
+# define SUB_IMG_NUM_BYTES (32*32) # Total number of bytes in the sub-image window.
 
 
 // SW-HW TCM CMD/STATUS handshake TCM locations addressing 
@@ -23,6 +23,8 @@
 /*********************************************************************************/
 
 load_sub_img_file(char * dst_addr, char * file_name)  {
+    
+  /* Loading sub image from file */
     
   bm_printf("C MSG: Loading sub image from file %s to address 0x%08x\n",file_name,dst_addr) ; 
   unsigned int img_file  = bm_fopen_r("app_src_dir/bf_sub_img.txt") ; // Open the image input file
@@ -43,8 +45,9 @@ load_sub_img_file(char * dst_addr, char * file_name)  {
 
 //---------------------------------------------------------------------------------------------
 
-save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_name) {
- // Save the diff comprased output file
+ save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_name) {
+ 
+ // Save the diff compressed output file
 
  unsigned int out_file  = bm_fopen_w(out_file_name) ; // Open the output file
 
@@ -55,26 +58,30 @@ save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_name) {
 }
 
 //---------------------------------------------------------------------------------------------
+
+
 int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out) {
+    
+    /* Check Difference between the two images, and write the compressed vector  */
     
     int dco_idx = 0 ; // diff_cmpr_out index
     int zero_diff_cnt = 0 ; // count current consecutive zeros
     
-    for (int i=0; i<SUB_IMG_NUM_BYTES ; i++) {
+    for (int i=0; i<SUB_IMG_NUM_BYTES ; i++) {                  // Loop over all bytes
        unsigned char diff = nf_sub_img[i] - bf_sub_img[i] ;
        // bm_printf("i=%d :bf_sub_img[i]=%02x , bf_sub_img[i]=%02x\n", i, bf_sub_img[i] , nf_sub_img[i]); // DEBUG Print Example
        char diff_exist = (diff !=0) ;
        char is_last_idx = (i==(SUB_IMG_NUM_BYTES-1));
-       if (diff_exist) {
+       if (diff_exist) {    // write number of zeros so far when a difference is detected.
            if (zero_diff_cnt!=0) {   
             diff_cmpr_out[dco_idx++] = 0 ;
             diff_cmpr_out[dco_idx++] = zero_diff_cnt ;
            }
-           diff_cmpr_out[dco_idx++] = diff ;
+           diff_cmpr_out[dco_idx++] = diff ; // write diffrence value if not zero.
            zero_diff_cnt = 0 ;
        } else {
           zero_diff_cnt++ ;
-          if ((is_last_idx)||(zero_diff_cnt==255)) { // 255 (0xff) is the limit compressed zerod cout.
+          if ((is_last_idx)||(zero_diff_cnt==255)) { // 255 (0xff) is the limit compressed zeros count.
             diff_cmpr_out[dco_idx++] = 0 ;
             diff_cmpr_out[dco_idx++] = zero_diff_cnt ;  
             zero_diff_cnt = 0 ;         

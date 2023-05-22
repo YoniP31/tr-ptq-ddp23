@@ -16,7 +16,8 @@
 
 // SW-HW TCM CMD/STATUS handshake TCM locations addressing 
 #define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,0))
-#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,1))
+#define XLRTR_TCM_CMD_INFO    ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,1))
+#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,2))
 
 
 # define BYTES_PER_LINE 32
@@ -66,7 +67,8 @@ void subtract_line (unsigned char * bf_line, unsigned char * nf_line,
        if(is_xltr_enabled) {
 
            // Accelerated calculation of diff
-           *XLRTR_TCM_CMD_ADDR = line_idx ; // Trigger accelerator , provide line index
+           *XLRTR_TCM_CMD_ADDR = 1 ; // Trigger accelerator , provide line index
+           *XLRTR_TCM_CMD_INFO = line_idx ; // Trigger accelerator , provide line index
            *XLRTR_TCM_STATUS_ADDR = 0 ; // initialize done polling indication // TODO use a real done
            char polling_done=0 ;  // Polling to check if accelerator is done         
            while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0); 
