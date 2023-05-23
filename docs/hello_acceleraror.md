@@ -25,7 +25,7 @@ to:
 ```
 **Lets Simulate**
 ```
-cd $PULP_ENV/sim
+cd $PULP_ENV/../sim
 ddp23_make APP=vid_cmprs
 
 Take a note of the reported cycle count
