@@ -7,7 +7,7 @@ module xbox_xlr_vidcmp #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
    input clk,
    input rst_n, // asserted when 0
 
-   // Accelerator XBOX mastered memories interface
+   // Accelerator XBOX mastered memories interface - DO NOT TOUCH
 
    output logic [NUM_MEMS-1:0][LOG2_LINES_PER_MEM-1:0] xlr_mem_addr,  //  line address per memory instance
    output logic [NUM_MEMS-1:0] [7:0][31:0] xlr_mem_wdata, // 32 bytes write data interface per memory instance
@@ -31,8 +31,10 @@ module xbox_xlr_vidcmp #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
 
 //---------------------------------------------------------------
 
-// XBOX memories interface types.
+// XBOX memories interface types. - DO NOT TOUCH
 
+// Interface to memory of address in case of read and write, 
+//  and data with byte enable in case of write.
 typedef struct packed {
 
   logic [LOG2_LINES_PER_MEM-1:0] addr;  //  address per memory instance  
@@ -43,16 +45,19 @@ typedef struct packed {
 
 } to_mem_t ;
 
+// Interface of data returned from memory  
 typedef struct packed {logic [7:0][31:0] rdata; } from_mem_t ; // type of read data returned from memory.
 
 //----------------------------------------------------------------
 
 // Memory access busses.
 
-to_mem_t   [NUM_MEMS-1:0] to_mem ;   // xbox to-memory access pre sampled ports
-from_mem_t [NUM_MEMS-1:0] from_mem ; // xbox from memory access  presampled ports
+to_mem_t   [NUM_MEMS-1:0] to_mem ;   // xbox to-memory access pre-sampled ports
+from_mem_t [NUM_MEMS-1:0] from_mem ; // xbox from memory access  pre-sampled ports
 
-assign from_mem = xlr_mem_rdata ;
+// by this we 'cast' the xlr_mem_rdata as defined in the interface to the above 'from_mem' vector structure.
+assign from_mem = xlr_mem_rdata ; 
+
 
 //----------------------------------------------------------------
 
@@ -63,20 +68,23 @@ logic [31:0][7:0]  diff_line; // calculated difference line
 logic [31:0][7:0]  diff_line_s ; // Sampled recent diff line, to avoid fetching again from memory for further calculations.
 
 
-logic [31:0] xlrtr_cmd_info ;
+logic [31:0] xlrtr_cmd_info ; // will hold the command provided by the software.
 
-logic [4:0] cmp_line_idx ;
+logic [4:0] cmp_line_idx ;    // holds the line index to work on as provided bu the software.
 
-logic [4:0] ncz_start_idx ;
-
-logic [5:0] num_cz  ; // Notice value can be 32, need 4 bits !!! // TODO - USE FOR ZERO COUNT RESULT  
+// Proposed variables to be used by the num zero count accelerator. 
+logic [4:0] ncz_start_idx ;   // holds the number of counted zeros as provided by the software.
+logic [5:0] num_cz  ;         // Number of detected zero counts to be returned to the software.
+                              // Notice value can be 32, need 4 bits !!! // TODO - USE FOR ZERO COUNT RESULT  
 
 //----------------------------------------------------------------------------------------
 
+// A system verilog macro to calculate the relative memory address (in hardware terms) of an agreed location with the software
 `define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*(2**LOG2_LINES_PER_MEM)*32)+(line_idx*32)+(word_idx*4))
 
 enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox memories reference indexing
 
+// Command types indexing.
 enum {XLRTR_SUB_CMD=0,   // Subtract lines command
       XLRTR_CNZ_CMD=1    // Count Zeros Command
      } xlrtr_cmd ;
@@ -111,67 +119,67 @@ enum {
 
 //-----------------------------------------------------------------------------------------
 
-
+// The accelerator sense the command address access by the software as a trigger to start acting. 
 assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFFSET_ADDR(0,65,0) ; // SW Writing to CMD word in TCM
 
 always_comb begin
     
-  to_mem = 0 ; // default all to avoid undesired latches
+  to_mem = 0 ; // default all to avoid undesired latches , Notice this zeros the entired packed vector and its structures.
   
   next_state = current_state ; // Default
  
   case (current_state)
  
-    IDLE : if (trig_detected) next_state = READ_CMD ;        
+    IDLE : if (trig_detected) next_state = READ_CMD ;  // Waiting for a triiger event.       
   
-    READ_CMD :  begin
-        to_mem[MEM0].addr  = 65 ; 
-        to_mem[MEM0].rd    = 1 ;                  
-        next_state = CMD_ACCESS ;        
+    READ_CMD :  begin                 // Event was triggered, issuing a memory access to read the command code and information.
+        to_mem[MEM0].addr  = 65 ;     // set line address of memory #0 to line 65
+        to_mem[MEM0].rd    = 1 ;      // Assert the read request for memory zero.                  
+        next_state = CMD_ACCESS ;     // Go to the access cycle in which the memory access address and rd are sampled.       
      end
      
-    CMD_ACCESS: next_state = CMD_SAMPLE ;  
+    CMD_ACCESS: next_state = CMD_SAMPLE ;  // Allow the memory input sampling cycle.
     
-    CMD_SAMPLE: next_state = CMD_SELECT ;
+    CMD_SAMPLE: next_state = CMD_SELECT ; // Allow the access memory output sampling which in this case is the command code
 
-    CMD_SELECT: begin
-      if      (xlrtr_cmd==XLRTR_SUB_CMD) next_state = READ_BF ; 
-      else if (xlrtr_cmd==XLRTR_CNZ_CMD) next_state = CNT_ZEROS ;     
+    CMD_SELECT: begin                     // Handle The command access returned value.
+      if      (xlrtr_cmd==XLRTR_SUB_CMD) next_state = READ_BF ;      // In case of the Subtraction command.
+      else if (xlrtr_cmd==XLRTR_CNZ_CMD) next_state = CNT_ZEROS ;    // In case of the Zero count command. 
     end
  
-    READ_BF: begin
-       to_mem[MEM0].addr = cmp_line_idx ;
-       to_mem[MEM0].rd   = 1 ; 
+    READ_BF: begin     // Read the base frame line fr subtraction.
+       to_mem[MEM0].addr = cmp_line_idx ; // provide the base frame line index.
+       to_mem[MEM0].rd   = 1 ;            // Assert the memory read signals. 
        
-      next_state  = READ_NF ;         
+      next_state  = READ_NF ;             // In next cycle we will issue the next-frame line reading (this is piped with the base frame access)       
     end
     
     READ_NF: begin // Also BF Access
-       to_mem[MEM0].addr = cmp_line_idx+32 ;
-       to_mem[MEM0].rd   = 1 ;
+       to_mem[MEM0].addr = cmp_line_idx+32 ; // provide the next frame line index, which is 32 lines above the base frame.
+       to_mem[MEM0].rd   = 1 ;               // Assert the memory read signals. 
        
-       next_state  = NF_ACCESS ;         
+       next_state  = NF_ACCESS ;             // Go to Next frame access stage (memory input sampling)
     end
     
     NF_ACCESS: begin    
-        next_state = NF_SAMPLE ;  
+        next_state = NF_SAMPLE ;            // Go to Next frame sample stage (memory output sampling)
     end
     
-    NF_SAMPLE: next_state = WRITE_DIFF ;  
+    NF_SAMPLE: next_state = WRITE_DIFF ;    // Go to the line difference write back calculation stage.
 
       
     WRITE_DIFF: begin 
-       to_mem[MEM0].addr  = 64 ; // write back the difference line         
-       to_mem[MEM0].wr    = 1 ;                                            
-       to_mem[MEM0].wdata = diff_line ;                                    
-       to_mem[MEM0].be    = 32'hffff_ffff  ;  // byte enable (bit per byte)
+       to_mem[MEM0].addr  = 64 ; // write back the difference line (a line on top of the buffers lines)        
+       to_mem[MEM0].wr    = 1 ;  // assert the memory write signal                                        
+       to_mem[MEM0].wdata = diff_line ;  prode the diffrence line to be written.                                  
+       to_mem[MEM0].be    = 32'hffff_ffff  ;  // write data byte enable (bit per byte)
                                                                                
-       next_state  = WRITE_DONE ;        
+       next_state  = WRITE_DONE ;   // Go to the DONE stage.     
     end
     
-    WRITE_DONE: begin 
-       to_mem[MEM0].addr  = 65 ; // write back the difference line      
-       to_mem[MEM0].wr    = 1 ;                                         
+    WRITE_DONE: begin  // Report done status.
+       to_mem[MEM0].addr  = 65 ; // write back the status line (a line on top of the line difference line)    
+       to_mem[MEM0].wr    = 1 ;  // assert the write signal.                                      
        to_mem[MEM0].wdata[2] = 1 ;        // Indicate done word         
        to_mem[MEM0].be   [2] = 4'b1111 ;  // byte enable (bit per byte) , writing only to the least significant word
        
@@ -202,8 +210,8 @@ end // always_comb
 
 // States machine sequential
 always @(posedge clk, negedge rst_n) begin
-   if (!rst_n) current_state <= 0 ;
-   else current_state <= next_state ;
+   if (!rst_n) current_state <= 0 ;  // Reset
+   else current_state <= next_state ; // Sample
 end
 
 //------------------------------------------------------------------------------
@@ -212,9 +220,9 @@ end
 
 always @(posedge clk, negedge rst_n) begin
    if (!rst_n) begin
-     diff_line_s <= 0 ;
+     diff_line_s <= 0 ; // Reset 
    end else begin
-     if (current_state==WRITE_DIFF) diff_line_s <= diff_line ;
+     if (current_state==WRITE_DIFF) diff_line_s <= diff_line ; // Sample
    end
 end
 
@@ -240,7 +248,7 @@ end
 
 //--------------------------------------------------------------------------
 
-// Sample memory output 
+// Sample memory output - DO NOT TOUCH
 
 always @(posedge clk, negedge rst_n) begin
      if (!rst_n) begin
