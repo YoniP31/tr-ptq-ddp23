@@ -14,7 +14,7 @@ def dump_hex(name_pref,img_array) :
   f = open(name,'w')
   print('Creating...' + name)
   nr,nc =  img_array.shape
-  f.write('%d %d\n' % (nr,nc))  
+  # f.write('%d %d\n' % (nr,nc))  
   for r in range(nr) :
     for c in range(nc) :    
       f.write('%02x ' % img_array[r,c])

@@ -27,16 +27,14 @@ if __name__ == '__main__':
   img_hex_dump_file_name = sys.argv[1]
   imgF = open(img_hex_dump_file_name,'r')  
 
-  (num_row_str,num_col_str) = imgF.readline().split()
-  (num_row,num_col) = (int(num_row_str),int(num_col_str))
-  
-  
+  (num_row,num_col) = (32,32)
+ 
   imgArr = np.arange(num_row*num_col).reshape(num_row,num_col)
   
   valIdx = 0
   done = False
-  for line in imgF :  
-    for hexValStr in line.split() :
+  for line in imgF : 
+    for hexValStr in line.split() :  
       rowIdx = valIdx // num_col
       colIdx = valIdx - (rowIdx*num_col)
       imgArr[rowIdx,colIdx] = int(hexValStr,16)
