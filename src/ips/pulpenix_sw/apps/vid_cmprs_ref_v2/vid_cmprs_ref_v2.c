@@ -39,10 +39,12 @@ enum {XLRTR_SUB_CMD=0,   // Subtract lines command
 /*********************************************************************************/
 
 // This function is used to invoke the SOC level (System Ob Chip) to load the frame sun image from a text file.
+
 void load_sub_img_file(char * dst_addr, char * file_name)  {
     
   bm_printf("C MSG: Loading sub image from file %s to address 0x%08x\n",file_name,dst_addr) ; 
-  unsigned int img_file  = bm_fopen_r("app_src_dir/bf_sub_img.txt") ; // Open the image input file
+  //unsigned int img_file  = bm_fopen_r("app_src_dir/bf_sub_img.txt") ; << ERROR
+  unsigned int img_file  = bm_fopen_r(file_name) ; // Open the image input file  <<< CORRECT  
  
   // Starting a SOC level file to memory copy transfer
   bm_start_soc_load_hex_file (img_file, SUB_IMG_NUM_BYTES, (unsigned char *) dst_addr) ; 
@@ -55,6 +57,8 @@ void load_sub_img_file(char * dst_addr, char * file_name)  {
 
   bm_fclose(img_file); // Close image input file.
 }
+
+
 
 //---------------------------------------------------------------------------------------------
 
@@ -216,8 +220,11 @@ int main() {
   unsigned char (* bf_sub_img)[BYTES_PER_LINE] = (unsigned char **) BF_SUB_IMG_ADDR; // Base frame 32X32 bytes sub image
   unsigned char (* nf_sub_img)[BYTES_PER_LINE] = (unsigned char **) NF_SUB_IMG_ADDR; // Next frame 32X32 bytes sub image
 
-  load_sub_img_file((char *)bf_sub_img,"bf_sub_img.txt"); // Load base frame sub image
-  load_sub_img_file((char *)nf_sub_img,"nf_sub_img.txt"); // Load next frame sub image
+  //load_sub_img_file((char *)bf_sub_img,"bf_sub_img.txt"); // Load base frame sub image <<< WRONG
+  //load_sub_img_file((char *)nf_sub_img,"nf_sub_img.txt"); // Load next frame sub image <<< WRONG
+
+  load_sub_img_file((char *)bf_sub_img,"app_src_dir/bf_sub_img.txt"); // Load base frame sub image <<< CORRECT
+  load_sub_img_file((char *)nf_sub_img,"app_src_dir/nf_sub_img.txt"); // Load next frame sub image <<< CORRECT
   
   char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
   
