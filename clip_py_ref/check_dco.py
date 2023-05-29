@@ -106,7 +106,18 @@ def recover_nf(bf_img_arr, rdf_arr) :
   rnf_arr = (bf_img_arr + rdf_arr)%256
   print('bf_img_arr[2,2]  + rnf_arr[2,2]) mod 256 = %x' % ((bf_img_arr[2,2] + rnf_arr[2,2])%256))
   return rnf_arr 
-  
+ 
+#------------------------------------------------------------------------------------------------
+
+def check_rcvr(rnf_array, nf_img_arr) :
+  if rnf_array.all() == nf_img_arr.all() :
+    print('WELL DONE! Recovered and original frames are equal')
+  else :
+    print('SORRY, original next frame (nf) not recovered correctly!')
+    print('To Verify, execute:')
+    print('diff $PULP_ENV../sim/rcvrd_nf_frame_hex.txt $MY_DDP23_APPS/vid_cmprs/nf_sub_img.txt')
+    
+ 
  
 #------------------------------------------------------------------------------------------------
 
@@ -123,3 +134,5 @@ rdf_array = recover_df (dco_vec,dco_vec_len)
 dump_hex('rcvrd_diff_frame',rdf_array)
 rnf_array = recover_nf(bf_img_arr, rdf_array) 
 dump_hex('rcvrd_nf_frame',rnf_array)
+nf_img_arr = read_frame(nf_file_path)
+check_rcvr(rnf_array, nf_img_arr)
