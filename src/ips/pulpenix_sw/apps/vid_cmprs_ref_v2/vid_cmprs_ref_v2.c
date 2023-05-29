@@ -148,7 +148,7 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
 
     unsigned char zero_diff_cnt =  *zero_diff_cnt_ptr ; // count current consecutive zeros
 
-    int i ;
+    int i=0 ;  // Index within line
     while (i < BYTES_PER_LINE) {
             
        int num_cz = num_cz_from_idx(diff_line, i, is_xltr_enabled) ; // Number of consecutive zeros in line starting from given index within line
@@ -172,10 +172,11 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
              } 
            }      
        } else  { // non zero difference detected
-         diff_cmpr_out[dco_idx++] = diff_line[i]; // Output the diffrence 
+         diff_cmpr_out[dco_idx++] = diff_line[i]; // Output the difference 
          zero_diff_cnt = 0 ; // reset the zeros counter
+         i++;
        }       
-       i++ ;
+       //++ ;  
     }  // while 
     
     //bm_printf("DBG: zero_diff_cnt = %d ; dco_idx = %d\n",zero_diff_cnt,dco_idx); // Example of debug print
