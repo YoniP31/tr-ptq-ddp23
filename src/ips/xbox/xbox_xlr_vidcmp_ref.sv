@@ -171,7 +171,7 @@ always_comb begin
     WRITE_DIFF: begin 
        to_mem[MEM0].addr  = 64 ; // write back the difference line (a line on top of the buffers lines)        
        to_mem[MEM0].wr    = 1 ;  // assert the memory write signal                                        
-       to_mem[MEM0].wdata = diff_line ;  prode the diffrence line to be written.                                  
+       to_mem[MEM0].wdata = diff_line ;  // provide the difference line to be written.                                  
        to_mem[MEM0].be    = 32'hffff_ffff  ;  // write data byte enable (bit per byte)
                                                                                
        next_state  = WRITE_DONE ;   // Go to the DONE stage.     
