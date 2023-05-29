@@ -27,24 +27,21 @@ if __name__ == '__main__':
   img_hex_dump_file_name = sys.argv[1]
   imgF = open(img_hex_dump_file_name,'r')  
 
-  (num_row,num_col) = (32,32)
+  (num_row,num_col) = (192,256)
  
-  imgArr = np.arange(num_row*num_col).reshape(num_row,num_col)
+  imgArr = np.zeros(num_row*num_col).reshape(num_row,num_col)
   
   valIdx = 0
   done = False
-  for line in imgF : 
+  rowIdx = 0
+  for line in imgF :
+    colIdx = 0  
     for hexValStr in line.split() :  
-      rowIdx = valIdx // num_col
-      colIdx = valIdx - (rowIdx*num_col)
       imgArr[rowIdx,colIdx] = int(hexValStr,16)
       valIdx = valIdx+1
-      done = (valIdx==(rowIdx*num_col))
-      if done :
-        break
-    if done :
-     break    
-    
+      colIdx+=1
+    rowIdx+=1
+  imgArr = imgArr[0:rowIdx,0:colIdx]
   plot_img(imgArr,5)  
   imgF.close() 
    

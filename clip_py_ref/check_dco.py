@@ -104,7 +104,6 @@ def recover_nf(bf_img_arr, rdf_arr) :
   num_row,num_col = (32,32) 
   rnf_arr = np.zeros(num_row*num_col,dtype=int).reshape(num_row,num_col)
   rnf_arr = (bf_img_arr + rdf_arr)%256
-  print('bf_img_arr[2,2]  + rnf_arr[2,2]) mod 256 = %x' % ((bf_img_arr[2,2] + rnf_arr[2,2])%256))
   return rnf_arr 
  
 #------------------------------------------------------------------------------------------------
