@@ -194,7 +194,7 @@ always_comb begin
      next_state  = WRITE_DONE ;   
      // Number of consecutive zeros in line starting from given index within line
      
-     // provide staring index and return result in XLRTR_TCM_CMD_INFO 
+     // provide the num_cz return result in XLRTR_TCM_CMD_INFO 
      // Returned result to SW can also be provided by XLRTR_TCM_CMD_INFO
      // You can assume that operation is performed on recent diff line which is sampled intp diff_line_s  
      // meaning no need to fetch diff line from memory.
