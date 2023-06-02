@@ -153,9 +153,9 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
             
        int num_cz = num_cz_from_idx(diff_line, i, is_xltr_enabled) ; // Number of consecutive zeros in line starting from given index within line
        i += num_cz ; // Advance index beyond the zeros
-       if (num_cz>0) { // one or more consecutive zeros detected in line
+       int zero_diff_cnt_sum = zero_diff_cnt + num_cz ;  // Accumulate number of detected zeros.
 
-           int zero_diff_cnt_sum = zero_diff_cnt + num_cz ;  // Accumulate number of detected zeros. 
+       if (num_cz>0) { // one or more consecutive zeros detected in line
 
            // When zero count exceed 255 (0xff) we must report it and adjust the count. 
            int over_ff_limit = zero_diff_cnt_sum - 255 ; // How much did we exceed 255
@@ -172,17 +172,26 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
              } 
            }      
        } else  { // non zero difference detected
+
+         // Bug fix 2/Jun/23 Handle the case difference is on first byte in the line and thre are pending zeros 
+         if ((i==0) && (zero_diff_cnt_sum!=0)) {
+          zero_diff_cnt = (unsigned char) zero_diff_cnt_sum  ; // yet under 255
+          diff_cmpr_out[dco_idx++] = 0 ;
+          diff_cmpr_out[dco_idx++] = zero_diff_cnt ;             
+         }
+         // End of Bug fix 2/Jun/23 Handle the case difference is on first byte in the line and thre are pending zeros 
+         
          diff_cmpr_out[dco_idx++] = diff_line[i]; // Output the difference 
          zero_diff_cnt = 0 ; // reset the zeros counter
          i++;
        }       
-       //++ ;  
     }  // while 
     
     //bm_printf("DBG: zero_diff_cnt = %d ; dco_idx = %d\n",zero_diff_cnt,dco_idx); // Example of debug print
     *zero_diff_cnt_ptr = zero_diff_cnt ; // Output (by reference argument) the zero differences counter to be used in next line iteration.
     return dco_idx; // Return the index on the output buffer to be used in next line iteration.
 }
+
 
 //---------------------------------------------------------------------------------------------
 

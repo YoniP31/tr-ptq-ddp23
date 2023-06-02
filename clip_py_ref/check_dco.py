@@ -109,13 +109,12 @@ def recover_nf(bf_img_arr, rdf_arr) :
 #------------------------------------------------------------------------------------------------
 
 def check_rcvr(rnf_array, nf_img_arr) :
-  if rnf_array.all() == nf_img_arr.all() :
+  arrays_eql = np.array_equal(rnf_array,nf_img_arr)
+  if arrays_eql :
     print('WELL DONE! Recovered and original frames are equal')
   else :
     print('SORRY, original next frame (nf) not recovered correctly!')
-    print('To Verify, execute:')
-    print('diff $PULP_ENV../sim/rcvrd_nf_frame_hex.txt $MY_DDP23_APPS/vid_cmprs/nf_sub_img.txt')
-    
+    print('For debug tips see PULP_ENV/docs/vid_cmprs_py_guide.md')
  
  
 #------------------------------------------------------------------------------------------------
