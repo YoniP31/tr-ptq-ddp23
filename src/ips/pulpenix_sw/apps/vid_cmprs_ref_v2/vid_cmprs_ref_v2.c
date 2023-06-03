@@ -168,18 +168,19 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
              zero_diff_cnt = (unsigned char) zero_diff_cnt_sum  ; // yet under 255
              if (i<BYTES_PER_LINE) {  // Just output the count
                diff_cmpr_out[dco_idx++] = 0 ;
-               diff_cmpr_out[dco_idx++] = zero_diff_cnt ;             
+               diff_cmpr_out[dco_idx++] = zero_diff_cnt ;  
+               zero_diff_cnt = 0 ; // BUG FIX 4/Jun/23               
              } 
            }      
        } else  { // non zero difference detected
 
-         // Bug fix 2/Jun/23 Handle the case difference is on first byte in the line and thre are pending zeros 
-         if ((i==0) && (zero_diff_cnt_sum!=0)) {
+         // Bug fix 4/Jun/23 Handle the case difference is on first byte in the line and thre are pending zeros 
+         if (zero_diff_cnt_sum!=0) {
           zero_diff_cnt = (unsigned char) zero_diff_cnt_sum  ; // yet under 255
           diff_cmpr_out[dco_idx++] = 0 ;
           diff_cmpr_out[dco_idx++] = zero_diff_cnt ;             
          }
-         // End of Bug fix 2/Jun/23 Handle the case difference is on first byte in the line and thre are pending zeros 
+         // End of Bug fix 4/Jun/23 Handle the case difference is on first byte in the line and thre are pending zeros 
          
          diff_cmpr_out[dco_idx++] = diff_line[i]; // Output the difference 
          zero_diff_cnt = 0 ; // reset the zeros counter

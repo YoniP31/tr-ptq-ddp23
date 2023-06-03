@@ -79,6 +79,9 @@ def recover_df (dco_vec,dco_vec_len) :
   dco_idx = 0
   rdf_idx = 0
   while (dco_idx < dco_vec_len) :
+    if (rdf_idx>=1024) :
+       print('ERROR: Uncompressed diff array exceeded a 32x32=1024 bytes')
+       exit()
     dco_val = dco_vec[dco_idx]  
     if dco_val!=0 :
       row_idx = rdf_idx // num_row
