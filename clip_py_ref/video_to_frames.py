@@ -113,12 +113,15 @@ def v2f (src_file_name, start_frame_idx, num_frames, xorig, yorig, xp,yp):
               all_frames_total += num_total
               print('number of changed pixels= %d/%d (%d%%)' % (num_changed,num_total,100*num_changed//num_total))
               prev_frame = crnt_frame
+              cv2.imwrite(name, crnt_frame)# writing the extracted images
+              dump_hex(name_pref,crnt_frame)
             else :
               prev_frame = frame
+              cv2.imwrite(name, frame)# writing the extracted images
+              dump_hex(name_pref,frame)              
+              
             frame_idx += 1 # count frames
         
-            cv2.imwrite(name, frame)# writing the extracted images
-            dump_hex(name_pref,frame)
             
         
         else:
