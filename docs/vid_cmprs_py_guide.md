@@ -3,8 +3,11 @@
 ```
  
 #Cloud users:
-Perform once on any terminal:
+It is recommended to a new desktop otherwise some recently installed utilities refereed below might not be available
+Perform just once on any terminal:
 pip3 install opencv-python3
+pip3 install matplotlib
+pip3 install PyQt5==5.9.2
 
 # Both enics and cloud
 cd $MY_DDP23_APPS/vid_cmprs
@@ -38,16 +41,17 @@ python3 $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.m
 ```
 This will generate 2 consecutive frames starting from frame 2000 and the difference frames in between.
 ```
-#To display the generated frames:
-display -resize 512x384 frames/frame0.jpg &
+# to display the generated frames you can run eom, recently installed will be available only on a new desktop.
+# use the gui '+' to zoom
+
+eom frames/frame0.jpg
+eom frames/frame1.jpg
+eom frames/diff_frame1.jpg
+
+Alternatively available only in ENICS system you may view the image by 
+display -resize 512x384 frames/frame0.jpg & 
 display -resize 512x384 frames/frame1.jpg &
 display -resize 512x384 frames/diff_frame1.jpg &
-
-# Or (does work also on cloud)
-python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/frame0.jpg -resize 512x384
-python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/frame1.jpg -resize 512x384
-python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/diff_frame1.jpg -resize 512x384
-
 # Remember to kill displayed images.
 ```
 
@@ -55,22 +59,25 @@ python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/diff_frame1.jpg -resize 512
 ```
 python3 $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.mp4 -sf 1990 -n 2 -xo 85 -yo 50 -xp 32 -yp 32 -dth 10
 
-# to display the generated frames: (Not Yet available on cloud, ticket opened)
+# to display the generated frames you can run eom, recently installed will be available only on a new desktop.
+# use the gui '+' to zoom
+
+eom frames/frame0.jpg
+eom frames/frame1.jpg
+eom frames/diff_frame1.jpg
+
+Alternatively available only in ENICS system you may view the image by 
 display -resize 300x300 frames/frame0.jpg & 
 display -resize 300x300 frames/frame1.jpg &
 display -resize 300x300 frames/diff_frame1.jpg &
-
-# Or (does work also on cloud)
-python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/frame0.jpg -resize 300x300
-python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/frame1.jpg -resize 300x300
-python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/diff_frame1.jpg -resize 300x300
-
 # Remember to kill displayed images.
-```
+
 
 ## Checking your compressed result for generated the sub-frames
 ```
-# Copy the generated consecutive frames to the base and next frames. 
+# Generate and copy the generated consecutive frames to the base and next frames. 
+
+python3 $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.mp4 -sf 1990 -n 2 -xo 85 -yo 50 -xp 32 -yp 32 -dth 10
 cp frames/frame1_hex.txt nf_sub_img.txt
 cp frames/frame0_hex.txt bf_sub_img.txt
 
@@ -95,12 +102,13 @@ python3 $PULP_ENV/clip_py_ref/check_dco.py
 ## Debugging reported compression error
 ```
 diff  $PULP_ENV/../sim/rcvrd_nf_frame_hex.txt $MY_DDP23_APPS/vid_cmprs/nf_sub_img.txt
-# instead of diff you can try more friendly meld or tkdiff if available
+# instead of diff you can try more friendly meld GUI diff
 meld $PULP_ENV/../sim/rcvrd_nf_frame_hex.txt $MY_DDP23_APPS/vid_cmprs/nf_sub_img.txt
 ```
 The utility also generate the intermediate difference frame at the sim folder named rcvrd_diff_frame_hex.txt  
 In case you generated the frames automatically by above flow you may as well diff with original difference as follow 
 ```
 diff $PULP_ENV/../sim/rcvrd_diff_frame_hex.txt $MY_DDP23_APPS/vid_cmprs/frames/diff_frame1_hex.txt
-(instead of diff you can try more friendly meld or tkdiff if available)
+meld $PULP_ENV/../sim/rcvrd_diff_frame_hex.txt $MY_DDP23_APPS/vid_cmprs/frames/diff_frame1_hex.txt
+(instead of diff you can try more friendly meld GUI)
 ```
