@@ -42,6 +42,12 @@ This will generate 2 consecutive frames starting from frame 2000 and the differe
 display -resize 512x384 frames/frame0.jpg &
 display -resize 512x384 frames/frame1.jpg &
 display -resize 512x384 frames/diff_frame1.jpg &
+
+# Or (does work also on cloud)
+python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/frame0.jpg -resize 512x384
+python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/frame1.jpg -resize 512x384
+python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/diff_frame1.jpg -resize 512x384
+
 # Remember to kill displayed images.
 ```
 
@@ -53,7 +59,15 @@ python3 $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.m
 display -resize 300x300 frames/frame0.jpg & 
 display -resize 300x300 frames/frame1.jpg &
 display -resize 300x300 frames/diff_frame1.jpg &
+
+# Or (does work also on cloud)
+python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/frame0.jpg -resize 300x300
+python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/frame1.jpg -resize 300x300
+python3 $PULP_ENV/clip_py_ref/display_jpeg.py frames/diff_frame1.jpg -resize 300x300
+
+# Remember to kill displayed images.
 ```
+
 ## Checking your compressed result for generated the sub-frames
 ```
 # Copy the generated consecutive frames to the base and next frames. 
