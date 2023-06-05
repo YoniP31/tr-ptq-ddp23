@@ -102,7 +102,7 @@ def v2f (src_file_name, start_frame_idx, num_frames, xorig, yorig, xp,yp):
                                                    
             if (frame_idx>0) :
               (diff_frame,crnt_frame) = np.vectorize(get_diff)(frame,prev_frame)              
-              cv2.imwrite(diff_name, diff_frame)
+              cv2.imwrite(diff_name, diff_frame)            
               dump_hex(diff_name_pref,diff_frame)
 
               # count how many pixels changed.              
@@ -117,7 +117,7 @@ def v2f (src_file_name, start_frame_idx, num_frames, xorig, yorig, xp,yp):
               dump_hex(name_pref,crnt_frame)
             else :
               prev_frame = frame
-              cv2.imwrite(name, frame)# writing the extracted images
+              cv2.imwrite(name, frame)# writing the extracted images      
               dump_hex(name_pref,frame)              
               
             frame_idx += 1 # count frames

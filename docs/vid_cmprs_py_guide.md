@@ -1,11 +1,12 @@
 
-## Python utilities setup
+## Utilities setup
 ```
-# activate anaconda for friendly python3
-# perform on new terminal
-# DO NOT ADD TO ~/.cshrc or ~/.bashrc 
-conda
  
+#Cloud users:
+Perform once on any terminal:
+pip3 install opencv-python3
+
+# Both enics and cloud
 cd $MY_DDP23_APPS/vid_cmprs
 git pull ;# get recent updates
 ```
@@ -16,7 +17,7 @@ Notice, the Tom & Jerry clip is 22 minutes long and there are 25 frames per seco
 Obviously oppose to real ASIC or FPGA emulation, in simulation we can run just a very small part of it for testing.
 ```
 # To See utility flags run with -h for help:
-python $PULP_ENV/clip_py_ref/video_to_frames.py -h
+python3 $PULP_ENV/clip_py_ref/video_to_frames.py -h
 
 positional arguments:
   <app_name>        mp4 clip source file name
@@ -33,7 +34,7 @@ optional arguments:
 ```
 **Example #1: Generating full frame Images sequence:**
 ```
-python $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.mp4 -sf 2000 -n 2 -xp 256 -yp 192 -dth 10
+python3 $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.mp4 -sf 2000 -n 2 -xp 256 -yp 192 -dth 10
 ```
 This will generate 2 consecutive frames starting from frame 2000 and the difference frames in between.
 ```
@@ -46,9 +47,9 @@ display -resize 512x384 frames/diff_frame1.jpg &
 
 **Example #2: Generating 32x32 sub-frames sequence:**  
 ```
-python $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.mp4 -sf 1990 -n 2 -xo 85 -yo 50 -xp 32 -yp 32 -dth 10
+python3 $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.mp4 -sf 1990 -n 2 -xo 85 -yo 50 -xp 32 -yp 32 -dth 10
 
-# to display the generated frames:
+# to display the generated frames: (Not Yet available on cloud, ticket opened)
 display -resize 300x300 frames/frame0.jpg & 
 display -resize 300x300 frames/frame1.jpg &
 display -resize 300x300 frames/diff_frame1.jpg &
@@ -71,7 +72,7 @@ ddp23_make APP=vid_cmprs
 
 # To check from the sim terminal:
 
-python $PULP_ENV/clip_py_ref/check_dco.py
+python3 $PULP_ENV/clip_py_ref/check_dco.py
 # This will report correctness of your compression.
 # It decompress the difference frame into: rcvrd_diff_frame_hex.txt   
 # Then generates the recovered next frame: rcvrd_nf_frame_hex.txt
