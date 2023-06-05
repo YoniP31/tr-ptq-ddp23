@@ -1,7 +1,5 @@
 
-# IF NEEDED: pip install opencv-python
-
-import cv2
+import cv2  # IF NEEDED: pip install opencv-python
 import os
 import glob
 import argparse
@@ -49,6 +47,8 @@ def v2f (src_file_name, start_frame_idx, num_frames, xorig, yorig, xp,yp):
     vid = cv2.VideoCapture(src_file_name) # Read the video from specified path
 
     totalFrames = vid.get(cv2.CAP_PROP_FRAME_COUNT) # get total number of frames
+    print('%s Clip frames captured' % src_file_name)
+    print('There are a total of %d frames adjusted to 192 lines by 256 columns each' % totalFrames)
     
     # Check Range Validity
     if (start_frame_idx >= 0) & (start_frame_idx <= totalFrames) : # check for valid start frame number    
