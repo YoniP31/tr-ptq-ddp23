@@ -71,17 +71,17 @@ display -resize 300x300 frames/frame0.jpg &
 display -resize 300x300 frames/frame1.jpg &
 display -resize 300x300 frames/diff_frame1.jpg &
 # Remember to kill displayed images.
-
-
-## Checking your compressed result for generated the sub-frames
 ```
-# Generate and copy the generated consecutive frames to the base and next frames. 
+## Running and checking your compression on Generated sub-frames
+```
+#Generate and copy the generated consecutive frames to the base and next frames.  
 
 python3 $PULP_ENV/clip_py_ref/video_to_frames.py $PULP_ENV/clip_py_ref/tj_full.mp4 -sf 1990 -n 2 -xo 85 -yo 50 -xp 32 -yp 32 -dth 10
 cp frames/frame1_hex.txt nf_sub_img.txt
 cp frames/frame0_hex.txt bf_sub_img.txt
 
 # Optional view hex files as image (alternative to the jpg display)
+
 python3 $PULP_ENV/clip_py_ref/plot_img_hex_dump.py bf_sub_img.txt &
 python3 $PULP_ENV/clip_py_ref/plot_img_hex_dump.py nf_sub_img.txt &
 
@@ -109,6 +109,6 @@ The utility also generate the intermediate difference frame at the sim folder na
 In case you generated the frames automatically by above flow you may as well diff with original difference as follow 
 ```
 diff $PULP_ENV/../sim/rcvrd_diff_frame_hex.txt $MY_DDP23_APPS/vid_cmprs/frames/diff_frame1_hex.txt
+# instead of diff you can try more friendly meld GUI
 meld $PULP_ENV/../sim/rcvrd_diff_frame_hex.txt $MY_DDP23_APPS/vid_cmprs/frames/diff_frame1_hex.txt
-(instead of diff you can try more friendly meld GUI)
 ```
