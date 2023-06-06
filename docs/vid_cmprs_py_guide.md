@@ -5,7 +5,7 @@
 #Cloud users:
 It is recommended to a new desktop otherwise some recently installed utilities refereed below might not be available
 Perform just once on any terminal:
-pip3 install opencv-python3
+pip3 install opencv-python
 pip3 install matplotlib
 pip3 install PyQt5==5.9.2
 
