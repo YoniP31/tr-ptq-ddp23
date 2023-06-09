@@ -58,7 +58,6 @@ void load_sub_img_file(char * dst_addr, char * file_name)  {
 }
 
 
-
 //---------------------------------------------------------------------------------------------
 
 void save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_name) {
@@ -168,18 +167,16 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
              if (i<BYTES_PER_LINE) {  // Just output the count
                diff_cmpr_out[dco_idx++] = 0 ;
                diff_cmpr_out[dco_idx++] = zero_diff_cnt ;  
-               zero_diff_cnt = 0 ; // BUG FIX 4/Jun/23               
+               zero_diff_cnt = 0 ;               
              } 
            }      
        } else  { // non zero difference detected
 
-         // Bug fix 4/Jun/23 Handle the case difference is on first byte in the line and thre are pending zeros 
          if (zero_diff_cnt_sum!=0) {
           zero_diff_cnt = (unsigned char) zero_diff_cnt_sum  ; // yet under 255
           diff_cmpr_out[dco_idx++] = 0 ;
           diff_cmpr_out[dco_idx++] = zero_diff_cnt ;             
          }
-         // End of Bug fix 4/Jun/23 Handle the case difference is on first byte in the line and thre are pending zeros 
          
          diff_cmpr_out[dco_idx++] = diff_line[i]; // Output the difference 
          zero_diff_cnt = 0 ; // reset the zeros counter
@@ -191,7 +188,6 @@ int diff_cmprs_line (unsigned char * bf_line, unsigned char * nf_line,  // Base 
     *zero_diff_cnt_ptr = zero_diff_cnt ; // Output (by reference argument) the zero differences counter to be used in next line iteration.
     return dco_idx; // Return the index on the output buffer to be used in next line iteration.
 }
-
 
 //---------------------------------------------------------------------------------------------
 
@@ -206,7 +202,7 @@ int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out, char 
  
       // At each iteration the output buffer is further updated and its index is maintained.
       dco_idx = diff_cmprs_line ((unsigned char *)(&(bf_sub_img[ri*BYTES_PER_LINE])), (unsigned char *)(&(nf_sub_img[ri*BYTES_PER_LINE])), 
-                     diff_cmpr_out, dco_idx, &zero_diff_cnt, ri,
+                     diff_cmpr_out, dco_idx, (unsigned char *)&zero_diff_cnt, ri,
                      is_xltr_enabled);
     }
 
@@ -220,41 +216,55 @@ int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out, char 
 
 //----------------------------------------------------------------------------------------------
 
+void multi_frame_cmprs(int num_frames,int is_xltr_enabled) {
+
+  // Locate the Base and Next of multiple lines each of 32 bytes,  cast to 2D-array
+  unsigned char (* bf_sub_img)[BYTES_PER_LINE] = (unsigned char **) BF_SUB_IMG_ADDR; // Base frame 32X32 bytes sub image
+  unsigned char (* nf_sub_img)[BYTES_PER_LINE] = (unsigned char **) NF_SUB_IMG_ADDR; // Next frame 32X32 bytes sub image
+
+ char sf_file_name[80] ;
+
+
+  char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
+
+
+  for (int sx=0;sx<4;sx++) // sub-frame x index loop 
+    for (int sy=0;sy<4;sy++) { // sub-frame y index loop
+       bm_sprintf(sf_file_name,"app_src_dir/frames/frame_0_%d_%d.txt" , sx,sy) ;
+       load_sub_img_file((char *)bf_sub_img,sf_file_name); // Load base frame sub image       
+       for (int fi=1;fi<num_frames;fi++) { // loop over same sub-frame bx in all full frame sequence
+           bm_sprintf(sf_file_name,"app_src_dir/frames/frame_%d_%d_%d.txt" , fi,sx,sy) ;           
+           load_sub_img_file((char *)nf_sub_img,sf_file_name); // Load next frame sub image
+           
+           // Call the top function to generate the output buffer.
+           int cmpr_byte_length = diff_cmprs((char *)bf_sub_img,(char *)nf_sub_img,(char *)diff_cmpr_out,is_xltr_enabled) ;
+                    
+           // Save the diff compressed output file at the sim folder
+           save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length, "../diff_cmpr_out.txt");
+           bf_sub_img = nf_sub_img ; // Move one frame forward towards next iteration
+          
+       } // single sub frame handling
+    } // Sub frames nested loop 
+}
+
+//-----------------------------------------------------------------------------------------------
+
 int main() {
     
  bm_printf("\nHELLO DDP23 VIDEO COMPRESSION\n"); 
 
   int is_xltr_enabled = 1 ; // 1: enabled ; 0: disabled
-
- // Locate the Base and Next of multiple lines each of 32 bytes,  cast to 2D-array
-  unsigned char (* bf_sub_img)[BYTES_PER_LINE] = (unsigned char **) BF_SUB_IMG_ADDR; // Base frame 32X32 bytes sub image
-  unsigned char (* nf_sub_img)[BYTES_PER_LINE] = (unsigned char **) NF_SUB_IMG_ADDR; // Next frame 32X32 bytes sub image
-
-  //load_sub_img_file((char *)bf_sub_img,"bf_sub_img.txt"); // Load base frame sub image <<< WRONG
-  //load_sub_img_file((char *)nf_sub_img,"nf_sub_img.txt"); // Load next frame sub image <<< WRONG
-
-  load_sub_img_file((char *)bf_sub_img,"app_src_dir/bf_sub_img.txt"); // Load base frame sub image <<< CORRECT
-  load_sub_img_file((char *)nf_sub_img,"app_src_dir/nf_sub_img.txt"); // Load next frame sub image <<< CORRECT
   
-  char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
+  // Get video Info:
+  unsigned int vinfo_f = bm_fopen_r("app_src_dir/frames/vid_info.txt") ;
+  // Currently assume only num frame info in file
+  char vif_str[20] ;
+  bm_fgets(vinfo_f,vif_str); 
+  bm_fgets(vinfo_f,vif_str); 
+  unsigned int num_frames = dec_str_to_int(vif_str) ;
+  bm_printf("\nDeteced %d full frames to compress\n\n",num_frames);
   
-  int start_cycle,end_cycle ; // For performance checking.
-  
-  ENABLE_CYCLE_COUNT ; // Enable the cycle counter
-  RESET_CYCLE_COUNT  ; // Reset counter to ensure 32 bit counter does not wrap in-between start and end.   
-  GET_CYCLE_COUNT_START(start_cycle) ;   // Capture the cycle count before the operation.
-
-  // Call the top function to generate the output buffer.
-  int cmpr_byte_length = diff_cmprs((char *)bf_sub_img,(char *)nf_sub_img,(char *)diff_cmpr_out,is_xltr_enabled) ;
-
-  GET_CYCLE_COUNT_END(end_cycle) ;  // Capture the cycle count after the operation.
-  int cycle_cnt = end_cycle-start_cycle ; // Calculate consumed cycles.
-  
-  
-  bm_printf("Compression took %d cycles \n\n",cycle_cnt); // Report
-
-  // Save the diff compressed output file at the sim folder
-  save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length, "../diff_cmpr_out.txt"); 
+  multi_frame_cmprs(num_frames,is_xltr_enabled) ;
 
   sim_finish();  // flag to trigger execution termination 
     

@@ -47,6 +47,8 @@ int bm_load_ascii_file(unsigned int file_id, char *src_text, int num_chars);
 
 int bm_memcmp (unsigned char * mem_ptr1, unsigned char * mem_ptr2, int count) ;
 
+int bm_sprintf(char *buf, const char *fmt, ...) ;
+
 void * bm_memset (void *dest, char val, int len)  ;
 
 void bm_sys_call (char * sys_call_str);

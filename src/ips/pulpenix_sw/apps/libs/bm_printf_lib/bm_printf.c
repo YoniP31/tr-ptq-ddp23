@@ -1042,6 +1042,17 @@ int bm_strcmp (char *s1, char *s2) {
 
 //----------------------------------------------------------------------------------------
 
+int bm_sprintf(char *buf, const char *fmt, ...) {
+    
+    va_list args;
+    va_start(args, fmt);
+    ee_vsprintf(buf, fmt, args);
+    va_end(args);
+    
+    ee_vsprintf(buf, fmt, args);
+}
+
+//----------------------------------------------------------------------------------------
 
 void * bm_memset (void *dest, char val, int len) {
   unsigned char *ptr = dest;
