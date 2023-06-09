@@ -218,17 +218,19 @@ int diff_cmprs(char * bf_sub_img, char * nf_sub_img, char * diff_cmpr_out, char 
 
 void multi_frame_cmprs(int num_frames,int is_xltr_enabled) {
 
-  // Locate the Base and Next of multiple lines each of 32 bytes,  cast to 2D-array
-  unsigned char (* bf_sub_img)[BYTES_PER_LINE] = (unsigned char **) BF_SUB_IMG_ADDR; // Base frame 32X32 bytes sub image
-  unsigned char (* nf_sub_img)[BYTES_PER_LINE] = (unsigned char **) NF_SUB_IMG_ADDR; // Next frame 32X32 bytes sub image
 
  char sf_file_name[80] ; // sub-frame file name
 
   char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
 
-  for (int sx=0;sx<4;sx++) // sub-frame x index loop 
-    for (int sy=0;sy<4;sy++) { // sub-frame y index loop
-       bm_sprintf(sf_file_name,"app_src_dir/frames/frame_0_%d_%d_hex.txt" , sx,sy) ;
+  for (int sx=0;sx<8;sx++) // sub-frame x index loop 
+    for (int sy=0;sy<6;sy++) { // sub-frame y index loop
+
+       // Locate the Base and Next of multiple lines each of 32 bytes,  cast to 2D-array
+       unsigned char (* bf_sub_img)[BYTES_PER_LINE] = (unsigned char **) BF_SUB_IMG_ADDR; // Base frame 32X32 bytes sub image
+       unsigned char (* nf_sub_img)[BYTES_PER_LINE] = (unsigned char **) NF_SUB_IMG_ADDR; // Next frame 32X32 bytes sub image
+
+       bm_sprintf(sf_file_name,"app_src_dir/frames/frame_0_%d_%d_hex.txt" , sx,sy) ;       
        load_sub_img_file((char *)bf_sub_img,sf_file_name); // Load base frame sub image       
        for (int fi=1;fi<num_frames;fi++) { // loop over same sub-frame box in all full frame sequence
            bm_sprintf(sf_file_name,"app_src_dir/frames/frame_%d_%d_%d_hex.txt" , fi,sx,sy) ;           
