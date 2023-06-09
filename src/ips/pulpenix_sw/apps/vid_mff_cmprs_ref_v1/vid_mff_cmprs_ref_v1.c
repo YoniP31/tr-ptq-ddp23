@@ -42,8 +42,8 @@ enum {XLRTR_SUB_CMD=0,   // Subtract lines command
 void load_sub_img_file(char * dst_addr, char * file_name)  {
     
   bm_printf("C MSG: Loading sub image from file %s to address 0x%08x\n",file_name,dst_addr) ; 
-  //unsigned int img_file  = bm_fopen_r("app_src_dir/bf_sub_img.txt") ; << ERROR
-  unsigned int img_file  = bm_fopen_r(file_name) ; // Open the image input file  <<< CORRECT  
+
+  unsigned int img_file  = bm_fopen_r(file_name) ; // Open the image input file  
  
   // Starting a SOC level file to memory copy transfer
   bm_start_soc_load_hex_file (img_file, SUB_IMG_NUM_BYTES, (unsigned char *) dst_addr) ; 
@@ -230,17 +230,27 @@ void multi_frame_cmprs(int num_frames,int is_xltr_enabled) {
 
   for (int sx=0;sx<4;sx++) // sub-frame x index loop 
     for (int sy=0;sy<4;sy++) { // sub-frame y index loop
-       bm_sprintf(sf_file_name,"app_src_dir/frames/frame_0_%d_%d.txt" , sx,sy) ;
+       bm_sprintf(sf_file_name,"app_src_dir/frames/frame_0_%d_%d_hex.txt" , sx,sy) ;
        load_sub_img_file((char *)bf_sub_img,sf_file_name); // Load base frame sub image       
-       for (int fi=1;fi<num_frames;fi++) { // loop over same sub-frame bx in all full frame sequence
-           bm_sprintf(sf_file_name,"app_src_dir/frames/frame_%d_%d_%d.txt" , fi,sx,sy) ;           
+       for (int fi=1;fi<num_frames;fi++) { // loop over same sub-frame box in all full frame sequence
+           bm_sprintf(sf_file_name,"app_src_dir/frames/frame_%d_%d_%d_hex.txt" , fi,sx,sy) ;           
            load_sub_img_file((char *)nf_sub_img,sf_file_name); // Load next frame sub image
+
+           int start_cycle,end_cycle ; // For performance checking.  
+           ENABLE_CYCLE_COUNT ; // Enable the cycle counter
+           RESET_CYCLE_COUNT  ; // Reset counter to ensure 32 bit counter does not wrap in-between start and end.   
+           GET_CYCLE_COUNT_START(start_cycle) ;   // Capture the cycle count before the operation.
            
            // Call the top function to generate the output buffer.
            int cmpr_byte_length = diff_cmprs((char *)bf_sub_img,(char *)nf_sub_img,(char *)diff_cmpr_out,is_xltr_enabled) ;
+
+           GET_CYCLE_COUNT_END(end_cycle) ;  // Capture the cycle count after the operation.
+           int cycle_cnt = end_cycle-start_cycle ; // Calculate consumed cycles.  
+           bm_printf("Compression took %d cycles \n\n",cycle_cnt); // Report
                     
            // Save the diff compressed output file at the sim folder
-           save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length, "../diff_cmpr_out.txt");
+           bm_sprintf(sf_file_name,"../diff_cmpr_out_%d_%d_%d_hex.txt" , fi,sx,sy) ; 
+           save_diff_cmpr_out(diff_cmpr_out, cmpr_byte_length,sf_file_name);
            bf_sub_img = nf_sub_img ; // Move one frame forward towards next iteration
           
        } // single sub frame handling
