@@ -958,6 +958,47 @@ int bm_check_soc_load_hex_file () {
 
 //--------------------------------------------------------
 
+
+// Non-blocking hex file store,
+// SW issue store, and check completion by polling using bm_check_soc_store_hex_file function
+
+void bm_start_soc_store_hex_file (int file_id, int num_bytes , unsigned char * buf) {    
+
+    #ifdef FPGA_EMUL
+    bm_printf("$pyshell socStartFputHexF(%d,%d,0x%x)\n",file_id, num_bytes, buf);	// For pyshell
+    #else    
+    bm_printf("$pyshell socStartFputHexF(%d,%d,%x)\n",file_id, num_bytes, buf);		// For verilog TB
+    #endif
+	
+}
+
+//-------------------------------------------------------------------------------------
+
+// Check if non-blocking hex file store started by bm_start_soc_store_hex_file is done
+
+#define NUM_BYTES_MAX_HEX_DIGITS 8
+
+int bm_check_soc_store_hex_file () { 
+
+    int byte_cnt = 0 ;
+    char hex_str[NUM_BYTES_MAX_HEX_DIGITS+1] ;  // To capture num byte count.
+    int hex_str_idx = 0 ;
+      
+    bm_printf("$pyshell socCheckFputHexF()\n");	
+	
+    // completion indication and Number of actual stored files (if completed is returned over uart)
+    while (((char)(hex_str[hex_str_idx]=uart_getchar())!=(char)0xFF)) hex_str_idx++ ;
+
+    if (hex_str_idx==0) return 0 ; // store not Completed
+    else {          
+      hex_str[hex_str_idx]=0 ; // terminate string    
+      byte_cnt = hex_str_to_uint (hex_str) ;          
+      return byte_cnt  ;
+    }
+}
+
+//----------------------------------------------------------------------------
+
 void bm_dump_ascii_file (int file_id, char * buf, int num_chars) {    
 
   char *p ;

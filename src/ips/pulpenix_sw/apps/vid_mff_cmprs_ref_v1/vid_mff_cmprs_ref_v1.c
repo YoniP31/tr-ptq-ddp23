@@ -65,10 +65,24 @@ void save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_nam
 
  unsigned int out_file  = bm_fopen_w(out_file_name) ; // Open the output file
 
+ bm_printf("C MSG: Storing %d bytes to %s\n\n",num_bytes,out_file_name) ;
+
  // Dumps the 'num_bytes' bytes starting at address of 'diff_cmpr_out' to the file
- bm_dump_hex_file (out_file, diff_cmpr_out, num_bytes); 
+
+ // Non SOC method
+ // bm_dump_hex_file (out_file, diff_cmpr_out, num_bytes); 
+
+ // SOC Method
+ bm_start_soc_store_hex_file (out_file, num_bytes, (unsigned char *) diff_cmpr_out) ; 
+
+ // Polling till transfer completed (SW may also do other stuff mean while)
+ int num_stored = 0 ;
+ while (num_stored==0) num_stored = bm_check_soc_store_hex_file() ; // num_loaded!=0 indicates completion.
 
  bm_fclose(out_file); // Close the output file.
+
+
+
 
 }
 

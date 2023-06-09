@@ -67,6 +67,8 @@ interface uart_bus
  string pyshell_fgetHexF_str         = "$pyshell fgetHexF"         ;
  string pyshell_socStartFgetHexF_str = "$pyshell socStartFgetHexF" ;
  string pyshell_socCheckFgetHexF_str = "$pyshell socCheckFgetHexF" ;
+ string pyshell_socStartFputHexF_str = "$pyshell socStartFputHexF" ;
+ string pyshell_socCheckFputHexF_str = "$pyshell socCheckFputHexF" ; 
  string pyshell_accessFile_str       = "$pyshell accessFile"       ;
  string pyshell_sysCall_str          = "$pyshell sysCall"          ;
 
@@ -357,8 +359,12 @@ interface uart_bus
    int fgetHexF_file_int  ;   
    int fgetHexF_file_ptr  ;
    int fgetHexF_str_idx   ;
-   string fgetHexF_str    ;   
-   
+   string fgetHexF_str    ; 
+
+   int fputHexF_file_int  ;   
+   int fputHexF_file_ptr  ;
+   int fputHexF_str_idx   ;
+   string fputHexF_str    ; 
    
    int left_parenthesis_idx   ;
    int right_parenthesis_idx  ;
@@ -370,6 +376,9 @@ interface uart_bus
    int soc_load_byte_cnt ;
    bit soc_load_done ;
    
+   int soc_store_byte_cnt ;
+   bit soc_store_done ;
+    
    integer sys_task_code ;
    
   if (str.substr(0,pyshell_quit_str.len()-1)==pyshell_quit_str) begin // stop simulation on pyshell quit
@@ -676,6 +685,104 @@ interface uart_bus
 
 //--------------------------------------------------------------------------------------------------
 
+
+   end  else if (str.substr(0,pyshell_socStartFputHexF_str.len()-1)==pyshell_socStartFputHexF_str)  begin
+
+   // handling socStartFputHexF_str
+   
+   // BACK DOOR STORE FROM: fpgnix_tb.fpgnix.msystem.core_region_i.data_mem.alt16384x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[0:16383]
+
+         automatic string numBytesStr ;
+         automatic string bufAddrStr ;         
+         automatic int comma1_idx  ;
+         automatic int comma2_idx  ;         
+         automatic int rightp_idx  ;
+         automatic int numBytes  ;
+         automatic int bufAddr ;
+         automatic int byteAddr ;         
+         automatic int ramAddr ; 
+
+         automatic int mem_128b_line_addr ;
+         automatic int mem_x64_inst_idx ;
+         automatic int mem_x64_byte_idx ;
+         
+         automatic byte fputHexF_val ;
+         automatic logic [31:0] data_word ;         
+         automatic logic [63:0] data_64b_word ;         
+         automatic logic [255:0] data_xbox_mem_line ;          
+      
+         fileNum_StrIdx =  str_find_char (.str(str),.start_idx(0),.c("(")) ;
+         fileNumChar   = str.getc(fileNum_StrIdx+1) ;
+
+         comma1_idx = str_find_char (.str(str),.start_idx(0),.c(","));
+         comma2_idx = str_find_char (.str(str),.start_idx(comma1_idx+1),.c(","));
+         rightp_idx = str_find_char (.str(str),.start_idx(0),.c(")")) ;
+         
+         numBytesStr =  str.substr(comma1_idx+1,comma2_idx-1) ; 
+         $sscanf(numBytesStr, "%d", numBytes);
+                 
+         bufAddrStr =  str.substr(comma2_idx+1,rightp_idx-1) ; 
+         $sscanf(bufAddrStr, "%h", bufAddr);       
+         if (fileNumChar=="-") begin
+            $stop();        
+        
+         end else begin
+        
+            fputHexF_file_int = fileNumChar - "0" ;             
+            fputHexF_file_ptr = file_ptrs[fputHexF_file_int] ;
+            soc_store_done = 0 ;
+            soc_store_byte_cnt = 0 ;
+            
+            // Initial byte addr
+            if (bufAddr inside {[`MIN_XCORE_DMEM:`MAX_XCORE_DMEM]}) // TCM data memory access
+               byteAddr = bufAddr- `MIN_XCORE_DMEM ; 
+            else if (bufAddr inside {[`MIN_XBOX_TCM_DMEM:`MAX_XBOX_TCM_DMEM]}) 
+               byteAddr = bufAddr-`MIN_XBOX_TCM_DMEM ;                            
+
+          
+            while (!soc_store_done) begin
+                                                                           
+                    if (bufAddr inside {[`MIN_XCORE_DMEM:`MAX_XCORE_DMEM]}) begin // TCM data memory access (non xbox)
+                    
+                       ramAddr = byteAddr/4 ;
+                       data_word = fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.data_mem.alt49152x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[ramAddr] ;
+                       fputHexF_val = data_word[8*(byteAddr%4)+:8]  ;
+                       
+                    end else if (bufAddr inside {[`MIN_XBOX_TCM_DMEM:`MAX_XBOX_TCM_DMEM]}) begin  // xbox as tcm memory load                          
+                        xbox_tcm_get_byte(byteAddr , fputHexF_val);
+            
+                    end else begin
+                     $display("ERROR smart_uart_tb_non_r2d2.sv : pyshell_socStartFputHexF address %08x out of supported range",bufAddr) ;
+                    end
+                    
+                    //$display("TB DBG:%d %s %h",fputHexF_file_int,file_names[fputHexF_file_ptr],fputHexF_val) ;
+                    $fwrite(fputHexF_file_ptr,"%h\n",fputHexF_val) ;
+                    
+                    byteAddr = byteAddr+1 ;
+                    soc_store_byte_cnt = soc_store_byte_cnt+1 ;
+                      if (soc_store_byte_cnt==numBytes) begin
+                       soc_store_done = 1 ;
+                      end                      
+
+            end // while            
+
+         end
+
+//--------------------------------------------------------------------------------------------------
+
+   end  else if (str.substr(0,pyshell_socCheckFputHexF_str.len()-1)==pyshell_socCheckFputHexF_str)  begin
+
+        if (soc_store_done)  begin
+            automatic string soc_store_byte_cnt_str ;
+            automatic int sld_str_idx ;
+            $sformat(soc_store_byte_cnt_str,"%x",soc_store_byte_cnt);
+            for (sld_str_idx=0 ; sld_str_idx < soc_store_byte_cnt_str.len() ; sld_str_idx++) 
+               send_char(soc_store_byte_cnt_str.getc(sld_str_idx)) ; 
+        end 
+        send_char(8'hff) ;
+
+//--------------------------------------------------------------------------------------------------
+
    end  else if (str.substr(0,pyshell_closeFile_str.len()-1)==pyshell_closeFile_str)  begin
    // handling "$pyshell $pyshell closeFile ...
              
@@ -776,6 +883,32 @@ task xbox_tcm_load_byte(input [18:0] addr, input [7:0] val);
 endtask
 
 //-------------------------------------------------------------------------
+
+
+task xbox_tcm_get_byte(input [18:0] addr, output [7:0] val);
+ 
+  int xbox_mem_idx            ;   // Index of memory in mannix functional terms (in LEO2 there are only two memories thus byte_addr[5] determines odd or even per 256b (32B) line.
+  int xbox_ram_line_addr ;
+  logic [255:0] xbox_ram_line_data ;
+    
+  xbox_mem_idx = addr[18:15]    ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
+
+  xbox_ram_line_addr = addr/32 ; // 32 byte per line
+  
+  case (xbox_mem_idx) // NEED TO MANUALLY ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed 
+   0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
+   1 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
+  endcase
+
+  val = xbox_ram_line_data[8*(addr%32)+:8]  ;
+
+  //$display("task mannix_xbox_tcm_get_byte addr=%-d, val=%02x",addr,val);   
+
+
+endtask
+
+//-------------------------------------------------------------------------
+
 
 
 endinterface

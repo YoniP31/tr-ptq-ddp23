@@ -41,6 +41,10 @@ void bm_start_soc_load_hex_file (int file_id, int num_bytes , unsigned char * bu
 
 int bm_check_soc_load_hex_file () ;
 
+void bm_start_soc_store_hex_file (int file_id, int num_bytes , unsigned char * buf) ;
+
+int bm_check_soc_store_hex_file () ;
+
 void bm_dump_ascii_file (int file_id, char * buf, int num_chars);
 
 int bm_load_ascii_file(unsigned int file_id, char *src_text, int num_chars);
