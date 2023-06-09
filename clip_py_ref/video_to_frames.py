@@ -177,6 +177,9 @@ except OSError: # if not created then raise error
 if (args.mff) :
     print('\nMulti-Frame mode enabled\n')
     v2f_mff (vid,src_file_name,start_frame_idx,num_frames)
+    vif = open('./frames/vid_info.txt','w')
+    vif.write('num_frames %d\n' % num_frames)
+    vif.close()
 else:
     v2f (vid,src_file_name,start_frame_idx,num_frames,
          xorig=int(args.xo),yorig=int(args.yo),xp=int(args.xp),yp=int(args.yp),mff_mode=False) ; 
