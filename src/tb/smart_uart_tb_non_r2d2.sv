@@ -47,10 +47,13 @@ interface uart_bus
 //----------------------------------------------------- 
 
 //FPGA pyshell compatible interface  
-
- integer file_ptr_idx_top = 0 ;
- int file_ptrs[9:0] ; 
- string file_names[9:0] ;
+ localparam NUM_FILES = 10 ;
+ integer file_ptr_idx_aloc = 0 ;
+ 
+ int file_ptrs[NUM_FILES-1:0] ; 
+ string file_names[NUM_FILES-1:0] ;
+ bit file_in_use[NUM_FILES-1:0] ;  // Mark when file is in use and not available
+ 
  integer file_int = -1 ;
  
  bit done = 0 ;
@@ -99,6 +102,8 @@ interface uart_bus
 `endif
     
     tx   = 1'b1;
+    
+    for (int i=0;i<NUM_FILES;i++) file_in_use[i]  = 0 ;
   end
 
   // Capture RX characters
@@ -381,32 +386,45 @@ interface uart_bus
              automatic int second_quot_idx  ;
              automatic string fileName ;
              automatic byte open_type_char ;
+             automatic int fi ;           
              
              first_quot_idx =  str_find_char (.str(str),.start_idx(0),.c("\"")) ;
              second_quot_idx =  str_find_char (.str(str),.start_idx(first_quot_idx+1),.c("\"")) ;
              fileName = str.substr(first_quot_idx+1,second_quot_idx-1)  ;
              open_type_char = str.getc(second_quot_idx+3) ;
+             
+             for (fi=0;fi<NUM_FILES;fi=fi+1) begin
+               if (file_in_use[fi]==0) begin
+                 file_ptr_idx_aloc = fi ;
+                 file_in_use[fi] = 1 ;
+                 break;
+               end             
+             end
+             
+             if (fi==NUM_FILES) begin
+               $display("TB ERROR: Exceeded number of aallowed simultanious opeen files");
+               $finish();
+             end             
+             
 		     //$display("");
-		     //$write($time," VERILOG Message: Opening file %s,\"%c\" , TB file index: %d\n",fileName,open_type_char,file_ptr_idx_top) ;
-		     //$display(""); 	
-             file_names[file_ptr_idx_top] = fileName ;              
+		     //$write($time," VERILOG Message: Opening file %s,\"%c\" , TB file index: %d\n",fileName,open_type_char,file_ptr_idx_aloc) ;
+		     //$display(""); 
+             
+             file_names[file_ptr_idx_aloc] = fileName ;              
              if (open_type_char == "w")  
-		       file_ptrs[file_ptr_idx_top] = $fopen(fileName,"w");
+		       file_ptrs[file_ptr_idx_aloc] = $fopen(fileName,"w");
              else  
-               file_ptrs[file_ptr_idx_top] = $fopen(fileName,"r");
+               file_ptrs[file_ptr_idx_aloc] = $fopen(fileName,"r");
                
              
-             if ((file_ptrs[file_ptr_idx_top])==0) begin
+             if ((file_ptrs[file_ptr_idx_aloc])==0) begin
                $display("VERILOG: File %s was NOT opened successfully",fileName);
                $finish();
              end
 
-             $cast(file_int_byte,file_ptr_idx_top);            
+             $cast(file_int_byte,file_ptr_idx_aloc);            
              send_char(file_int_byte) ; // Send file Index 
-             
-
-		     file_ptr_idx_top = file_ptr_idx_top+1;	               
-             
+                        
 //-------------------------------------------------------------------------------------------------
 
    end else if (str.substr(0,pyshell_accessFile_str.len()-1)==pyshell_accessFile_str)  begin
@@ -670,7 +688,8 @@ interface uart_bus
          closeFileIdxChar   = closeFileIdxStr.getc(0)  ;
          closeFileIdx   =  closeFileIdxChar - "0" ;
          
-        $fclose(file_ptrs[closeFileIdx]);
+         $fclose(file_ptrs[closeFileIdx]);
+         file_in_use[closeFileIdx] = 0 ; // Mark as Free
          send_char(0) ; // dummy return 
 
 

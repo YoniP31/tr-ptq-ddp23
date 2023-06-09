@@ -222,11 +222,9 @@ void multi_frame_cmprs(int num_frames,int is_xltr_enabled) {
   unsigned char (* bf_sub_img)[BYTES_PER_LINE] = (unsigned char **) BF_SUB_IMG_ADDR; // Base frame 32X32 bytes sub image
   unsigned char (* nf_sub_img)[BYTES_PER_LINE] = (unsigned char **) NF_SUB_IMG_ADDR; // Next frame 32X32 bytes sub image
 
- char sf_file_name[80] ;
-
+ char sf_file_name[80] ; // sub-frame file name
 
   char diff_cmpr_out[SUB_IMG_NUM_BYTES*2] ; // size should be enough for worst-case output
-
 
   for (int sx=0;sx<4;sx++) // sub-frame x index loop 
     for (int sy=0;sy<4;sy++) { // sub-frame y index loop
