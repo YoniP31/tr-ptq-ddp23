@@ -2,7 +2,7 @@
 XBOX Debug Guide
 ----------------
 
-To invoke execution with simvisuion GUI simulation environment: 
+To invoke execution with simvision GUI simulation environment: 
 Example:  
 **ddp23_make APP=vid_cmprs GUI=true PROBE=true** 
 
