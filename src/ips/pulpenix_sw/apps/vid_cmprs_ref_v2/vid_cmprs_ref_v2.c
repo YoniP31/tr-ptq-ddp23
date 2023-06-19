@@ -9,7 +9,12 @@
 //Following C macro can be used to easily address a location in the XBOX acceleration memory.
 # define LOG2_LINES_PER_MEM 8
 # define LINES_PER_MEM (2<<(LOG2_LINES_PER_MEM-1)) // Same as 2 to the power of LOG2_LINES_PER_MEM
-# define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*LINES_PER_MEM*32)+(line_idx*32)+(word_idx*4))
+
+// WRONG! # define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*LINES_PER_MEM*32)+(line_idx*32)+(word_idx*4))
+
+// Notice that the actual memory size is determined by the number of lines per memory defined by LOG2_LINES_PER_MEM parameter at xbox.sv
+// However regardless of the memory size the occupied address space per memory is 1024*32 bytes (1024 lines of 8 bytes each)
+# define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*1024*32)+(line_idx*32)+(word_idx*4))
 
  // Addresses of the base and Next char 2D array of multiple lines each of 32 bytes
 #define BF_SUB_IMG_ADDR ((volatile unsigned int  *)  XBOX_TCM_ADDR(0,0,0))  // base frame sub image
@@ -228,6 +233,8 @@ int main() {
   int is_xltr_enabled = 1 ; // 1: enabled ; 0: disabled
 
  // Locate the Base and Next of multiple lines each of 32 bytes,  cast to 2D-array
+ // (unsigned char **) is just a method to cast into a 2D array.
+ 
   unsigned char (* bf_sub_img)[BYTES_PER_LINE] = (unsigned char **) BF_SUB_IMG_ADDR; // Base frame 32X32 bytes sub image
   unsigned char (* nf_sub_img)[BYTES_PER_LINE] = (unsigned char **) NF_SUB_IMG_ADDR; // Next frame 32X32 bytes sub image
 
