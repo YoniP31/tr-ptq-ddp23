@@ -15,6 +15,7 @@
 # define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*1024*32)+(line_idx*32)+(word_idx*4))
 
 # define BYTES_PER_LINE 32  // Number of bytes per XBOX accelerator memory line.
+#define SUB_IMG_NUM_BYTES 32*32
 
 //----------------------------------------------------------------------------------------------
 
@@ -22,6 +23,30 @@
 #define MEM1_BASE ((volatile unsigned int  *)  XBOX_TCM_ADDR(1,0,0)) 
 
 //----------------------------------------------------------------------------------------------
+
+// This function is used to invoke the SOC level (System Ob Chip) to load the frame sun image from a text file.
+
+void load_sub_img_file(char * dst_addr, char * file_name)  {
+    
+  bm_printf("C MSG: Loading sub image from file %s to address 0x%08x\n",file_name,dst_addr) ; 
+  //unsigned int img_file  = bm_fopen_r("app_src_dir/bf_sub_img.txt") ; << ERROR
+  unsigned int img_file  = bm_fopen_r(file_name) ; // Open the image input file  <<< CORRECT  
+ 
+  // Starting a SOC level file to memory copy transfer
+  bm_start_soc_load_hex_file (img_file, SUB_IMG_NUM_BYTES, (unsigned char *) dst_addr) ; 
+
+  // Polling till transfer completed (SW may also do other stuff mean while)
+  int num_loaded = 0 ;
+  while (num_loaded==0) num_loaded = bm_check_soc_load_hex_file () ; // num_loaded!=0 indicates completion.
+  
+  bm_printf("C MSG: Loaded %d bytes\n",num_loaded) ;
+
+  bm_fclose(img_file); // Close image input file.
+}
+
+//---------------------------------------------------------------------------------------------
+
+
 
 int main() {
     
@@ -38,7 +63,17 @@ int main() {
  
   bm_printf("xmem0[0][0]=%02X, xmem0[LINES_PER_MEM-1][31]=%02X, xmem1[0][0]=%02X ,xmem1[LINES_PER_MEM-1][31]=%02X\n",
              xmem0[0][0],      xmem0[LINES_PER_MEM-1][31],      xmem1[0][0],      xmem1[LINES_PER_MEM-1][31]);
+ 
    
+  // Testings xmeme load
+  
+  load_sub_img_file((char *)xmem0,"app_src_dir/xmem0_data_to_load.txt"); // Load from file to mem0
+  load_sub_img_file((char *)xmem1,"app_src_dir/xmem1_data_to_load.txt"); // Load from file to mem1
+
+  bm_printf("xmem0[0][0]=%02x, xmem0[31][31]=%02x, xmem1[0][0]=%02x ,xmem1[31][31]=%02x\n",
+             xmem0[0][0],      xmem0[31][31],      xmem1[0][0],      xmem1[31][31]);
+  
+ 
   sim_finish();  // flag to trigger execution termination 
     
  return 0;

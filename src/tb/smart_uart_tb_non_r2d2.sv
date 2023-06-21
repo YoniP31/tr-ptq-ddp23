@@ -867,7 +867,9 @@ task xbox_tcm_load_byte(input [18:0] addr, input [7:0] val);
 
   xbox_mem_idx = addr[18:15]    ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
 
-  xbox_ram_line_addr = addr/32 ; // 32 byte per line
+  xbox_ram_line_addr = (addr/32) - 1024*xbox_mem_idx ; // 32 byte per line
+  
+  // $display("xbox_mem_idx = %d, xbox_ram_line_addr=%d, val=%02x", xbox_mem_idx,xbox_ram_line_addr,val); // DBG
   
   case (xbox_mem_idx) // NEED TO MANUALLY ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed 
    0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
@@ -893,7 +895,7 @@ task xbox_tcm_get_byte(input [18:0] addr, output [7:0] val);
     
   xbox_mem_idx = addr[18:15]    ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
 
-  xbox_ram_line_addr = addr/32 ; // 32 byte per line
+  xbox_ram_line_addr = (addr/32) - 1024*xbox_mem_idx ; // 32 byte per line
   
   case (xbox_mem_idx) // NEED TO MANUALLY ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed 
    0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
