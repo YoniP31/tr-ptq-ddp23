@@ -110,7 +110,7 @@ int num_cz_from_idx(unsigned char *  diff_line, int start_idx, char is_xltr_enab
 
    int num_cz = 0 ; // default to zero
 
-   is_xltr_enabled = 0 ; // TEMP!!!! OVERWRITE PARAM, TO BE REMOVED ONCE XLRTR IS SUPPORTED !!!   
+   is_xltr_enabled = 1 ; // TEMP!!!! OVERWRITE PARAM, TO BE REMOVED ONCE XLRTR IS SUPPORTED !!!   
    if  (is_xltr_enabled) {
        
        //  SUGGESTED XLRTR INTERFACE 
