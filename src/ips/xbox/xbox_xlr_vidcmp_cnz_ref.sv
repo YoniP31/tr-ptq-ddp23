@@ -297,16 +297,26 @@ end
 assign ncz_start_idx = xlrtr_cmd_info ; 
 always_comb begin : ncz
  
-  
-   
+    // This simple method works in simulation, but aat least the FPGA synthesizer does NOT like:
+    // 1. the break mechanism
+    // 2. for index not starting from a constant
+    // 3. Apparently a comb loop because num_cz is on both left and right side of the assignment.
+     
      // num_cz = 0 ; // default
      // for (int i=ncz_start_idx; i<32 ; i++) begin
      //     if (diff_line_s[i]==0) num_cz+=1 ;          
      //     else break ;
      // end
      
-     logic [31:0] ncz_done ;
+     // Alternative equivalent code:
+     // 1. Avoiding break
+     // 2. For index starts from constant
+     // 3. no potential comb loop, vec index different on left and right side of assignments.
+
+     // Rolling intermediate vectors within for loop to avoid comb assignment
+     logic [31:0] ncz_done ; 
      logic [31:0][5:0] num_cz_vec  ;
+     
      ncz_done = 0 ;          
      num_cz = 0 ; // default
      for (int i=0; i<32 ; i++) begin
