@@ -317,8 +317,11 @@ always_comb begin : ncz
      logic [31:0] ncz_done ; 
      logic [31:0][5:0] num_cz_vec  ;
      
+     num_cz_vec = 0 ; // Default added to prevent Inferred latch
+     
      ncz_done = 0 ;          
      num_cz = 0 ; // default
+     
      for (int i=0; i<32 ; i++) begin
          if (i>=ncz_start_idx) begin
            ncz_done[i] =  (i==0) ? 0 : ncz_done[i-1] ;
