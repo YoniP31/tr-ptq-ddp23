@@ -1,4 +1,8 @@
 
+## NOT YET UPDATED TO 2024 ##
+
+
+
 **Create Your SW application start point copy**
 ```
 cd $PULP_ENV
