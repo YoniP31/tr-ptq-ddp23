@@ -10,11 +10,14 @@ mkdir  /data/project/tsmc65/users/$USER/ws/ddp23
 
 cd  /data/project/tsmc65/users/$USER/ws/ddp23  
 
-git clone git@gitlab.com:udik/ddp23_pnx.git  
 
-In case that does not work try:  
+ 
+
 git clone  https://gitlab.com/udik/ddp23_pnx.git  
 gitlab username and password might be required  
+
+Only in case above clone does not work try this: 
+git clone git@gitlab.com:udik/ddp23_pnx.git  
 
 mkdir sim  
   
