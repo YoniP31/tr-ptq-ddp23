@@ -3,8 +3,8 @@ First time setup (just once)
 ----------------------------
 
 
-mkdir /data/home/$USER/ddp23    
-cd  /data/home/$USER/ddp23    
+mkdir /data/home/$USER/ddp23      
+cd  /data/home/$USER/ddp23     
 git clone git@gitlab.com:udik/ddp23_pnx.git  
 
 In case that does not work try:  
