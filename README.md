@@ -2,9 +2,11 @@
 First time setup (just once)  
 ----------------------------
 
-mkdir /data/home/$USER/ddp23  
-cd  /data/home/$USER/ddp23  
+
+mkdir /data/home/$USER/ddp23    
+cd  /data/home/$USER/ddp23    
 git clone git@gitlab.com:udik/ddp23_pnx.git  
+
 In case that does not work try:  
 git clone  https://gitlab.com/udik/ddp23_pnx.git  
 gitlab username and password might be required  
@@ -13,8 +15,10 @@ mkdir sim
   
 Edit ~/.bashrc  (This file automatically runs every time you open a terminal)  
 Add this line to the end of the file:  
+
 source /data/home/$USER/ddp23/ddp23_pnx/cloud_setup.sh  
 close all terminal and open a new one to proceed.  
+
 
 Helloworld Simulation
 ---------------------
