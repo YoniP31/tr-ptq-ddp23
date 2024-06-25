@@ -2,9 +2,13 @@
 First time setup (just once)  
 ----------------------------
 
-mkdir /data/home/$USER/ddp23  
+open a terminal and enter following commands   
 
-cd  /data/home/$USER/ddp23     
+tsmc65  
+
+mkdir  /data/project/tsmc65/users/$USER/ws/ddp23  
+
+cd  /data/project/tsmc65/users/$USER/ws/ddp23  
 
 git clone git@gitlab.com:udik/ddp23_pnx.git  
 
@@ -15,16 +19,18 @@ gitlab username and password might be required
 mkdir sim  
   
 Edit ~/.bashrc  (This file automatically runs every time you open a terminal)  
-Add this line to the end of the file:  
+Carefully add this line to the end of the file:  
 
-source /data/home/$USER/ddp23/ddp23_pnx/cloud_setup.sh  
+source /data/project/tsmc65/users/$USER/ws/ddp23/ddp23_pnx/cloud_setup.sh  
+
+Save and close the file  
 close all terminal and open a new one to proceed.  
 
 
 Helloworld Simulation
 ---------------------
 
-cd $PULP_ENV/../sim
+cd $PULP_ENV/../sim  
 
 Execute this:
 
