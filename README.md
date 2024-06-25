@@ -22,6 +22,8 @@ git clone git@gitlab.com:udik/ddp23_pnx.git
 mkdir sim  
   
 Edit ~/.bashrc  (This file automatically runs every time you open a terminal)  
+You may invoke editing the file with vscode by  
+code ~/.bashrc  
 Carefully add this line to the end of the file:  
 
 source /data/project/tsmc65/users/$USER/ws/ddp23/ddp23_pnx/cloud_setup.sh  

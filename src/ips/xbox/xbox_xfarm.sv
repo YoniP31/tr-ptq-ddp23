@@ -72,7 +72,7 @@ module xbox_xfarm #(parameter NUM_MEMS=2,LOG2_LINES_PER_MEM=8)  (
 
 // ======================  ACCELERATORS INSTANCES ===========================================
 
-xbox_xlr_vidcmp #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_vidcmp (   
+xbox_xlr_aa #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_aa (   
 
    .clk   (clk),
    .rst_n (rst_n), 
