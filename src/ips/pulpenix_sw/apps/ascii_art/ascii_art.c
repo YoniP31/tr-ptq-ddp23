@@ -109,7 +109,7 @@ int num_cz_from_idx(unsigned char *  diff_line, int start_idx, char is_xltr_enab
    if  (is_xltr_enabled) {
        
        //  SUGGESTED XLRTR INTERFACE 
-       // Make sure it is well supported by xbox_xlrtr_vid_cmprs.sv
+       // Make sure it is well supported by accelerator hardware code
 
        *XLRTR_TCM_STATUS_ADDR = 0 ; // initialize done polling indication // TODO use a real done
        *XLRTR_TCM_CMD_INFO = start_idx ;   // provide the start index in the line   
