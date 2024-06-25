@@ -30,6 +30,10 @@ close all terminal and open a new one to proceed.
 Helloworld Simulation
 ---------------------
 
+In a fresh new terminal :  
+
+tsmc65  
+
 cd $PULP_ENV/../sim  
 
 Execute this:
