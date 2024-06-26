@@ -51,10 +51,10 @@ void load_fonts_lib_file(char * dst_addr, char * file_name)  {
     
   bm_printf("C MSG: Loading fonts library from file %s to address 0x%08x\n",file_name,dst_addr) ; 
 
-  unsigned int img_file  = bm_fopen_r(file_name) ; // Open the fonts lib input file  
+  unsigned int fonts_lib_file  = bm_fopen_r(file_name) ; // Open the fonts lib input file  
  
   // Starting a SOC level file to memory copy transfer
-  bm_start_soc_load_hex_file (img_file, FONTS_LIB_NUM_BYTES, (unsigned char *) dst_addr) ; 
+  bm_start_soc_load_hex_file (fonts_lib_file, FONTS_LIB_NUM_BYTES, (unsigned char *) dst_addr) ; 
 
   // Polling till transfer completed (SW may also do other stuff mean while)
   int num_loaded = 0 ;
@@ -62,7 +62,7 @@ void load_fonts_lib_file(char * dst_addr, char * file_name)  {
   
   bm_printf("C MSG: Loaded %d bytes\n",num_loaded) ;
 
-  bm_fclose(img_file); // Close image input file.
+  bm_fclose(fonts_lib_file); // Close image input file.
 }
 
 //---------------------------------------------------------------------------------------------
@@ -140,7 +140,7 @@ int main() {
   RESET_CYCLE_COUNT  ;                   // Reset counter to ensure 32 bit counter does not wrap in-between start and end.   
   GET_CYCLE_COUNT_START(start_cycle) ;   // Capture the cycle count before the operation.
 
-  char ascii_art_str[19] ;
+  char ascii_art_str[STR_MAX_LEN] = "ABCDEF" ; // TMP to be provided by some file/user interface
   gen_aa(ascii_art_str,is_xltr_enabled) ;
 
   GET_CYCLE_COUNT_END(end_cycle) ;  // Capture the cycle count after the operation.
