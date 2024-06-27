@@ -76,13 +76,17 @@ void load_fonts_lib_file(char * dst_addr, char * file_name)  {
 
 // This function check the difference per byte between two lines and updates the compressed vector accordingly.
 
-gen_aa_image (char * aa_str_in,                   // ascii-art input string
-              char aa_image[][AA_OUT_ARR_MAX_W],  // buimage array to be built
-              char fonts_lib_arr[][AA_PIX_W],     // fonts library array.
-              char is_xltr_enabled )              // Indicates acceleor or non accelerator mode.
+void gen_aa_image (char * aa_str_in,                   // ascii-art input string
+                   char aa_image[][AA_OUT_ARR_MAX_W],  // buimage array to be built
+                   char fonts_lib_arr[][AA_PIX_W],     // fonts library array.
+                   char is_xltr_enabled )              // Indicates acceleor or non accelerator mode.
 {    
-    int aa_str_in_len = bm_strlen(aa_str_in) ; // Length of input string.
-     
+    int aa_str_in_len = bm_strlen(aa_str_in) ; // Length of input string.    
+    bm_printf("Length of input String: %d\n",aa_str_in_len) ;
+    
+    int image_num_col = ((aa_str_in_len-1)*AA_STRIDE)+AA_PIX_W ; // number of columns in image 
+    bm_printf("Number of columns in output image: %d\n",image_num_col) ;  
+
     for (int chr_idx=0; chr_idx<aa_str_in_len; chr_idx++) {  // // input char loop, parse charchter in string 
     
       char crnt_chr = aa_str_in[chr_idx] ;        // Current charchter in input string.      
@@ -96,21 +100,25 @@ gen_aa_image (char * aa_str_in,                   // ascii-art input string
 
            int font_mem_row = (font_idx*AA_PIX_H) + font_row ;     // font memory row for cirrent font row.
            char font_pix_val = fonts_lib_arr[font_mem_row][font_col] ;  // New font's pixle to write to the image.  
-
-           int aa_image_col = (font_col*AA_STRIDE)+font_col ; // current column in generated image
-
+           
+           int aa_image_col = (chr_idx*AA_STRIDE)+font_col ; // current column in generated image
+                      
            // transparency merging with previous pixel if needed
-           if ((font_col<AA_STRIDE) && (font_pix_val==SPACE)) {
+           char at_overlap = (chr_idx>0) && (font_col>(AA_PIX_W-AA_STRIDE)) && (font_pix_val==SPACE) ;
+           if (at_overlap) {
                char prev_pix_val = aa_image[font_row][aa_image_col] ; 
                mrg_pix_val = prev_pix_val ;
            }
-           else mrg_pix_val = font_pix_val ; 
-                   
+           else mrg_pix_val = font_pix_val ;                    
            // Write the pixel to the image        
-           int aa_img_col = (font_col*AA_STRIDE)+font_col ; // Desired column at the generated image.     
-           aa_image[font_row][aa_img_col] = mrg_pix_val ;
+           aa_image[font_row][aa_image_col] = mrg_pix_val ;
+           
+           //bm_printf("DBG: %d@(%d,%d)\n", mrg_pix_val,font_row,aa_image_col) ;
            
         } // font row loop
+                      
+        aa_image[font_row][image_num_col] = '\n' ; // Insert 'end of line' at the end of each row. 
+        aa_image[font_row][image_num_col+1] = 0 ;  // Make each line as a string, wil beeasierto dump.        
       } // font column loop
     } // input char loop 
 }
@@ -119,12 +127,13 @@ gen_aa_image (char * aa_str_in,                   // ascii-art input string
 
 void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) { // Dump generated ascii art to file.
 
-  unsigned int aa_out_f  = bm_fopen_r(aa_out_file_name) ; // Open the fonts lib input file  
+  bm_printf("Dumping ascii art generated image to file: %s\n",aa_out_file_name);
+
+  unsigned int aa_out_f = bm_fopen_w(aa_out_file_name) ; // Open the fonts lib input file
+
+  for (int img_row=0;img_row<AA_PIX_H;img_row++) bm_fprintf(aa_out_f, "%d: %s\n", img_row, &(aa_image[img_row][0])) ;
  
-
   bm_fclose(aa_out_f); // Close image input file.
-
-
 }
 
 //---------------------------------------------------------------------------------------------
@@ -158,57 +167,9 @@ int main() {
   int cycle_cnt = end_cycle-start_cycle ; // Calculate consumed cycles.  
   bm_printf("Ascii-Art generation took %d cycles \n\n",cycle_cnt); // Report
 
-  dump_aa_image(aa_image,"ascii_art_out.txt") ; // Dump generated ascii art to file.
+  dump_aa_image(aa_image,"../ascii_art_out.txt") ; // Dump generated ascii art to file (to sim folder)
 
-  //Save the ascii_art output file at the sim folder
-  //save_aa(aa_img, cmpr_byte_length, "../aa_img_out_out.txt"); 
-
-  sim_finish();  // flag to trigger execution termination 
-    
- return 0;
- 
- 
+  sim_finish();  // flag to trigger execution termination     
+  return 0;
 }
 
-//====================================================================================
-
-/*
-
-#if 0  // TMP UNUSED REF
-void save_diff_cmpr_out(char * diff_cmpr_out, int num_bytes, char * out_file_name) {
- // Save the diff compressed output file
-
- unsigned int out_file  = bm_fopen_w(out_file_name) ; // Open the output file
-
- // Dumps the 'num_bytes' bytes starting at address of 'diff_cmpr_out' to the file
- bm_dump_hex_file (out_file, diff_cmpr_out, num_bytes); 
-
- bm_fclose(out_file); // Close the output file.
-}
-
-//---------------------------------------------------------------------------------------------
-
-void subtract_line (unsigned char * bf_line, unsigned char * nf_line, 
-                    unsigned char * diff_line, int line_idx,
-                    int is_xltr_enabled) {
-         
-       if(is_xltr_enabled) {
-
-           // Accelerated calculation of diff
-           
-           *XLRTR_TCM_STATUS_ADDR = 0 ; // initialize done polling indication // TODO use a real done
-           *XLRTR_TCM_CMD_INFO = line_idx ; //  provide line index
-           *XLRTR_TCM_CMD_ADDR = XLRTR_SUB_CMD ; // Trigger accelerator , after providing info            
-           char polling_done=0 ;  // Polling to check if accelerator is done  
-           // Keep Polling til status returned from accelerator is not zero            
-           while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0); 
-
-       } else {  
-           // Non Accelerated mode - Simple subtraction loop   
-           for (int i=0; i<BYTES_PER_LINE ; i++)  diff_line[i] = nf_line[i] - bf_line[i] ;          
-       }
-}
-#endif
-*/
-
-//---------------------------------------------------------------------------------------------
