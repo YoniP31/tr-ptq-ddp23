@@ -42,21 +42,20 @@
 #define AA_STRIDE   12
 #define AA_OUT_ARR_MAX_W (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W) 
 
-//---------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------------------------------------------
 
 // Enumerated type of different commands code
 enum {CMD1_TBD=0,   // Place holder for accelertor command1
       CMD2_TBD=1    // Place holder for accelertor command2
      } xlrtr_cmd ;
 
-
-/*********************************************************************************/
+//--------------------------------------------------------------------------------------------------------------------
 
 // This function is used to invoke the SOC level (System On Chip) to load the fonts library to xbox memory.
 
 void load_fonts_lib_file(char * dst_addr, char * file_name)  {
     
-  bm_printf("C MSG: Loading fonts library from file %s to address 0x%08x , size=%d bytes\n",file_name,dst_addr,FONTS_LIB_NUM_BYTES) ; 
+  bm_printf("Loading fonts library from file %s to address 0x%08x , size=%d bytes\n",file_name,dst_addr,FONTS_LIB_NUM_BYTES) ; 
 
   unsigned int fonts_lib_file  = bm_fopen_r(file_name) ; // Open the fonts lib input file  
  
@@ -67,12 +66,26 @@ void load_fonts_lib_file(char * dst_addr, char * file_name)  {
   int num_loaded = 0 ;
   while (num_loaded==0) num_loaded = bm_check_soc_load_hex_file () ; // num_loaded!=0 indicates completion.
   
-  bm_printf("C MSG: Loaded %d bytes\n",num_loaded) ;
+  bm_printf("Loaded %d bytes\n",num_loaded) ;
 
   bm_fclose(fonts_lib_file); // Close image input file.
 }
 
 //-------------------------------------------------------------------------------------------------------------------
+
+void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) { // Dump generated ascii art to file.
+
+  bm_printf("Dumping ascii art generated image to file: %s , can take few seconds\n",aa_out_file_name);
+
+  unsigned int aa_out_f = bm_fopen_w(aa_out_file_name) ; // Open the fonts lib input file
+
+  for (int img_row=0;img_row<AA_PIX_H;img_row++) bm_fprintf(aa_out_f,"%s",aa_image[img_row]) ;
+ 
+  bm_fclose(aa_out_f); // Close image output file.
+}
+
+//-------------------------------------------------------------------------------------------------------------------
+
 
 // This function check the difference per byte between two lines and updates the compressed vector accordingly.
 
@@ -104,12 +117,11 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
            int aa_image_col = (chr_idx*AA_STRIDE)+font_col ; // current column in generated image
                       
            // transparency merging with previous pixel if needed
-           char at_overlap = (chr_idx>0) && (font_col>(AA_PIX_W-AA_STRIDE)) && (font_pix_val==SPACE) ;
-           if (at_overlap) {
-               char prev_pix_val = aa_image[font_row][aa_image_col] ; 
-               mrg_pix_val = prev_pix_val ;
+           char at_overlap_mrg = (chr_idx>0) && (font_col<(AA_PIX_W-AA_STRIDE)) && (font_pix_val==SPACE) ;
+           if (at_overlap_mrg) {
+               mrg_pix_val = aa_image[font_row][aa_image_col] ;                 
            }
-           else mrg_pix_val = font_pix_val ;                    
+           else mrg_pix_val = font_pix_val ; // overlapping transparency not aplied                
            // Write the pixel to the image        
            aa_image[font_row][aa_image_col] = mrg_pix_val ;
            
@@ -121,19 +133,6 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
         aa_image[font_row][image_num_col+1] = 0 ;  // Make each line as a string, wil beeasierto dump.        
       } // font column loop
     } // input char loop 
-}
-
-//---------------------------------------------------------------------------------------------
-
-void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) { // Dump generated ascii art to file.
-
-  bm_printf("Dumping ascii art generated image to file: %s\n",aa_out_file_name);
-
-  unsigned int aa_out_f = bm_fopen_w(aa_out_file_name) ; // Open the fonts lib input file
-
-  for (int img_row=0;img_row<AA_PIX_H;img_row++) bm_fprintf(aa_out_f, "%d: %s\n", img_row, &(aa_image[img_row][0])) ;
- 
-  bm_fclose(aa_out_f); // Close image input file.
 }
 
 //---------------------------------------------------------------------------------------------
@@ -158,7 +157,7 @@ int main() {
   RESET_CYCLE_COUNT  ;                   // Reset counter to ensure 32 bit counter does not wrap in-between start and end.   
   GET_CYCLE_COUNT_START(start_cycle) ;   // Capture the cycle count before the operation.
 
-  char ascii_art_str[STR_MAX_LEN] = "ABCDEF" ; // TMP to be provided by some file/user interface
+  char ascii_art_str[STR_MAX_LEN] = "SABABA" ; // Input string, NOTICE! only A to Z upper-case letters supported for now.
   
   gen_aa_image(ascii_art_str, aa_image, fonts_lib_arr, is_xltr_enabled) ;
 
