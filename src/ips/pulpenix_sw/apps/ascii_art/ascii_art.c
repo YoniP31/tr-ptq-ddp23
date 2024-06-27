@@ -12,8 +12,8 @@
 # define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*1024*32)+(line_idx*32)+(word_idx*4))
 
  // Addresses of the base and Next char 2D array of multiple lines each of 32 bytes
-#define FONTS_LIB_BASE_ADDR ((volatile char *) XBOX_TCM_ADDR(0,0,0))  // Fonts library is loaded to xbox memory 0
-#define AA_IMAGE_BASE_ADDR  ((volatile char *) XBOX_TCM_ADDR(1,0,0))  // asci art image will br built into xbox memory 1
+#define FONTS_LIB_BASE_ADDR ((unsigned char *) XBOX_TCM_ADDR(0,0,0))  // Fonts library is loaded to xbox memory 0
+#define AA_IMAGE_BASE_ADDR  ((unsigned char *) XBOX_TCM_ADDR(1,0,0))  // asci art image will br built into xbox memory 1
 
 
 // SW-HW TCM CMD/STATUS handshake TCM locations addressing
@@ -26,10 +26,10 @@
 
 
 // Currently we support only upper case fonts 'A' to 'Z' (continues ASCII code)
-#define FIRST_LIB_CHAR 'A'
-#define LAST_LIB_CHAR  'Z'
-#define NUM_FONTS (FIRST_LIB_CHAR-LAST_LIB_CHAR+1)
-#define SPACE ' '
+#define FIRST_LIB_CHAR ('A')
+#define LAST_LIB_CHAR  ('Z')
+#define NUM_FONTS (LAST_LIB_CHAR-FIRST_LIB_CHAR+1)
+#define SPACE (' ')
 
 #define BYTES_PER_LINE 32         // Number of bytes per XBOX accelerator memory line 
 #define AA_PIX_H        8         // Height of character font.
@@ -52,11 +52,11 @@ enum {CMD1_TBD=0,   // Place holder for accelertor command1
 
 /*********************************************************************************/
 
-// This function is used to invoke the SOC level (System Ob Chip) to load the frame sun image from a text file.
+// This function is used to invoke the SOC level (System On Chip) to load the fonts library to xbox memory.
 
 void load_fonts_lib_file(char * dst_addr, char * file_name)  {
     
-  bm_printf("C MSG: Loading fonts library from file %s to address 0x%08x\n",file_name,dst_addr) ; 
+  bm_printf("C MSG: Loading fonts library from file %s to address 0x%08x , size=%d bytes\n",file_name,dst_addr,FONTS_LIB_NUM_BYTES) ; 
 
   unsigned int fonts_lib_file  = bm_fopen_r(file_name) ; // Open the fonts lib input file  
  
@@ -99,21 +99,33 @@ gen_aa_image (char * aa_str_in,                   // ascii-art input string
 
            int aa_image_col = (font_col*AA_STRIDE)+font_col ; // current column in generated image
 
-           char prev_pix_val = aa_image[font_row][aa_image_col] ; // previos pixle in image (to be meged if needed)
-           if (font_pix_val==SPACE) mrg_pix_val = prev_pix_val ;
-           else mrg_pix_val = font_pix_val ;  
+           // transparency merging with previous pixel if needed
+           if ((font_col<AA_STRIDE) && (font_pix_val==SPACE)) {
+               char prev_pix_val = aa_image[font_row][aa_image_col] ; 
+               mrg_pix_val = prev_pix_val ;
+           }
+           else mrg_pix_val = font_pix_val ; 
+                   
+           // Write the pixel to the image        
            int aa_img_col = (font_col*AA_STRIDE)+font_col ; // Desired column at the generated image.     
            aa_image[font_row][aa_img_col] = mrg_pix_val ;
+           
         } // font row loop
       } // font column loop
-    } // input char loop
-   
-   /*
-   TMP
-     //int img_w = ((strlen(aa_str)-1)*AA_STRIDE)+AA_PIX_W ;
-   */
+    } // input char loop 
 }
 
+//---------------------------------------------------------------------------------------------
+
+void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) { // Dump generated ascii art to file.
+
+  unsigned int aa_out_f  = bm_fopen_r(aa_out_file_name) ; // Open the fonts lib input file  
+ 
+
+  bm_fclose(aa_out_f); // Close image input file.
+
+
+}
 
 //---------------------------------------------------------------------------------------------
 
@@ -128,9 +140,10 @@ int main() {
 
   load_fonts_lib_file((char *)fonts_lib_arr,"app_src_dir/fonts_lib.txt"); 
   
-   // Locate the generate aa image, cast to 2D-array
+  //Locate the generate aa image, cast to 2D-array
   char (* aa_image)[AA_OUT_ARR_MAX_W] = (char **) AA_IMAGE_BASE_ADDR; 
    
+  // Performance time stamping initilize 
   int start_cycle,end_cycle ;            // For performance checking.  
   ENABLE_CYCLE_COUNT ;                   // Enable the cycle counter
   RESET_CYCLE_COUNT  ;                   // Reset counter to ensure 32 bit counter does not wrap in-between start and end.   
@@ -140,14 +153,15 @@ int main() {
   
   gen_aa_image(ascii_art_str, aa_image, fonts_lib_arr, is_xltr_enabled) ;
 
+  // Performance time stamping report
   GET_CYCLE_COUNT_END(end_cycle) ;  // Capture the cycle count after the operation.
-  int cycle_cnt = end_cycle-start_cycle ; // Calculate consumed cycles.
-  
-  
+  int cycle_cnt = end_cycle-start_cycle ; // Calculate consumed cycles.  
   bm_printf("Ascii-Art generation took %d cycles \n\n",cycle_cnt); // Report
 
-  // Save the ascii_art output file at the sim folder
-  // save_diff_cmpr_out(aa_img, cmpr_byte_length, "../aa_img_out_out.txt"); 
+  dump_aa_image(aa_image,"ascii_art_out.txt") ; // Dump generated ascii art to file.
+
+  //Save the ascii_art output file at the sim folder
+  //save_aa(aa_img, cmpr_byte_length, "../aa_img_out_out.txt"); 
 
   sim_finish();  // flag to trigger execution termination 
     
