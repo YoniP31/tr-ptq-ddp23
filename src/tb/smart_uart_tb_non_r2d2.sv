@@ -649,11 +649,11 @@ interface uart_bus
                    continue ;
                  end else begin                 
                     sys_task_code = $fscanf(fgetHexF_file_ptr,"%h",fgetHexF_val);
-                    $display("DBG: fgetHexF_val=%2h",fgetHexF_val) ; 
+                    //$display("DBG: fgetHexF_val=%2h",fgetHexF_val) ; 
                     test_next_char = $fgetc(fgetHexF_file_ptr) ;
                     while (test_next_char==" ") test_next_char = $fgetc(fgetHexF_file_ptr) ;
                     if (test_next_char=="#") begin 
-                      $display("DBG: detected #") ;                     
+                      // $display("DBG: detected #") ;                     
                       // Comment indicated, read and ignore till end of line
                       sys_task_code = $fgets(dummy_str,fgetHexF_file_ptr);
                     end else $ungetc(test_next_char,fgetHexF_file_ptr) ; // push back to stream the test char.

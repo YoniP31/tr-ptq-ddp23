@@ -1080,8 +1080,22 @@ int bm_strcmp (char *s1, char *s2) {
   return c1 - c2;
 }
 
-
 //----------------------------------------------------------------------------------------
+
+int bm_strlen (const char *str)
+{
+  char *s = (char *)str;
+  int len = 0;
+
+  if (s == NULL)
+    return 0;
+
+  while (*s++ != '\0')
+    ++len;
+  return len;
+}
+
+//-----------------------------------------------------------------------------------------
 
 int bm_sprintf(char *buf, const char *fmt, ...) {
     

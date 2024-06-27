@@ -13,6 +13,8 @@ int  bm_fclose(int file_idx) ;
 
 int bm_strcmp (char *s1, char *s2) ;
 
+int bm_strlen (const char *str) ;
+
 void pyshell_reset() ;
 
 char bm_gets (char * str_buf) ;
