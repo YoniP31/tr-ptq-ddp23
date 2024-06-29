@@ -86,6 +86,45 @@ void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) {
 
 //-------------------------------------------------------------------------------------------------------------------
 
+// Take care of a single charchter in the genated image.
+
+void gen_aa_char (char aa_char,                      // ascii-art input string
+                  int  char_idx,                     // Index of charchter within the input string
+                  char aa_image[][AA_OUT_ARR_MAX_W], // image array to be built
+                  char fonts_lib_arr[][AA_PIX_W],    // fonts library array.
+                  char is_xltr_enabled )             // Indicates acceleor or non accelerator mode.
+{    
+    int  font_idx = aa_char - FIRST_LIB_CHAR ;  // Relative font index in font memory  
+    char mrg_pix_val ;                          // merged pixel incase of overlap   
+   
+    // Copy the font to its place in the output image
+    
+    for (int font_row=0; font_row<AA_PIX_H; font_row++) {    // font row loop
+      for (int font_col=0; font_col<AA_PIX_W; font_col++) {  // font column loop
+
+         int font_mem_row = (font_idx*AA_PIX_H) + font_row ;     // font memory row for cirrent font row.
+         char font_pix_val = fonts_lib_arr[font_mem_row][font_col] ;  // New font's pixle to write to the image.  
+         
+         int aa_image_col = (char_idx*AA_STRIDE)+font_col ; // current column in generated image
+                    
+         // transparency merging with previous pixel if needed
+         char at_overlap_mrg = (char_idx>0) && (font_col<(AA_PIX_W-AA_STRIDE)) && (font_pix_val==SPACE) ;
+         if (at_overlap_mrg) {
+             mrg_pix_val = aa_image[font_row][aa_image_col] ;                 
+         }
+         else mrg_pix_val = font_pix_val ; // overlapping transparency not aplied                
+         // Write the pixel to the image        
+         aa_image[font_row][aa_image_col] = mrg_pix_val ;
+         
+         //bm_printf("DBG: %d@(%d,%d)\n", mrg_pix_val,font_row,aa_image_col) ;  // Example of debug print
+         
+      } // font row loop
+ 
+    } // font column loop
+
+}
+
+//-------------------------------------------------------------------------------------------------------------------
 
 // This function check the difference per byte between two lines and updates the compressed vector accordingly.
 
@@ -100,39 +139,21 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
     int image_num_col = ((aa_str_in_len-1)*AA_STRIDE)+AA_PIX_W ; // number of columns in image 
     bm_printf("Number of columns in output image: %d\n",image_num_col) ;  
 
-    for (int chr_idx=0; chr_idx<aa_str_in_len; chr_idx++) {  // // input char loop, parse charchter in string 
+    for (int char_idx=0; char_idx<aa_str_in_len; char_idx++) { // input char loop, parse charchter in string 
     
-      char crnt_chr = aa_str_in[chr_idx] ;        // Current charchter in input string.      
-      int  font_idx = crnt_chr - FIRST_LIB_CHAR ; // Relative font index in font memory  
-      char mrg_pix_val ;                          // merged pixel incase of overlap
-   
-      // Copy the font to its place in the output image
-      
-      for (int font_row=0; font_row<AA_PIX_H; font_row++) {    // font row loop
-        for (int font_col=0; font_col<AA_PIX_W; font_col++) {  // font column loop
-
-           int font_mem_row = (font_idx*AA_PIX_H) + font_row ;     // font memory row for cirrent font row.
-           char font_pix_val = fonts_lib_arr[font_mem_row][font_col] ;  // New font's pixle to write to the image.  
-           
-           int aa_image_col = (chr_idx*AA_STRIDE)+font_col ; // current column in generated image
-                      
-           // transparency merging with previous pixel if needed
-           char at_overlap_mrg = (chr_idx>0) && (font_col<(AA_PIX_W-AA_STRIDE)) && (font_pix_val==SPACE) ;
-           if (at_overlap_mrg) {
-               mrg_pix_val = aa_image[font_row][aa_image_col] ;                 
-           }
-           else mrg_pix_val = font_pix_val ; // overlapping transparency not aplied                
-           // Write the pixel to the image        
-           aa_image[font_row][aa_image_col] = mrg_pix_val ;
-           
-           //bm_printf("DBG: %d@(%d,%d)\n", mrg_pix_val,font_row,aa_image_col) ;
-           
-        } // font row loop
-                      
-        aa_image[font_row][image_num_col] = '\n' ; // Insert 'end of line' at the end of each row. 
-        aa_image[font_row][image_num_col+1] = 0 ;  // Make each line as a string, wil beeasierto dump.        
-      } // font column loop
+        gen_aa_char (aa_str_in[char_idx], // ascii-art input string
+                     char_idx,            // Index of charchter within the input string
+                     aa_image,            // image array to be built
+                     fonts_lib_arr,       // fonts library array.
+                     is_xltr_enabled);    // Indicates acceleor or non accelerator mode.
+    
     } // input char loop 
+
+    // Close image lines
+    for (int font_row=0; font_row<AA_PIX_H; font_row++) {    
+      aa_image[font_row][image_num_col] = '\n' ; // Insert 'end of line' at the end of each row. 
+      aa_image[font_row][image_num_col+1] = 0 ;  // Make each line as a string, wil beeasierto dump.     
+    }   
 }
 
 //---------------------------------------------------------------------------------------------
