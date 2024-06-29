@@ -12,18 +12,18 @@
 # define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*1024*32)+(line_idx*32)+(word_idx*4))
 
  // Addresses of the base and Next char 2D array of multiple lines each of 32 bytes
-#define FONTS_LIB_BASE_ADDR ((unsigned char *) XBOX_TCM_ADDR(0,0,0))  // Fonts library is loaded to xbox memory 0
-#define AA_IMAGE_BASE_ADDR  ((unsigned char *) XBOX_TCM_ADDR(1,0,0))  // asci art image will br built into xbox memory 1
+#define FONTS_LIB_BASE_ADDR ((char *) XBOX_TCM_ADDR(0,0,0))  // Fonts library is loaded to xbox memory 0
+#define AA_IMAGE_BASE_ADDR  ((char *) XBOX_TCM_ADDR(1,0,0))  // asci art image will br built into xbox memory 1
 
 
 // SW-HW TCM CMD/STATUS handshake TCM locations addressing
 // NOTICE following must be compliant with the relative used address in the accelerator code, this is NOT automated.
-#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,0))  // An agreed memory location to trigger commands to the accelerator. 
-#define XLRTR_TCM_CMD_INFO    ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,1))  // An agreed memory location to transfer command related information between the software and the hardware.
-#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(0,65,2))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
+#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(2,0,0))  // An agreed memory location to trigger commands to the accelerator. 
+#define XLRTR_TCM_CMD_INFO1   ((volatile unsigned int *)   XBOX_TCM_ADDR(2,0,1))  // An agreed memory location to transfer command related information between the software and the hardware.
+#define XLRTR_TCM_CMD_INFO2   ((volatile unsigned int *)   XBOX_TCM_ADDR(2,0,2))  // Aditional information
+#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(2,0,3))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
 
 // Few more application specific C macros
-
 
 // Currently we support only upper case fonts 'A' to 'Z' (continues ASCII code)
 #define FIRST_LIB_CHAR ('A')
@@ -45,7 +45,7 @@
 //-------------------------------------------------------------------------------------------------------------------
 
 // Enumerated type of different commands code
-enum {CMD1_TBD=0,   // Place holder for accelertor command1
+enum {GEN_CHAR=0,   // Place holder for accelertor command1
       CMD2_TBD=1    // Place holder for accelertor command2
      } xlrtr_cmd ;
 
@@ -86,13 +86,13 @@ void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) {
 
 //-------------------------------------------------------------------------------------------------------------------
 
-// Take care of a single charchter in the genated image.
+// Take care of a single charchter in the genated image. - NON acceleted
 
-void gen_aa_char (char aa_char,                      // ascii-art input string
-                  int  char_idx,                     // Index of charchter within the input string
-                  char aa_image[][AA_OUT_ARR_MAX_W], // image array to be built
-                  char fonts_lib_arr[][AA_PIX_W],    // fonts library array.
-                  char is_xltr_enabled )             // Indicates acceleor or non accelerator mode.
+void gen_aa_char_nox (char aa_char,                      // ascii-art input string
+                      int  char_idx,                     // Index of charchter within the input string
+                      char aa_image[][AA_OUT_ARR_MAX_W], // image array to be built
+                      char fonts_lib_arr[][AA_PIX_W])    // fonts library array.
+
 {    
     int  font_idx = aa_char - FIRST_LIB_CHAR ;  // Relative font index in font memory  
     char mrg_pix_val ;                          // merged pixel incase of overlap   
@@ -114,14 +114,30 @@ void gen_aa_char (char aa_char,                      // ascii-art input string
          }
          else mrg_pix_val = font_pix_val ; // overlapping transparency not aplied                
          // Write the pixel to the image        
-         aa_image[font_row][aa_image_col] = mrg_pix_val ;
-         
+         aa_image[font_row][aa_image_col] = mrg_pix_val ;         
          //bm_printf("DBG: %d@(%d,%d)\n", mrg_pix_val,font_row,aa_image_col) ;  // Example of debug print
          
       } // font row loop
- 
     } // font column loop
 
+}
+
+//-------------------------------------------------------------------------------------------------------------------
+
+// Take care of a single charchter in the genated image. - HW acceleted
+
+void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
+                       int  char_idx) // Index of charchter within the input string
+
+{    
+    // Make sure xlrtr interface is well supported by ddp23_pnx/src/ips/xbox/xbox_xlr_aa.sv
+
+    *XLRTR_TCM_STATUS_ADDR = 0 ;        // initialize done polling indication // TODO use a real done
+    *XLRTR_TCM_CMD_INFO1 = aa_char;     // provide the charchter
+    *XLRTR_TCM_CMD_INFO2 = char_idx ;   // provide the charchter index within the string.    
+    *XLRTR_TCM_CMD_ADDR  = GEN_CHAR;    // Trigger accelerator , after providing info
+    char polling_done=0 ;  // Polling to check if accelerator is done         
+    while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0);  
 }
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -139,14 +155,16 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
     int image_num_col = ((aa_str_in_len-1)*AA_STRIDE)+AA_PIX_W ; // number of columns in image 
     bm_printf("Number of columns in output image: %d\n",image_num_col) ;  
 
-    for (int char_idx=0; char_idx<aa_str_in_len; char_idx++) { // input char loop, parse charchter in string 
-    
-        gen_aa_char (aa_str_in[char_idx], // ascii-art input string
-                     char_idx,            // Index of charchter within the input string
-                     aa_image,            // image array to be built
-                     fonts_lib_arr,       // fonts library array.
-                     is_xltr_enabled);    // Indicates acceleor or non accelerator mode.
-    
+    for (int char_idx=0; char_idx<aa_str_in_len; char_idx++) { // input char loop, parse charchter in string        
+
+           if (is_xltr_enabled) gen_aa_char_xlr(aa_str_in[char_idx],char_idx) ; // Call HW accelertor driving function      
+               
+           else gen_aa_char_nox (            // Call non accelerted fully SW function 
+                        aa_str_in[char_idx], // ascii-art input string
+                        char_idx,            // Index of charchter within the input string
+                        aa_image,            // image array to be built
+                        fonts_lib_arr);      // fonts library array.  
+                        
     } // input char loop 
 
     // Close image lines
@@ -157,6 +175,7 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
 }
 
 //---------------------------------------------------------------------------------------------
+
 
 int main() {
     
