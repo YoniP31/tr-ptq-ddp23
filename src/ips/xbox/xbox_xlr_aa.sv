@@ -110,7 +110,7 @@ localparam BYTES_PER_LINE = 32;         // Number of bytes per XBOX accelerator 
 localparam AA_PIX_H       =  8;         // Height of character font.
 localparam AA_PIX_H_CL2 = $clog2(AA_PIX_H); // width of AA_PIX_H range. (clog provied ciel of log)
 
-localparam STR_MAX_LEN = 18 ;
+localparam STR_MAX_LEN = 17 ; // DO NOT CHANGE!
 localparam STR_MAX_LEN_CL2 = $clog2(STR_MAX_LEN); // width of STR_MAX_LEN range. (clog provied ciel og log)
 
 localparam AA_PIX_W = BYTES_PER_LINE;  // Width of charterer font 
