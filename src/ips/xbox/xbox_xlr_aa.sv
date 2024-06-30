@@ -61,7 +61,8 @@ assign from_mem = xlr_mem_rdata ;
 //----------------------------------------------------------------
 
 // A system verilog macro to calculate the relative memory address (in hardware terms) of an agreed location with the software
-`define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*(2**LOG2_LINES_PER_MEM)*32)+(line_idx*32)+(word_idx*4))
+`define SPACE_SIZE_PER_MEM 1024 // Reseved space per meomey , regardles of acrual available size
+`define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*`SPACE_SIZE_PER_MEM*32)+(line_idx*32)+(word_idx*4))
 
 enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox memories reference indexing
 

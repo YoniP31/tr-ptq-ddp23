@@ -10,8 +10,8 @@
 #define LOG2_LINES_PER_MEM 8
 #define LINES_PER_MEM (2<<(LOG2_LINES_PER_MEM-1)) // Same as 2 to the power of LOG2_LINES_PER_MEM
 #define BYTES_PER_MEM 32
-#define MAX_LINES_PER_MEM 1024
-#define MAX_BYTES_PER_MEM (MAX_LINES_PER_MEM*BYTES_PER_MEM)
+#define SPACE_SIZE_PER_MEM 1024 // Reseved space per meomey , regardles of acrual available size
+#define MAX_BYTES_PER_MEM (SPACE_SIZE_PER_MEM*BYTES_PER_MEM)
 
 #define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*MAX_BYTES_PER_MEM)+(line_idx*BYTES_PER_MEM)+(word_idx*4))
 
@@ -139,10 +139,7 @@ void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
     // Make sure xlrtr interface is well supported by ddp23_pnx/src/ips/xbox/xbox_xlr_aa.sv
 
     *XLRTR_TCM_STATUS_ADDR = 0 ;        // initialize done polling indication // TODO use a real done
-    *XLRTR_TCM_CMD_INFO1 = aa_char;     // provide the charchter
-    
-    bm_printf("DBG XLRTR_TCM_CMD_INFO1 = %08x\n", XLRTR_TCM_CMD_INFO1);  // <<<<<< TMP DEBUG
-    
+    *XLRTR_TCM_CMD_INFO1 = aa_char;     // provide the charchter    
     *XLRTR_TCM_CMD_INFO2 = char_idx ;   // provide the charchter index within the string.     
     *XLRTR_TCM_CMD_ADDR  = GEN_CHAR;    // Trigger accelerator , after providing info
     char polling_done=0 ;  // Polling to check if accelerator is done         

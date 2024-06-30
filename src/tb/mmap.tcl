@@ -79,74 +79,74 @@ simvision mmap new -name "Opcode" -contents {
 	{00000134 -label "jal ra,34c <__libc_init_array>"}
 	{00000138 -label "li a0,0"}
 	{0000013c -label "li a1,3"}
-	{00000140 -label "jal ra,c18 <uart_set_cfg>"}
-	{00000144 -label "jal ra,20a4 <init_pll_rcg>"}
+	{00000140 -label "jal ra,c10 <uart_set_cfg>"}
+	{00000144 -label "jal ra,209c <init_pll_rcg>"}
 	{00000148 -label "li a0,0"}
 	{0000014c -label "li a1,0"}
-	{00000150 -label "jal ra,a0c <main>"}
-	{00000154 -label "jal ra,2098 <sim_finish>"}
-	{00000158 -label "jal ra,cc4 <uart_wait_tx_done>"}
-	{0000015c -label "jal ra,d3c <exit>"}
+	{00000150 -label "jal ra,a04 <main>"}
+	{00000154 -label "jal ra,2090 <sim_finish>"}
+	{00000158 -label "jal ra,cbc <uart_wait_tx_done>"}
+	{0000015c -label "jal ra,d34 <exit>"}
 	{00000160 -label "addi sp,sp,-96"}
 	{00000164 -label "sw ra,92(sp)"}
 	{00000168 -label "jal ra,250 <store_regs>"}
 	{0000016c -label "auipc ra,0x0"}
 	{00000170 -label "addi ra,ra,348 # 2c8 <end_except>"}
-	{00000174 -label "j bf4 <ISR_I2C>"}
+	{00000174 -label "j bec <ISR_I2C>"}
 	{00000178 -label "addi sp,sp,-96"}
 	{0000017c -label "sw ra,92(sp)"}
 	{00000180 -label "jal ra,250 <store_regs>"}
 	{00000184 -label "auipc ra,0x0"}
 	{00000188 -label "addi ra,ra,324 # 2c8 <end_except>"}
-	{0000018c -label "j bf8 <ISR_UART>"}
+	{0000018c -label "j bf0 <ISR_UART>"}
 	{00000190 -label "addi sp,sp,-96"}
 	{00000194 -label "sw ra,92(sp)"}
 	{00000198 -label "jal ra,250 <store_regs>"}
 	{0000019c -label "auipc ra,0x0"}
 	{000001a0 -label "addi ra,ra,300 # 2c8 <end_except>"}
-	{000001a4 -label "j bfc <ISR_GPIO>"}
+	{000001a4 -label "j bf4 <ISR_GPIO>"}
 	{000001a8 -label "addi sp,sp,-96"}
 	{000001ac -label "sw ra,92(sp)"}
 	{000001b0 -label "jal ra,250 <store_regs>"}
 	{000001b4 -label "auipc ra,0x0"}
 	{000001b8 -label "addi ra,ra,276 # 2c8 <end_except>"}
-	{000001bc -label "j c00 <ISR_SPIM0>"}
+	{000001bc -label "j bf8 <ISR_SPIM0>"}
 	{000001c0 -label "addi sp,sp,-96"}
 	{000001c4 -label "sw ra,92(sp)"}
 	{000001c8 -label "jal ra,250 <store_regs>"}
 	{000001cc -label "auipc ra,0x0"}
 	{000001d0 -label "addi ra,ra,252 # 2c8 <end_except>"}
-	{000001d4 -label "j c04 <ISR_SPIM1>"}
+	{000001d4 -label "j bfc <ISR_SPIM1>"}
 	{000001d8 -label "addi sp,sp,-96"}
 	{000001dc -label "sw ra,92(sp)"}
 	{000001e0 -label "jal ra,250 <store_regs>"}
 	{000001e4 -label "auipc ra,0x0"}
 	{000001e8 -label "addi ra,ra,228 # 2c8 <end_except>"}
-	{000001ec -label "j c0c <ISR_TA_CMP>"}
+	{000001ec -label "j c04 <ISR_TA_CMP>"}
 	{000001f0 -label "addi sp,sp,-96"}
 	{000001f4 -label "sw ra,92(sp)"}
 	{000001f8 -label "jal ra,250 <store_regs>"}
 	{000001fc -label "auipc ra,0x0"}
 	{00000200 -label "addi ra,ra,204 # 2c8 <end_except>"}
-	{00000204 -label "j c08 <ISR_TA_OVF>"}
+	{00000204 -label "j c00 <ISR_TA_OVF>"}
 	{00000208 -label "addi sp,sp,-96"}
 	{0000020c -label "sw ra,92(sp)"}
 	{00000210 -label "jal ra,250 <store_regs>"}
 	{00000214 -label "auipc ra,0x0"}
 	{00000218 -label "addi ra,ra,180 # 2c8 <end_except>"}
-	{0000021c -label "j c14 <ISR_TB_CMP>"}
+	{0000021c -label "j c0c <ISR_TB_CMP>"}
 	{00000220 -label "addi sp,sp,-96"}
 	{00000224 -label "sw ra,92(sp)"}
 	{00000228 -label "jal ra,250 <store_regs>"}
 	{0000022c -label "auipc ra,0x0"}
 	{00000230 -label "addi ra,ra,156 # 2c8 <end_except>"}
-	{00000234 -label "j c10 <ISR_TB_OVF>"}
+	{00000234 -label "j c08 <ISR_TB_OVF>"}
 	{00000238 -label "addi sp,sp,-96"}
 	{0000023c -label "sw ra,92(sp)"}
 	{00000240 -label "jal ra,250 <store_regs>"}
 	{00000244 -label "auipc ra,0x0"}
 	{00000248 -label "addi ra,ra,132 # 2c8 <end_except>"}
-	{0000024c -label "j ac8 <illegal_insn_handler_c>"}
+	{0000024c -label "j ac0 <illegal_insn_handler_c>"}
 	{00000250 -label "sw gp,0(sp)"}
 	{00000254 -label "sw tp,4(sp)"}
 	{00000258 -label "sw t0,8(sp)"}
