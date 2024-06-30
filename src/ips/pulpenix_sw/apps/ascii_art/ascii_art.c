@@ -24,10 +24,10 @@
 // NOTICE following must be compliant with the relative used address in the accelerator code, this is NOT automated.
 
 //                                                                    (MEM,LINE,WORD)
-#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,0))  // An agreed memory location to trigger commands to the accelerator. 
-#define XLRTR_TCM_CMD_INFO1   ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,1))  // An agreed memory location to transfer command related information between the software and the hardware.
-#define XLRTR_TCM_CMD_INFO2   ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,2))  // Aditional information if needed
-#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,3))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
+#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)    XBOX_TCM_ADDR(1,255,0))  // An agreed memory location to trigger commands to the accelerator. 
+#define XLRTR_TCM_CMD_INFO1_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,1))  // An agreed memory location to transfer command related information between the software and the hardware.
+#define XLRTR_TCM_CMD_INFO2_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,2))  // Aditional information if needed
+#define XLRTR_TCM_STATUS_ADDR    ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,3))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
 
 // Few more application specific C macros
 
@@ -139,12 +139,12 @@ void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
     // Make sure xlrtr interface is well supported by ddp23_pnx/src/ips/xbox/xbox_xlr_aa.sv
 
     *XLRTR_TCM_STATUS_ADDR = 0 ;        // initialize done polling indication // TODO use a real done
-    *XLRTR_TCM_CMD_INFO1 = aa_char;     // provide the charchter    
-    *XLRTR_TCM_CMD_INFO2 = char_idx ;   // provide the charchter index within the string.     
+    *XLRTR_TCM_CMD_INFO1_ADDR = aa_char;     // provide the charchter    
+    *XLRTR_TCM_CMD_INFO2_ADDR = char_idx ;   // provide the charchter index within the string.     
     *XLRTR_TCM_CMD_ADDR  = GEN_CHAR;    // Trigger accelerator , after providing info
-    char polling_done=0 ;  // Polling to check if accelerator is done         
-    
-    // TMP DISABLED: while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0);  
+
+    char polling_done=0 ;  // Polling to check if accelerator is done             
+    while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0);  
 }
 
 //-------------------------------------------------------------------------------------------------------------------
