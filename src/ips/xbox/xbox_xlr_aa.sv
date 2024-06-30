@@ -102,23 +102,23 @@ enum {
 localparam FIRST_LIB_CHAR = "A";
 localparam LAST_LIB_CHAR = "Z" ;
 localparam NUM_FONTS = (LAST_LIB_CHAR-FIRST_LIB_CHAR+1) ;
-localparam NUM_FONTS_W = $clog2(NUM_FONTS); // width of NUM_FONTS range. (clog provied ciel og log)
+localparam NUM_FONTS_CL2 = $clog2(NUM_FONTS); // width of NUM_FONTS range. (clog provied ciel og log)
 
 localparam SPACE = " ";
 
 localparam BYTES_PER_LINE = 32;         // Number of bytes per XBOX accelerator memory line 
 localparam AA_PIX_H       =  8;         // Height of character font.
-localparam AA_PIX_H_W = $clog2(AA_PIX_H); // width of AA_PIX_H range. (clog provied ciel of log)
+localparam AA_PIX_H_CL2 = $clog2(AA_PIX_H); // width of AA_PIX_H range. (clog provied ciel of log)
 
 localparam STR_MAX_LEN = 18 ;
-localparam STR_MAX_LEN_W = $clog2(STR_MAX_LEN); // width of STR_MAX_LEN range. (clog provied ciel og log)
+localparam STR_MAX_LEN_CL2 = $clog2(STR_MAX_LEN); // width of STR_MAX_LEN range. (clog provied ciel og log)
 
 localparam AA_PIX_W = BYTES_PER_LINE;  // Width of charterer font 
 localparam AA_STRIDE = 12;
 localparam AA_OUT_ARR_MAX_W = (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W); 
 
 localparam NUM_FONT_LIB_LINES = (NUM_FONTS*AA_PIX_H) ;
-localparam NUM_FONT_LIB_LINES_W = $clog2(NUM_FONT_LIB_LINES); // width of NUM_FONT_LIB_LINES range. (clog provied ciel og log)
+localparam NUM_FONT_LIB_LINES_CL2 = $clog2(NUM_FONT_LIB_LINES); // width of NUM_FONT_LIB_LINES range. (clog provied ciel og log)
 
 
 //---------------------------------------------------------------------------------------------
@@ -126,15 +126,15 @@ localparam NUM_FONT_LIB_LINES_W = $clog2(NUM_FONT_LIB_LINES); // width of NUM_FO
 logic [AA_PIX_W-1:0][7:0] font_line_vals ; // sampled copy base font line
 
 logic [7:0] crnt_char ;                   // will hold the command current charchter as provided by the software.
-logic [STR_MAX_LEN_W-1:0] crnt_char_idx ; // will hold the command current charchter index in string as provided by the software.
+logic [STR_MAX_LEN_CL2-1:0] crnt_char_idx ; // will hold the command current charchter index in string as provided by the software.
 
-logic [AA_PIX_H_W-1:0] font_line_idx;      // holds the line index to work on as provided bu the software.
-logic [AA_PIX_H_W-1:0] next_font_line_idx; // holds the next font line index to be sampled.
-logic [NUM_FONT_LIB_LINES_W-1:0] font_base_line_in_lib ; // first line of font
-logic [NUM_FONT_LIB_LINES_W-1:0] font_lib_line_addr ; // actual font lin line to read from
+logic [AA_PIX_H_CL2-1:0] font_line_idx;      // holds the line index to work on as provided bu the software.
+logic [AA_PIX_H_CL2-1:0] next_font_line_idx; // holds the next font line index to be sampled.
+logic [NUM_FONT_LIB_LINES_CL2-1:0] font_base_line_in_lib ; // first line of font
+logic [NUM_FONT_LIB_LINES_CL2-1:0] font_lib_line_addr ; // actual font lin line to read from
 
 
-logic [NUM_FONTS_W-1:0] font_lib_idx ; // relative index of font in the library.
+logic [NUM_FONTS_CL2-1:0] font_lib_idx ; // relative index of font in the library.
 
 //----------------------------------------------------------------------------------------
 
@@ -273,7 +273,7 @@ always @(posedge clk, negedge rst_n) begin
           READ_CMD: begin
             xlrtr_cmd     <= from_mem[MEM1].rdata[0] ;           
             crnt_char     <= from_mem[MEM1].rdata[1][7:0] ; 
-            crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_W-1:0] ;            
+            crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_CL2-1:0] ;            
           end           
           READ_FONT_LINE: aa_image[font_line_idx][(crnt_char_idx*AA_STRIDE)+:AA_PIX_H] <= from_mem[MEM0].rdata ;     
         endcase ; 
