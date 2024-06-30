@@ -7,9 +7,13 @@
 #define XBOX_TCM_BASE_ADDR 0x00200000     // TCM MAPPED(Tightly Coupled Memory)  This is the base address of the accelerators memories from SW perspective.
 
 //Following C macro can be used to easily address a location in the XBOX acceleration memory.
-# define LOG2_LINES_PER_MEM 8
-# define LINES_PER_MEM (2<<(LOG2_LINES_PER_MEM-1)) // Same as 2 to the power of LOG2_LINES_PER_MEM
-# define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*LINES_PER_MEM*32)+(line_idx*32)+(word_idx*4))
+#define LOG2_LINES_PER_MEM 8
+#define LINES_PER_MEM (2<<(LOG2_LINES_PER_MEM-1)) // Same as 2 to the power of LOG2_LINES_PER_MEM
+#define BYTES_PER_MEM 32
+#define MAX_LINES_PER_MEM 1024
+#define MAX_BYTES_PER_MEM (MAX_LINES_PER_MEM*BYTES_PER_MEM)
+
+#define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*MAX_BYTES_PER_MEM)+(line_idx*BYTES_PER_MEM)+(word_idx*4))
 
  // Addresses of the base and Next char 2D array of multiple lines each of 32 bytes
 #define FONTS_LIB_BASE_ADDR ((char *) XBOX_TCM_ADDR(0,0,0))  // Fonts library is loaded to xbox memory 0
@@ -18,9 +22,11 @@
 
 // SW-HW TCM CMD/STATUS handshake TCM locations addressing
 // NOTICE following must be compliant with the relative used address in the accelerator code, this is NOT automated.
+
+//                                                                    (MEM,LINE,WORD)
 #define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,0))  // An agreed memory location to trigger commands to the accelerator. 
 #define XLRTR_TCM_CMD_INFO1   ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,1))  // An agreed memory location to transfer command related information between the software and the hardware.
-#define XLRTR_TCM_CMD_INFO2   ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,2))  // Aditional information
+#define XLRTR_TCM_CMD_INFO2   ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,2))  // Aditional information if needed
 #define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,3))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
 
 // Few more application specific C macros
@@ -134,10 +140,14 @@ void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
 
     *XLRTR_TCM_STATUS_ADDR = 0 ;        // initialize done polling indication // TODO use a real done
     *XLRTR_TCM_CMD_INFO1 = aa_char;     // provide the charchter
-    *XLRTR_TCM_CMD_INFO2 = char_idx ;   // provide the charchter index within the string.    
+    
+    bm_printf("DBG XLRTR_TCM_CMD_INFO1 = %08x\n", XLRTR_TCM_CMD_INFO1);  // <<<<<< TMP DEBUG
+    
+    *XLRTR_TCM_CMD_INFO2 = char_idx ;   // provide the charchter index within the string.     
     *XLRTR_TCM_CMD_ADDR  = GEN_CHAR;    // Trigger accelerator , after providing info
     char polling_done=0 ;  // Polling to check if accelerator is done         
-    while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0);  
+    
+    // TMP DISABLED: while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0);  
 }
 
 //-------------------------------------------------------------------------------------------------------------------

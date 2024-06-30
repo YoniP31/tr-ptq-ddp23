@@ -45,7 +45,7 @@ typedef struct packed {
 } to_mem_t ;
 
 // Interface of data returned from memory  
-typedef struct packed {logic [7:0][31:0] rdata; } from_mem_t ; // type of read data returned from memory.
+typedef struct packed {logic [7:0][31:0] rdata; } from_mem_t ; // type of read words data returned from memory.
 
 //----------------------------------------------------------------
 
@@ -99,26 +99,35 @@ enum {
 // Ascii-Art generator setup hardwired parameters, should be exactly same as ascii_art.c
 
 localparam FIRST_LIB_CHAR = "A";
+localparam LAST_LIB_CHAR = "Z" ;
+localparam NUM_FONTS = (LAST_LIB_CHAR-FIRST_LIB_CHAR+1) ;
+localparam NUM_FONTS_W = $clog2(NUM_FONTS); // width of NUM_FONTS range. (clog provied ciel og log)
+
 localparam SPACE = " ";
 
 localparam BYTES_PER_LINE = 32;         // Number of bytes per XBOX accelerator memory line 
 localparam AA_PIX_H       =  8;         // Height of character font.
-localparam AA_PIX_W = BYTES_PER_LINE;  // Width of charterer font 
+localparam AA_PIX_H_W = $clog2(AA_PIX_H); // width of AA_PIX_H range. (clog provied ciel of log)
 
 localparam STR_MAX_LEN = 18 ;
+localparam STR_MAX_LEN_W = $clog2(STR_MAX_LEN); // width of STR_MAX_LEN range. (clog provied ciel og log)
+
+localparam AA_PIX_W = BYTES_PER_LINE;  // Width of charterer font 
 localparam AA_STRIDE   = 12;
 localparam AA_OUT_ARR_MAX_W = (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W); 
 
-localparam AA_PIX_H_W = $clog2(AA_PIX_H); // width of AA_PIX_H range. (clog provied ciel og log)
 
 //---------------------------------------------------------------------------------------------
 
 logic [AA_PIX_W-1:0][7:0] font_line ; // sampled copy base font line
 
-logic [31:0] xlrtr_cmd_info ; // will hold the command provided by the software.
+logic [7:0] crnt_char ;                   // will hold the command current charchter as provided by the software.
+logic [STR_MAX_LEN_W-1:0] crnt_char_idx ; // will hold the command current charchter index in string as provided by the software.
 
 logic [AA_PIX_H_W-1:0] font_line_idx;      // holds the line index to work on as provided bu the software.
 logic [AA_PIX_H_W-1:0] next_font_line_idx; // holds the next font line index to be sampled.
+
+logic [NUM_FONTS_W-1:0] font_lib_idx ; // relative index of font in the library.
 
 //----------------------------------------------------------------------------------------
 
@@ -136,8 +145,8 @@ always_comb begin
     IDLE : if (trig_detected) next_state = READ_CMD ;  // Waiting for a trigger event.       
   
     READ_CMD :  begin                 // Event was triggered, issuing a memory access to read the command code and information.
-        to_mem[MEM2].addr  = 0 ;      // set line address of memory #2 to line 0
-        to_mem[MEM2].rd    = 1 ;      // Assert the read request for memory zero.                  
+        to_mem[MEM1].addr  = 255 ;    // set line address of memory #1 to line 255 , must be same as in SW
+        to_mem[MEM1].rd    = 1 ;      // Assert the read request for memory zero.                  
         next_state = CMD_ACCESS ;     // Go to the access cycle in which the memory access address and rd are sampled.       
      end
      
@@ -158,7 +167,7 @@ always_comb begin
     
       
     WRITE_FONT_LINE: begin 
-       to_mem[MEM0].addr  = 64 ;              // write back the difference line (a line on top of the buffers lines)        
+       to_mem[MEM0].addr  = 0 ;               // write back the difference line (a line on top of the buffers lines)        
        to_mem[MEM0].wr    = 1 ;               // assert the memory write signal                                        
        to_mem[MEM0].wdata = font_line ;       // provide the difference line to be written.                                  
        to_mem[MEM0].be    = 32'hffff_ffff  ;  // write data byte enable (bit per byte)
@@ -167,7 +176,7 @@ always_comb begin
     end
     
     GEN_CHAR_DONE: begin                   // Report done status.
-       to_mem[MEM0].addr    = 65 ;         // write back the status line (a line on top of the line difference line)    
+       to_mem[MEM0].addr    =  0 ;         // write back the status line (a line on top of the line difference line)    
        to_mem[MEM0].wr       = 1 ;         // assert the write signal.                                      
        to_mem[MEM0].wdata[2] = 1 ;         // Indicate done word         
        to_mem[MEM0].be   [2] = 4'b1111 ;   // byte enable (bit per byte) , writing only to the least significant word
@@ -189,8 +198,10 @@ end
 
 // generation signal comb logic
 
+assign font_lib_idx = crnt_char - FIRST_LIB_CHAR ;
+
 always_comb begin
-  next_font_line_idx = 0 ;// Default
+  next_font_line_idx = font_lib_idx * AA_PIX_H;  // Default,  first line of font
   if (current_state==READ_FONT_LINE) next_font_line_idx = font_line_idx+1 ; 
 end
 
@@ -217,11 +228,11 @@ always @(posedge clk, negedge rst_n) begin
      xlr_mem_rd     <= 0 ;
      xlr_mem_wr     <= 0 ;
    end else begin
-     xlr_mem_addr [MEM0]  <= to_mem[MEM0].addr ;   
-     xlr_mem_wdata[MEM0]  <= to_mem[MEM0].wdata ;
-     xlr_mem_be   [MEM0]  <= to_mem[MEM0].be    ;
-     xlr_mem_rd   [MEM0]  <= to_mem[MEM0].rd    ;
-     xlr_mem_wr   [MEM0]  <= to_mem[MEM0].wr    ;
+     xlr_mem_addr [MEM1:MEM0]  <= {to_mem[MEM1].addr  , to_mem[MEM0].addr  } ;   
+     xlr_mem_wdata[MEM1:MEM0]  <= {to_mem[MEM1].wdata , to_mem[MEM0].wdata } ;
+     xlr_mem_be   [MEM1:MEM0]  <= {to_mem[MEM1].be    , to_mem[MEM0].be    } ;
+     xlr_mem_rd   [MEM1:MEM0]  <= {to_mem[MEM1].rd    , to_mem[MEM0].rd    } ;
+     xlr_mem_wr   [MEM1:MEM0]  <= {to_mem[MEM1].wr    , to_mem[MEM0].wr    } ;     
    end
 end
 
@@ -231,10 +242,11 @@ end
 
 always @(posedge clk, negedge rst_n) begin
      if (!rst_n) begin
-        mem_access_state  <= 0 ;
-        mem_rdata_state   <= 0 ;
-        xlrtr_cmd_info    <= 0 ;
-        font_line         <= 0 ;
+        mem_access_state <= 0 ;
+        mem_rdata_state  <= 0 ;
+        crnt_char        <= 0 ;         
+        crnt_char_idx    <= 0 ;        
+        font_line        <= 0 ;
 
      end
      else begin
@@ -243,8 +255,9 @@ always @(posedge clk, negedge rst_n) begin
 
         case (mem_rdata_state)         
           READ_CMD: begin
-            xlrtr_cmd_info <= from_mem[MEM0].rdata[1] ; 
-            xlrtr_cmd      <= from_mem[MEM0].rdata[0] ;             
+            xlrtr_cmd     <= from_mem[MEM1].rdata[0] ;           
+            crnt_char     <= from_mem[MEM1].rdata[1][7:0] ; 
+            crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_W-1:0] ;            
           end           
           READ_FONT_LINE: font_line <= from_mem[MEM0].rdata ;     
         endcase ; 
