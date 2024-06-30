@@ -157,10 +157,10 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
                    char is_xltr_enabled )              // Indicates acceleor or non accelerator mode.
 {    
     int aa_str_in_len = bm_strlen(aa_str_in) ; // Length of input string.    
-    bm_printf("Length of input String: %d\n",aa_str_in_len) ;
+    //bm_printf("Length of input String: %d\n",aa_str_in_len) ; // Prints must be excluded for performance checking
     
     int image_num_col = ((aa_str_in_len-1)*AA_STRIDE)+AA_PIX_W ; // number of columns in image 
-    bm_printf("Number of columns in output image: %d\n",image_num_col) ;  
+    //bm_printf("Number of columns in output image: %d\n",image_num_col) ; // Prints must be excluded for performance checking 
 
     for (int char_idx=0; char_idx<aa_str_in_len; char_idx++) { // input char loop, parse charchter in string        
 
@@ -188,7 +188,7 @@ int main() {
     
  bm_printf("\nHELLO DDP24 ASCII ART\n"); 
 
-  int is_xltr_enabled = 1 ; // 1: enabled ; 0: disabled
+  int is_xltr_enabled = 0 ; // 1: enabled ; 0: disabled
 
  // Locate the fonts library of multiple lines each of 32 bytes,  cast to 2D-array
   char (* fonts_lib_arr)[BYTES_PER_LINE] = (char **) FONTS_LIB_BASE_ADDR; 
@@ -213,7 +213,7 @@ int main() {
   int cycle_cnt = end_cycle-start_cycle ; // Calculate consumed cycles.  
   bm_printf("Ascii-Art generation took %d cycles \n\n",cycle_cnt); // Report
 
-  dump_aa_image(aa_image,"../ascii_art_out.txt") ; // Dump generated ascii art to file (to sim folder)
+  // TMP exculded : dump_aa_image(aa_image,"../ascii_art_out.txt") ; // Dump generated ascii art to file (to sim folder)
 
   sim_finish();  // flag to trigger execution termination     
   return 0;

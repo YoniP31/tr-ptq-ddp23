@@ -114,7 +114,7 @@ localparam STR_MAX_LEN = 18 ;
 localparam STR_MAX_LEN_W = $clog2(STR_MAX_LEN); // width of STR_MAX_LEN range. (clog provied ciel og log)
 
 localparam AA_PIX_W = BYTES_PER_LINE;  // Width of charterer font 
-localparam AA_STRIDE   = 12;
+localparam AA_STRIDE = 12;
 localparam AA_OUT_ARR_MAX_W = (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W); 
 
 localparam NUM_FONT_LIB_LINES = (NUM_FONTS*AA_PIX_H) ;
@@ -137,6 +137,13 @@ logic [NUM_FONT_LIB_LINES_W-1:0] font_lib_line_addr ; // actual font lin line to
 logic [NUM_FONTS_W-1:0] font_lib_idx ; // relative index of font in the library.
 
 //----------------------------------------------------------------------------------------
+
+
+// This 3D packed register array holds the ascii-art image to be built and duped
+logic [AA_PIX_H-1:0][AA_OUT_ARR_MAX_W-1:0][7:0] aa_image  ; 
+
+//---------------------------------------------------------------------------------------
+
 
 // The accelerator sense the command address access by the software as a trigger to start acting. 
 assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFFSET_ADDR(1,255,0) ; // SW Writing to CMD word in TCM
@@ -238,11 +245,11 @@ always @(posedge clk, negedge rst_n) begin
      xlr_mem_rd     <= 0 ;
      xlr_mem_wr     <= 0 ;
    end else begin
-     xlr_mem_addr [MEM1:MEM0]  <= {to_mem[MEM1].addr  , to_mem[MEM0].addr  } ;   
-     xlr_mem_wdata[MEM1:MEM0]  <= {to_mem[MEM1].wdata , to_mem[MEM0].wdata } ;
-     xlr_mem_be   [MEM1:MEM0]  <= {to_mem[MEM1].be    , to_mem[MEM0].be    } ;
-     xlr_mem_rd   [MEM1:MEM0]  <= {to_mem[MEM1].rd    , to_mem[MEM0].rd    } ;
-     xlr_mem_wr   [MEM1:MEM0]  <= {to_mem[MEM1].wr    , to_mem[MEM0].wr    } ;     
+     xlr_mem_addr [MEM1:MEM0] <= {to_mem[MEM1].addr  , to_mem[MEM0].addr  } ;   
+     xlr_mem_wdata[MEM1:MEM0] <= {to_mem[MEM1].wdata , to_mem[MEM0].wdata } ;
+     xlr_mem_be   [MEM1:MEM0] <= {to_mem[MEM1].be    , to_mem[MEM0].be    } ;
+     xlr_mem_rd   [MEM1:MEM0] <= {to_mem[MEM1].rd    , to_mem[MEM0].rd    } ;
+     xlr_mem_wr   [MEM1:MEM0] <= {to_mem[MEM1].wr    , to_mem[MEM0].wr    } ;     
    end
 end
 
@@ -256,8 +263,7 @@ always @(posedge clk, negedge rst_n) begin
         mem_rdata_state  <= 0 ;
         crnt_char        <= 0 ;         
         crnt_char_idx    <= 0 ;        
-        font_line_vals        <= 0 ;
-
+        aa_image         <= 0 ;
      end
      else begin
         mem_access_state <= current_state ;  
@@ -269,12 +275,11 @@ always @(posedge clk, negedge rst_n) begin
             crnt_char     <= from_mem[MEM1].rdata[1][7:0] ; 
             crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_W-1:0] ;            
           end           
-          READ_FONT_LINE: font_line_vals <= from_mem[MEM0].rdata ;     
+          READ_FONT_LINE: aa_image[font_line_idx][(crnt_char_idx*AA_STRIDE)+:AA_PIX_H] <= from_mem[MEM0].rdata ;     
         endcase ; 
         
      end     
 end
-
 
 //--------------------------------------------------------------------------
 
