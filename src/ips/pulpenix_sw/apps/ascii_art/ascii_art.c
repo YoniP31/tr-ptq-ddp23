@@ -9,7 +9,7 @@
 //Following C macro can be used to easily address a location in the XBOX acceleration memory.
 # define LOG2_LINES_PER_MEM 8
 # define LINES_PER_MEM (2<<(LOG2_LINES_PER_MEM-1)) // Same as 2 to the power of LOG2_LINES_PER_MEM
-# define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*1024*32)+(line_idx*32)+(word_idx*4))
+# define XBOX_TCM_ADDR(mem_idx,line_idx,word_idx) (XBOX_TCM_BASE_ADDR+(mem_idx*LINES_PER_MEM*32)+(line_idx*32)+(word_idx*4))
 
  // Addresses of the base and Next char 2D array of multiple lines each of 32 bytes
 #define FONTS_LIB_BASE_ADDR ((char *) XBOX_TCM_ADDR(0,0,0))  // Fonts library is loaded to xbox memory 0
@@ -18,10 +18,10 @@
 
 // SW-HW TCM CMD/STATUS handshake TCM locations addressing
 // NOTICE following must be compliant with the relative used address in the accelerator code, this is NOT automated.
-#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(2,0,0))  // An agreed memory location to trigger commands to the accelerator. 
-#define XLRTR_TCM_CMD_INFO1   ((volatile unsigned int *)   XBOX_TCM_ADDR(2,0,1))  // An agreed memory location to transfer command related information between the software and the hardware.
-#define XLRTR_TCM_CMD_INFO2   ((volatile unsigned int *)   XBOX_TCM_ADDR(2,0,2))  // Aditional information
-#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(2,0,3))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
+#define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,0))  // An agreed memory location to trigger commands to the accelerator. 
+#define XLRTR_TCM_CMD_INFO1   ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,1))  // An agreed memory location to transfer command related information between the software and the hardware.
+#define XLRTR_TCM_CMD_INFO2   ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,2))  // Aditional information
+#define XLRTR_TCM_STATUS_ADDR ((volatile unsigned int *)   XBOX_TCM_ADDR(1,255,3))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
 
 // Few more application specific C macros
 
@@ -181,7 +181,7 @@ int main() {
     
  bm_printf("\nHELLO DDP24 ASCII ART\n"); 
 
-  int is_xltr_enabled = 0 ; // 1: enabled ; 0: disabled
+  int is_xltr_enabled = 1 ; // 1: enabled ; 0: disabled
 
  // Locate the fonts library of multiple lines each of 32 bytes,  cast to 2D-array
   char (* fonts_lib_arr)[BYTES_PER_LINE] = (char **) FONTS_LIB_BASE_ADDR; 

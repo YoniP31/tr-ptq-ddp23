@@ -1,5 +1,5 @@
 
-module xbox_xlr_aa #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
+module xbox_xlr_aa #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=8)  (
 
   // XBOX memories interface
 
@@ -27,7 +27,6 @@ module xbox_xlr_aa #(parameter NUM_MEMS=1,LOG2_LINES_PER_MEM=4)  (
    input [18:0]        trig_soc_xmem_wr_addr,       // optional trigger, XBOX memory address accessed by SOC (processor/apb)
    input               trig_soc_xmem_wr             // optional trigger, validate actual SOC xmem wr access   
 ) ;
-
 
 //---------------------------------------------------------------
 
@@ -61,19 +60,8 @@ assign from_mem = xlr_mem_rdata ;
 
 //----------------------------------------------------------------
 
-
-logic [31:0][7:0] font_line ; // sampled copy base font line
-
-logic [31:0] xlrtr_cmd_info ; // will hold the command provided by the software.
-
-logic [4:0] font_line_idx ;    // holds the line index to work on as provided bu the software.
-
-
-//----------------------------------------------------------------------------------------
-
 // A system verilog macro to calculate the relative memory address (in hardware terms) of an agreed location with the software
-// `define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*(2**LOG2_LINES_PER_MEM)*32)+(line_idx*32)+(word_idx*4)) // WRONG
-`define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*1024*32)+(line_idx*32)+(word_idx*4)) // CORRECT
+`define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*(2**LOG2_LINES_PER_MEM)*32)+(line_idx*32)+(word_idx*4))
 
 enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox memories reference indexing
 
@@ -108,8 +96,34 @@ enum {
 
 //-----------------------------------------------------------------------------------------
 
+// Ascii-Art generator setup hardwired parameters, should be exactly same as ascii_art.c
+
+localparam FIRST_LIB_CHAR = "A";
+localparam SPACE = " ";
+
+localparam BYTES_PER_LINE = 32;         // Number of bytes per XBOX accelerator memory line 
+localparam AA_PIX_H       =  8;         // Height of character font.
+localparam AA_PIX_W = BYTES_PER_LINE;  // Width of charterer font 
+
+localparam STR_MAX_LEN = 18 ;
+localparam AA_STRIDE   = 12;
+localparam AA_OUT_ARR_MAX_W = (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W); 
+
+localparam AA_PIX_H_W = $clog2(AA_PIX_H); // width of AA_PIX_H range. (clog provied ciel og log)
+
+//---------------------------------------------------------------------------------------------
+
+logic [AA_PIX_W-1:0][7:0] font_line ; // sampled copy base font line
+
+logic [31:0] xlrtr_cmd_info ; // will hold the command provided by the software.
+
+logic [AA_PIX_H_W-1:0] font_line_idx;      // holds the line index to work on as provided bu the software.
+logic [AA_PIX_H_W-1:0] next_font_line_idx; // holds the next font line index to be sampled.
+
+//----------------------------------------------------------------------------------------
+
 // The accelerator sense the command address access by the software as a trigger to start acting. 
-assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFFSET_ADDR(2,0,0) ; // SW Writing to CMD word in TCM
+assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFFSET_ADDR(1,255,0) ; // SW Writing to CMD word in TCM
 
 always_comb begin
     
@@ -127,19 +141,19 @@ always_comb begin
         next_state = CMD_ACCESS ;     // Go to the access cycle in which the memory access address and rd are sampled.       
      end
      
-    CMD_ACCESS: next_state = CMD_SAMPLE ;  // Allow the memory input sampling cycle.
+    CMD_ACCESS: next_state = CMD_SAMPLE ; // Allow the memory input sampling cycle.
     
     CMD_SAMPLE: next_state = CMD_SELECT ; // Allow the access memory output sampling which in this case is the command code
 
     CMD_SELECT: begin                     // Handle The command access returned value.
       if      (xlrtr_cmd==GEN_CHAR) next_state = READ_FONT_LINE ;     // Generate Charchter
-      else if (xlrtr_cmd==CMD2_TBD) next_state = CMD2_TBD ;            // Place holder for future command 
+      else if (xlrtr_cmd==CMD2_TBD) next_state = CMD2_TBD ;           // Place holder for future command 
     end
  
     READ_FONT_LINE: begin                  // Read the base font line fr subtraction.
        to_mem[MEM0].addr = font_line_idx ; // provide the base font line index.
        to_mem[MEM0].rd   = 1 ;             // Assert the memory read signals.       
-       next_state  = READ_FONT_LINE  ;     // In next cycle we will issue the next-font line reading (this is piped with the base font access)       
+       next_state  = (font_line_idx<AA_PIX_H) ? READ_FONT_LINE : WRITE_FONT_LINE ; // keep reading till all lines are loaded.
     end
     
       
@@ -153,8 +167,8 @@ always_comb begin
     end
     
     GEN_CHAR_DONE: begin                   // Report done status.
-       to_mem[MEM0].addr  = 65 ;           // write back the status line (a line on top of the line difference line)    
-       to_mem[MEM0].wr    = 1 ;            // assert the write signal.                                      
+       to_mem[MEM0].addr    = 65 ;         // write back the status line (a line on top of the line difference line)    
+       to_mem[MEM0].wr       = 1 ;         // assert the write signal.                                      
        to_mem[MEM0].wdata[2] = 1 ;         // Indicate done word         
        to_mem[MEM0].be   [2] = 4'b1111 ;   // byte enable (bit per byte) , writing only to the least significant word
                
@@ -171,6 +185,27 @@ always @(posedge clk, negedge rst_n) begin
    else current_state <= next_state ; // Sample
 end
 
+//------------------------------------------------------------------------------
+
+// generation signal comb logic
+
+always_comb begin
+  next_font_line_idx = 0 ;// Default
+  if (current_state==READ_FONT_LINE) next_font_line_idx = font_line_idx+1 ; 
+end
+
+//------------------------------------------------------------------------------
+
+// generation signal sequential logic
+
+always @(posedge clk, negedge rst_n) begin
+   if (!rst_n) begin
+     font_line_idx <= 0 ;
+   end else begin
+     font_line_idx <= next_font_line_idx ; 
+   end  
+end
+   
 //------------------------------------------------------------------------------
 
 // xbox memory access input sampling seq logic - DO NOT TOUCH!
@@ -202,22 +237,21 @@ always @(posedge clk, negedge rst_n) begin
         font_line         <= 0 ;
 
      end
-     else begin             
+     else begin
+        mem_access_state <= current_state ;  
+        mem_rdata_state <= mem_access_state ;
+
         case (mem_rdata_state)         
           READ_CMD: begin
             xlrtr_cmd_info <= from_mem[MEM0].rdata[1] ; 
             xlrtr_cmd      <= from_mem[MEM0].rdata[0] ;             
           end           
-          READ_FONT_LINE: font_line <= from_mem[MEM0].rdata ;
-      
-        endcase ;          
-        mem_access_state <= current_state ;  
-        mem_rdata_state <= mem_access_state ;
+          READ_FONT_LINE: font_line <= from_mem[MEM0].rdata ;     
+        endcase ; 
+        
      end     
 end
 
-// Just for code readability
-assign font_line_idx = xlrtr_cmd_info ; 
 
 //--------------------------------------------------------------------------
 
@@ -225,8 +259,5 @@ assign host_regs_data_out  = 0 ; // Currently not in use for this accelerator
 assign host_regs_valid_out = 0 ; // Currently not in use for this accelerator
 
 //--------------------------------------------------------------------------
-
-
-
 
 endmodule

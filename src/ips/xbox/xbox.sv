@@ -26,7 +26,7 @@ module xbox(
  // XBOX MEM Address space 0x1a480000 to 0x1a500000-1 (0.5 MB space)
 
  localparam LOG2_LINES_PER_MEM = 8 ;    // Currently only 10 and 8 supported !!!  Default is 10 for 1K lines per instance
-                                         // Notice this requires adjusting xbox_mem.sv
+                                        // Notice this requires adjusting xbox_mem.sv
  localparam NUM_MEMS = 2 ;
 
  logic [31:0][31:0] xbox_regs ;
