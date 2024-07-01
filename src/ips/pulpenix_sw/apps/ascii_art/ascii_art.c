@@ -179,10 +179,10 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
                         
     } // input char loop 
 
-    // Close image lines
+    // Close image lines as strings
     for (int font_row=0; font_row<AA_PIX_H; font_row++) {    
-      aa_image[font_row][image_num_col] = '\n' ; // Insert 'end of line' at the end of each row. 
-      aa_image[font_row][image_num_col+1] = 0 ;  // Make each line as a string, will be easier to dump.     
+      aa_image[font_row][image_num_col-2] = '\n' ; // Insert 'end of line' at the end of each row. 
+      aa_image[font_row][image_num_col-1] = 0 ;  // Make each line as a string, will be easier to dump.     
     }   
 }
 

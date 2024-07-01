@@ -133,6 +133,9 @@ logic [STR_MAX_LEN_CL2-1:0] crnt_char_idx ; // will hold the command current cha
 logic crnt_char_is_last ; // Indicates last charchter in string.
 
 logic [AA_PIX_H_CL2-1:0] font_line_idx;      // holds the line index to work on as provided bu the software.
+logic [AA_PIX_H_CL2-1:0] font_line_idx_s1,font_line_idx_s2; // Samples to align with memory access pipe.
+
+
 logic [AA_PIX_H_CL2-1:0] next_font_line_idx; // holds the next font line index to be sampled.
 logic [NUM_FONT_LIB_LINES_CL2-1:0] font_base_line_in_lib ; // first line of font
 logic [NUM_FONT_LIB_LINES_CL2-1:0] font_lib_line_addr ; // actual font lin line to read from
@@ -288,6 +291,9 @@ always @(posedge clk, negedge rst_n) begin
      else begin
         mem_access_state <= current_state ;  
         mem_rdata_state <= mem_access_state ;
+        
+        font_line_idx_s1 <= font_line_idx ; // Extra ample for access cycle
+        font_line_idx_s2 <= font_line_idx_s1 ; // Extra ample for rdata sample      
 
         case (mem_rdata_state)         
           READ_CMD: begin
@@ -296,7 +302,7 @@ always @(posedge clk, negedge rst_n) begin
             crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_CL2-1:0] ; // INFO2
             crnt_char_is_last <= from_mem[MEM1].rdata[3][0] ;               // INFO3 
           end           
-          READ_FONT_LINE: aa_image[font_line_idx][(crnt_char_idx*AA_STRIDE)+:AA_PIX_H] <= from_mem[MEM0].rdata ;     
+          READ_FONT_LINE: aa_image[font_line_idx_s2][(crnt_char_idx*AA_STRIDE)+:AA_PIX_W] <= from_mem[MEM0].rdata ;     
         endcase ; 
         
      end     
