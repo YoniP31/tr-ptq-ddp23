@@ -295,16 +295,17 @@ always @(posedge clk, negedge rst_n) begin
         font_line_idx_s1 <= font_line_idx ; // Extra ample for access cycle
         font_line_idx_s2 <= font_line_idx_s1 ; // Extra ample for rdata sample      
 
-        case (mem_rdata_state)         
-          READ_CMD: begin
+        if (mem_rdata_state==READ_CMD) begin
             xlrtr_cmd     <= from_mem[MEM1].rdata[0] ;           
             crnt_char     <= from_mem[MEM1].rdata[1][7:0] ;                 // INFO1
             crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_CL2-1:0] ; // INFO2
             crnt_char_is_last <= from_mem[MEM1].rdata[3][0] ;               // INFO3 
-          end           
-          READ_FONT_LINE: aa_image[font_line_idx_s2][(crnt_char_idx*AA_STRIDE)+:AA_PIX_W] <= from_mem[MEM0].rdata ;     
-        endcase ; 
+        end  
         
+        else if (mem_rdata_state==READ_FONT_LINE)
+           aa_image <= UPDATE_AA_IMG(aa_image, font_line_idx_s2, crnt_char_idx, from_mem[MEM0].rdata) ; 
+           // aa_image[font_line_idx_s2][(crnt_char_idx*AA_STRIDE)+:AA_PIX_W] <= from_mem[MEM0].rdata ;         
+           
      end     
 end
 
@@ -313,6 +314,31 @@ end
 assign host_regs_data_out  = 0 ; // Currently not in use for this accelerator                      
 assign host_regs_valid_out = 0 ; // Currently not in use for this accelerator
 
-//--------------------------------------------------------------------------
+//====================================================================================
+
+// Combinatorial Function
+
+function automatic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] UPDATE_AA_IMG(
+
+    input [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image_in,    
+    input [AA_PIX_H_CL2-1:0]                        line_idx, 
+    input [STR_MAX_LEN_CL2-1:0]                     char_idx, 
+    input [BYTES_PER_MEM_LINE-1:0][7:0]             mem_font_line_rdata
+
+  );
+  integer i ;
+  logic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image_out ; // function output packed array signal 
+  aa_image_out = aa_image_in ;  
+  // overwrite desired portion
+  //aa_image_out[line_idx][(char_idx*AA_STRIDE)+:AA_PIX_W] = mem_font_line_rdata ;  
+
+  for (i=0;i<AA_PIX_W;i++) begin
+    aa_image_out[line_idx][(char_idx*AA_STRIDE)+i] = mem_font_line_rdata[i] ; 
+  end  
+  return aa_image_out ; // Function returned value
+  
+endfunction
+
+//------------------------------------------------------------------------------------
 
 endmodule
