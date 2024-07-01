@@ -5,7 +5,7 @@ In the stage we will update the environment including a baseline for the ascii_a
 ## Prerequisite
 
 Prior to this assignment you should have accomplished the first stage assignment of installation and experiencing helloworld execution.  
-As guided here [as guided here](https://gitlab.com/udik/ddp23_pnx/-/tree/main?ref_type=heads)
+[as guided here](https://gitlab.com/udik/ddp23_pnx/-/blob/main/README.md?ref_type=heads)
 
 ## Updating the environment
 open a new terminal and execute:
