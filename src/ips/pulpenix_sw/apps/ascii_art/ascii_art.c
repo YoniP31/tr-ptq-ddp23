@@ -52,8 +52,8 @@
 //-------------------------------------------------------------------------------------------------------------------
 
 // Enumerated type of different commands code
-enum {GEN_CHAR=0,   // Place holder for accelertor command1
-      CMD2_TBD=1    // Place holder for accelertor command2
+enum {GEN_CHAR=0,   // Place holder for accelerator command1
+      CMD2_TBD=1    // Place holder for accelerator command2
      } xlrtr_cmd ;
 
 //--------------------------------------------------------------------------------------------------------------------
@@ -93,7 +93,7 @@ void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) {
 
 //-------------------------------------------------------------------------------------------------------------------
 
-// Take care of a single charchter in the genated image. - NON acceleted
+// Take care of a single charterer in the generated image. - NON accelerated
 
 void gen_aa_char_nox (char aa_char,                      // ascii-art input string
                       int  char_idx,                     // Index of charchter within the input string
@@ -131,20 +131,20 @@ void gen_aa_char_nox (char aa_char,                      // ascii-art input stri
 
 //-------------------------------------------------------------------------------------------------------------------
 
-// Take care of a single charchter in the genated image. - HW acceleted
+// Take care of a single charterer in the generated image. - HW accelerated
 
 void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
-                       int  char_idx, // Index of charchter within the input string
+                       int  char_idx, // Index of charterer within the input string
                        char is_last)
 
 {    
     // Make sure xlrtr interface is well supported by ddp23_pnx/src/ips/xbox/xbox_xlr_aa.sv
 
-    *XLRTR_TCM_STATUS_ADDR = 0 ;        // initialize done polling indication // TODO use a real done
-    *XLRTR_TCM_CMD_INFO1_ADDR = aa_char;     // provide the charchter    
-    *XLRTR_TCM_CMD_INFO2_ADDR = char_idx ;   // provide the charchter index within the string. 
-    *XLRTR_TCM_CMD_INFO3_ADDR = is_last ;    // Indicate last char in string (excludinf closig zero)
-    *XLRTR_TCM_CMD_ADDR  = GEN_CHAR;    // Trigger accelerator , after providing info
+    *XLRTR_TCM_STATUS_ADDR = 0 ;             // initialize done polling indication // TODO use a real done
+    *XLRTR_TCM_CMD_INFO1_ADDR = aa_char;     // provide the charterer    
+    *XLRTR_TCM_CMD_INFO2_ADDR = char_idx ;   // provide the charterer index within the string. 
+    *XLRTR_TCM_CMD_INFO3_ADDR = is_last ;    // Indicate last char in string (excluding closig zero)
+    *XLRTR_TCM_CMD_ADDR  = GEN_CHAR;         // Trigger accelerator , after providing info
 
     char polling_done=0 ;  // Polling to check if accelerator is done             
     while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0);  
@@ -155,9 +155,9 @@ void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
 // This function check the difference per byte between two lines and updates the compressed vector accordingly.
 
 void gen_aa_image (char * aa_str_in,                   // ascii-art input string
-                   char aa_image[][AA_OUT_ARR_MAX_W],  // buimage array to be built
+                   char aa_image[][AA_OUT_ARR_MAX_W],  // image array to be built
                    char fonts_lib_arr[][AA_PIX_W],     // fonts library array.
-                   char is_xltr_enabled )              // Indicates acceleor or non accelerator mode.
+                   char is_xltr_enabled )              // Indicates accelerator or non accelerator mode.
 {    
     int aa_str_in_len = bm_strlen(aa_str_in) ; // Length of input string (excluding closing zero)    
     //bm_printf("Length of input String: %d\n",aa_str_in_len) ; // Prints must be excluded for performance checking
@@ -171,9 +171,9 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
 
            if (is_xltr_enabled) gen_aa_char_xlr(aa_str_in[char_idx],char_idx,is_last) ; // Call HW accelertor driving function      
                
-           else gen_aa_char_nox (            // Call non accelerted fully SW function 
+           else gen_aa_char_nox (            // Call non accelerated fully SW function 
                         aa_str_in[char_idx], // ascii-art input string
-                        char_idx,            // Index of charchter within the input string
+                        char_idx,            // Index of charterer within the input string
                         aa_image,            // image array to be built
                         fonts_lib_arr);      // fonts library array.  
                         
@@ -203,7 +203,7 @@ int main() {
   //Locate the generate aa image, cast to 2D-array
   char (* aa_image)[AA_OUT_ARR_MAX_W] = (char **) AA_IMAGE_BASE_ADDR; 
    
-  // Performance time stamping initilize 
+  // Performance time stamping initialize 
   int start_cycle,end_cycle ;            // For performance checking.  
   ENABLE_CYCLE_COUNT ;                   // Enable the cycle counter
   RESET_CYCLE_COUNT  ;                   // Reset counter to ensure 32 bit counter does not wrap in-between start and end.   

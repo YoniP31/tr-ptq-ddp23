@@ -61,13 +61,13 @@ assign from_mem = xlr_mem_rdata ;
 //----------------------------------------------------------------
 
 // A system verilog macro to calculate the relative memory address (in hardware terms) of an agreed location with the software
-`define SPACE_SIZE_PER_MEM 1024 // Reseved space per meomey , regardles of acrual available size
+`define SPACE_SIZE_PER_MEM 1024 // Reserved space per memory , regardless of actual available size
 `define XBOX_TCM_OFFSET_ADDR(mem_idx,line_idx,word_idx) (mem_idx*`SPACE_SIZE_PER_MEM*32)+(line_idx*32)+(word_idx*4))
 
 enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox memories reference indexing
 
 // Enumerated type of different commands code
-enum {GEN_CHAR=0    // Handle feneration of a single charchter
+enum {GEN_CHAR=0    // Handle generation of a single charterer
       // Place to add more commands code.
      } xlrtr_cmd ;
 
@@ -128,9 +128,9 @@ localparam NUM_FONT_LIB_LINES_CL2 = $clog2(NUM_FONT_LIB_LINES); // width of NUM_
 
 logic [AA_PIX_W-1:0][7:0] font_line_vals ; // sampled copy base font line
 
-logic [7:0] crnt_char ;                   // will hold the command current charchter as provided by the software.
-logic [STR_MAX_LEN_CL2-1:0] crnt_char_idx ; // will hold the command current charchter index in string as provided by the software.
-logic crnt_char_is_last ; // Indicates last charchter in string.
+logic [7:0] crnt_char ;                   // will hold the command current charterer as provided by the software.
+logic [STR_MAX_LEN_CL2-1:0] crnt_char_idx ; // will hold the command current charterer index in string as provided by the software.
+logic crnt_char_is_last ; // Indicates last charterer in string.
 
 logic [AA_PIX_H_CL2-1:0] font_line_idx;      // holds the line index to work on as provided bu the software.
 logic [AA_PIX_H_CL2-1:0] font_line_idx_s1,font_line_idx_s2; // Samples to align with memory access pipe.
@@ -142,7 +142,7 @@ logic [NUM_FONT_LIB_LINES_CL2-1:0] font_lib_line_addr ; // actual font lin line 
 logic [NUM_FONTS_CL2-1:0] font_lib_idx ; // relative index of font in the library.
 
 logic [NUM_MEM_LINES_AA_IMG_CL2-1:0] aa_img_line_idx;     // holds the image line index while writing back to mrmory
-logic [NUM_MEM_LINES_AA_IMG_CL2-1:0] next_aa_img_line_idx; // holds the image line indexnext to be sampled.
+logic [NUM_MEM_LINES_AA_IMG_CL2-1:0] next_aa_img_line_idx; // holds the image line index next to be sampled.
 
 //----------------------------------------------------------------------------------------
 
@@ -150,8 +150,8 @@ logic [NUM_MEM_LINES_AA_IMG_CL2-1:0] next_aa_img_line_idx; // holds the image li
 logic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image ; 
 
 // Castin the aa_image to consecutive memory lines (Visually meaningless) 
-// To be used for wtiting back th generated image to the memory.
-// It is gurenteed to have the same byte lentgh.
+// To be used for writing back th generated image to the memory.
+// It is  guaranteed to have the same byte length.
 logic [NUM_MEM_LINES_AA_IMG-1:0][BYTES_PER_MEM_LINE-1:0][7:0] aa_image_cnsctv_lines ; 
 assign aa_image_cnsctv_lines = aa_image ; 
 
@@ -162,7 +162,7 @@ assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFF
 
 always_comb begin
     
-  to_mem = 0 ; // default all to avoid undesired latches , Notice this zeros the entired packed vector and its structures.
+  to_mem = 0 ; // default all to avoid undesired latches , Notice this zeros the entire packed vector and its structures.
   
   next_state = current_state ; // Default
  
@@ -181,7 +181,7 @@ always_comb begin
     CMD_SAMPLE: next_state = CMD_SELECT ; // Allow the access memory output sampling which in this case is the command code
 
     CMD_SELECT: begin                                         // Handle The command access returned value.
-      if (xlrtr_cmd==GEN_CHAR) next_state = READ_FONT_LINE ;  // Generate Charchter
+      if (xlrtr_cmd==GEN_CHAR) next_state = READ_FONT_LINE ;  // Generate Charterer
       else next_state = IDLE ;                                // Back to idle on unrecognized command
     end
  
@@ -191,7 +191,7 @@ always_comb begin
        
        if (font_line_idx<(AA_PIX_H-1)) next_state = READ_FONT_LINE ; // keep reading till all font lines are loaded.
        else if (crnt_char_is_last)  next_state = WRITE_IMG_LINE ;    // Start writing image lines.
-       else next_state = GEN_CHAR_DONE ;                             // Return to SW to proceed to next charchter.
+       else next_state = GEN_CHAR_DONE ;                             // Return to SW to proceed to next charterer.
     end
     
       
@@ -201,7 +201,7 @@ always_comb begin
        to_mem[MEM1].wdata = aa_image_cnsctv_lines[aa_img_line_idx] ; // provide the generated image line to be written.                                  
        to_mem[MEM1].be    = 32'hffff_ffff  ;                         // write data byte enable (bit per byte)
                                                                                
-       next_state  = (aa_img_line_idx==(NUM_MEM_LINES_AA_IMG-1)) ? GEN_CHAR_DONE : WRITE_IMG_LINE ; // keep writingtill all lines are stored.
+       next_state  = (aa_img_line_idx==(NUM_MEM_LINES_AA_IMG-1)) ? GEN_CHAR_DONE : WRITE_IMG_LINE ; // keep writing till all lines are stored.
     end
     
     GEN_CHAR_DONE: begin               // Report done status.
@@ -302,10 +302,9 @@ always @(posedge clk, negedge rst_n) begin
             crnt_char_is_last <= from_mem[MEM1].rdata[3][0] ;               // INFO3 
         end  
         
-        else if (mem_rdata_state==READ_FONT_LINE)
-           aa_image <= UPDATE_AA_IMG(aa_image, font_line_idx_s2, crnt_char_idx, from_mem[MEM0].rdata) ; 
-           // aa_image[font_line_idx_s2][(crnt_char_idx*AA_STRIDE)+:AA_PIX_W] <= from_mem[MEM0].rdata ;         
-           
+        else if (mem_rdata_state==READ_FONT_LINE) begin
+             aa_image <= UPDATE_AA_IMG(aa_image, font_line_idx_s2, crnt_char_idx, from_mem[MEM0].rdata) ; 
+        end             
      end     
 end
 
@@ -316,7 +315,7 @@ assign host_regs_valid_out = 0 ; // Currently not in use for this accelerator
 
 //====================================================================================
 
-// Combinatorial Function
+// Commbinatorial Function
 
 function automatic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] UPDATE_AA_IMG(
 
