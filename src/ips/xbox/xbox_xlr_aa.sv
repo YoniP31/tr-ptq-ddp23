@@ -67,8 +67,8 @@ assign from_mem = xlr_mem_rdata ;
 enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox memories reference indexing
 
 // Enumerated type of different commands code
-enum {GEN_CHAR=0,   // Place holder for accelertor command1
-      CMD2_TBD=1    // Place holder for accelertor command2
+enum {GEN_CHAR=0    // Handle feneration of a single charchter
+      // Place to add more commands code.
      } xlrtr_cmd ;
 
 //----------------------------------------------------------------------------------------
@@ -83,7 +83,7 @@ enum {
    CMD_SAMPLE,      // Extra cycle to sample command before using.
    CMD_SELECT,      // Decide what command to execute.
    READ_FONT_LINE,  // Read next font line
-   WRITE_FONT_LINE, // write next font line    
+   WRITE_IMG_LINE, // write next font line    
    GEN_CHAR_DONE    // Char generation done
 
 }  next_state,            // Next State
@@ -106,20 +106,23 @@ localparam NUM_FONTS_CL2 = $clog2(NUM_FONTS); // width of NUM_FONTS range. (clog
 
 localparam SPACE = " ";
 
-localparam BYTES_PER_LINE = 32;         // Number of bytes per XBOX accelerator memory line 
-localparam AA_PIX_H       =  8;         // Height of character font.
+localparam BYTES_PER_MEM_LINE = 32;         // Number of bytes per XBOX accelerator memory line 
+localparam AA_PIX_H =  8;                   // Height of character font.
 localparam AA_PIX_H_CL2 = $clog2(AA_PIX_H); // width of AA_PIX_H range. (clog provied ciel of log)
 
-localparam STR_MAX_LEN = 17 ; // DO NOT CHANGE!
+localparam STR_MAX_LEN = 17 ; // DO NOT CHANGE
 localparam STR_MAX_LEN_CL2 = $clog2(STR_MAX_LEN); // width of STR_MAX_LEN range. (clog provied ciel og log)
 
-localparam AA_PIX_W = BYTES_PER_LINE;  // Width of charterer font 
-localparam AA_STRIDE = 12;
-localparam AA_OUT_ARR_MAX_W = (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W); 
+localparam AA_PIX_W = BYTES_PER_MEM_LINE;  // Width of charterer font 
+localparam AA_STRIDE = 12; // DO NOT CHANGE
+
+localparam AA_IMG_ARR_MAX_W = (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W); // Maximum width of the locally generated aa_imgage
+localparam NUM_BYTES_AA_IMG = (AA_IMG_ARR_MAX_W*AA_PIX_H); // Total number of bytes in the locally generated aa_imgage.
+localparam NUM_MEM_LINES_AA_IMG = (NUM_BYTES_AA_IMG/BYTES_PER_MEM_LINE); // Number of mem lines in the locally generated aa_imgage.
+localparam NUM_MEM_LINES_AA_IMG_CL2 = $clog2(NUM_MEM_LINES_AA_IMG) ;
 
 localparam NUM_FONT_LIB_LINES = (NUM_FONTS*AA_PIX_H) ;
 localparam NUM_FONT_LIB_LINES_CL2 = $clog2(NUM_FONT_LIB_LINES); // width of NUM_FONT_LIB_LINES range. (clog provied ciel og log)
-
 
 //---------------------------------------------------------------------------------------------
 
@@ -127,23 +130,29 @@ logic [AA_PIX_W-1:0][7:0] font_line_vals ; // sampled copy base font line
 
 logic [7:0] crnt_char ;                   // will hold the command current charchter as provided by the software.
 logic [STR_MAX_LEN_CL2-1:0] crnt_char_idx ; // will hold the command current charchter index in string as provided by the software.
+logic crnt_char_is_last ; // Indicates last charchter in string.
 
 logic [AA_PIX_H_CL2-1:0] font_line_idx;      // holds the line index to work on as provided bu the software.
 logic [AA_PIX_H_CL2-1:0] next_font_line_idx; // holds the next font line index to be sampled.
 logic [NUM_FONT_LIB_LINES_CL2-1:0] font_base_line_in_lib ; // first line of font
 logic [NUM_FONT_LIB_LINES_CL2-1:0] font_lib_line_addr ; // actual font lin line to read from
-
-
 logic [NUM_FONTS_CL2-1:0] font_lib_idx ; // relative index of font in the library.
+
+logic [NUM_MEM_LINES_AA_IMG_CL2-1:0] aa_img_line_idx;     // holds the image line index while writing back to mrmory
+logic [NUM_MEM_LINES_AA_IMG_CL2-1:0] next_aa_img_line_idx; // holds the image line indexnext to be sampled.
 
 //----------------------------------------------------------------------------------------
 
-
 // This 3D packed register array holds the ascii-art image to be built and duped
-logic [AA_PIX_H-1:0][AA_OUT_ARR_MAX_W-1:0][7:0] aa_image  ; 
+logic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image ; 
+
+// Castin the aa_image to consecutive memory lines (Visually meaningless) 
+// To be used for wtiting back th generated image to the memory.
+// It is gurenteed to have the same byte lentgh.
+logic [NUM_MEM_LINES_AA_IMG-1:0][BYTES_PER_MEM_LINE-1:0][7:0] aa_image_cnsctv_lines ; 
+assign aa_image_cnsctv_lines = aa_image ; 
 
 //---------------------------------------------------------------------------------------
-
 
 // The accelerator sense the command address access by the software as a trigger to start acting. 
 assign trig_detected = trig_soc_xmem_wr && (trig_soc_xmem_wr_addr==`XBOX_TCM_OFFSET_ADDR(1,255,0) ; // SW Writing to CMD word in TCM
@@ -168,33 +177,36 @@ always_comb begin
     
     CMD_SAMPLE: next_state = CMD_SELECT ; // Allow the access memory output sampling which in this case is the command code
 
-    CMD_SELECT: begin                     // Handle The command access returned value.
-      if      (xlrtr_cmd==GEN_CHAR) next_state = READ_FONT_LINE ;     // Generate Charchter
-      else if (xlrtr_cmd==CMD2_TBD) next_state = CMD2_TBD ;           // Place holder for future command 
+    CMD_SELECT: begin                                         // Handle The command access returned value.
+      if (xlrtr_cmd==GEN_CHAR) next_state = READ_FONT_LINE ;  // Generate Charchter
+      else next_state = IDLE ;                                // Back to idle on unrecognized command
     end
  
     READ_FONT_LINE: begin                       // Read the base font line fr subtraction.
        to_mem[MEM0].addr = font_lib_line_addr ; // provide the base font line index.
-       to_mem[MEM0].rd   = 1 ;                  // Assert the memory read signals.       
-       next_state  = (font_line_idx==(AA_PIX_H-1)) ? WRITE_FONT_LINE : READ_FONT_LINE ; // keep reading till all lines are loaded.
+       to_mem[MEM0].rd   = 1 ;                  // Assert the memory read signals. 
+       
+       if (font_line_idx<(AA_PIX_H-1)) next_state = READ_FONT_LINE ; // keep reading till all font lines are loaded.
+       else if (crnt_char_is_last)  next_state = WRITE_IMG_LINE ;    // Start writing image lines.
+       else next_state = GEN_CHAR_DONE ;                             // Return to SW to proceed to next charchter.
     end
     
       
-    WRITE_FONT_LINE: begin 
-       to_mem[MEM1].addr  = 0 ;               // write back the difference line (a line on top of the buffers lines)        
-       to_mem[MEM1].wr    = 1 ;               // assert the memory write signal                                        
-       to_mem[MEM1].wdata = font_line_vals ;   // provide the difference line to be written.                                  
-       to_mem[MEM1].be    = 32'hffff_ffff  ;  // write data byte enable (bit per byte)
+    WRITE_IMG_LINE: begin 
+       to_mem[MEM1].addr  = aa_img_line_idx ;                        // write back the generated image line (a line on top of the buffers lines)        
+       to_mem[MEM1].wr    = 1 ;                                      // assert the memory write signal                                        
+       to_mem[MEM1].wdata = aa_image_cnsctv_lines[aa_img_line_idx] ; // provide the generated image line to be written.                                  
+       to_mem[MEM1].be    = 32'hffff_ffff  ;                         // write data byte enable (bit per byte)
                                                                                
-       next_state  = GEN_CHAR_DONE ;   // Go to the DONE stage.     
+       next_state  = (aa_img_line_idx==(NUM_MEM_LINES_AA_IMG-1)) ? GEN_CHAR_DONE : WRITE_IMG_LINE ; // keep writingtill all lines are stored.
     end
     
     GEN_CHAR_DONE: begin               // Report done status.
 
-       to_mem[MEM1].addr    = 255 ;     // write back the status line (a line on top of the line difference line)    
+       to_mem[MEM1].addr    = 255 ;     // write back the status line    
        to_mem[MEM1].wr       =  1 ;     // assert the write signal.                                      
-       to_mem[MEM1].wdata[3] =  1 ;     // Indicate done word         
-       to_mem[MEM1].be   [3] =  4'hf ;  // byte enable (bit per byte) , writing only to the least significant word
+       to_mem[MEM1].wdata[4] =  1 ;     // Indicate done word         
+       to_mem[MEM1].be   [4] =  4'hf ;  // byte enable (bit per byte) , writing only to the least significant word
                
        next_state  = IDLE ;      
     end
@@ -211,7 +223,7 @@ end
 
 //------------------------------------------------------------------------------
 
-// generation signal comb logic
+// generation and write back signals comb logic
 
 assign font_lib_idx = crnt_char - FIRST_LIB_CHAR ;
 assign font_base_line_in_lib = font_lib_idx * AA_PIX_H;  // first line of font
@@ -222,15 +234,22 @@ always_comb begin
   if (current_state==READ_FONT_LINE) next_font_line_idx = font_line_idx+1 ; 
 end
 
+always_comb begin
+  next_aa_img_line_idx = 0 ; // Default
+  if (current_state==WRITE_IMG_LINE) next_aa_img_line_idx = aa_img_line_idx+1 ; 
+end
+
 //------------------------------------------------------------------------------
 
-// generation signal sequential logic
+// generation and write back signal sequential logic
 
 always @(posedge clk, negedge rst_n) begin
    if (!rst_n) begin
      font_line_idx <= 0 ;
+     aa_img_line_idx <= 0 ;
    end else begin
      font_line_idx <= next_font_line_idx ; 
+     aa_img_line_idx <= next_aa_img_line_idx ;
    end  
 end
    
@@ -255,15 +274,16 @@ end
 
 //--------------------------------------------------------------------------
 
-// Sample memory output - DO NOT TOUCH
+// Sample memory output
 
 always @(posedge clk, negedge rst_n) begin
      if (!rst_n) begin
-        mem_access_state <= 0 ;
-        mem_rdata_state  <= 0 ;
-        crnt_char        <= 0 ;         
-        crnt_char_idx    <= 0 ;        
-        aa_image         <= 0 ;
+        mem_access_state  <= 0 ;
+        mem_rdata_state   <= 0 ;
+        crnt_char         <= 0 ;         
+        crnt_char_idx     <= 0 ;
+        crnt_char_is_last <= 0 ;        
+        aa_image          <= 0 ;
      end
      else begin
         mem_access_state <= current_state ;  
@@ -272,8 +292,9 @@ always @(posedge clk, negedge rst_n) begin
         case (mem_rdata_state)         
           READ_CMD: begin
             xlrtr_cmd     <= from_mem[MEM1].rdata[0] ;           
-            crnt_char     <= from_mem[MEM1].rdata[1][7:0] ; 
-            crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_CL2-1:0] ;            
+            crnt_char     <= from_mem[MEM1].rdata[1][7:0] ;                 // INFO1
+            crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_CL2-1:0] ; // INFO2
+            crnt_char_is_last <= from_mem[MEM1].rdata[3][0] ;               // INFO3 
           end           
           READ_FONT_LINE: aa_image[font_line_idx][(crnt_char_idx*AA_STRIDE)+:AA_PIX_H] <= from_mem[MEM0].rdata ;     
         endcase ; 

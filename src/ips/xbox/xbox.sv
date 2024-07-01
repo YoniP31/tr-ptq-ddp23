@@ -55,8 +55,8 @@ module xbox(
 // Accelerator registers access
  logic [31:0] host_regs_valid_pulse ;      // reg written by host (APB) (one per register)
  logic [31:0]  host_regs_valid_pulse_d ;   // pre-sample
- logic [31:0][31:0] host_regs_data_out ; // regs accelerator write data
- logic [31:0] host_regs_valid_out ;      // reg written by accelerator (one per register)
+ logic [31:0][31:0] host_regs_data_out ;   // regs accelerator write data
+ logic [31:0] host_regs_valid_out ;        // reg written by accelerator (one per register)
  logic apb_wr_reg ;
 
 

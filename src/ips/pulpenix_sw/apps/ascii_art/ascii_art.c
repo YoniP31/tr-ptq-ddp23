@@ -27,7 +27,8 @@
 #define XLRTR_TCM_CMD_ADDR    ((volatile unsigned int *)    XBOX_TCM_ADDR(1,255,0))  // An agreed memory location to trigger commands to the accelerator. 
 #define XLRTR_TCM_CMD_INFO1_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,1))  // An agreed memory location to transfer command related information between the software and the hardware.
 #define XLRTR_TCM_CMD_INFO2_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,2))  // Aditional information if needed
-#define XLRTR_TCM_STATUS_ADDR    ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,3))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
+#define XLRTR_TCM_CMD_INFO3_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,3))  // Aditional information if needed
+#define XLRTR_TCM_STATUS_ADDR    ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,4))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
 
 // Few more application specific C macros
 
@@ -44,7 +45,7 @@
 #define BYTES_PER_FONT (AA_PIX_H*AA_PIX_W)             // Total number of bytes per font.  
 #define FONTS_LIB_NUM_BYTES (NUM_FONTS*BYTES_PER_FONT) // Total number of bytes in fonts library.
 
-#define STR_MAX_LEN 18 // Do not change !!! this is constrained by xbox hw.
+#define STR_MAX_LEN 17 // Do not change !!! this is constrained by xbox hw.
 #define AA_STRIDE   12
 #define AA_OUT_ARR_MAX_W (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W) 
 
@@ -133,14 +134,16 @@ void gen_aa_char_nox (char aa_char,                      // ascii-art input stri
 // Take care of a single charchter in the genated image. - HW acceleted
 
 void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
-                       int  char_idx) // Index of charchter within the input string
+                       int  char_idx, // Index of charchter within the input string
+                       char is_last)
 
 {    
     // Make sure xlrtr interface is well supported by ddp23_pnx/src/ips/xbox/xbox_xlr_aa.sv
 
     *XLRTR_TCM_STATUS_ADDR = 0 ;        // initialize done polling indication // TODO use a real done
     *XLRTR_TCM_CMD_INFO1_ADDR = aa_char;     // provide the charchter    
-    *XLRTR_TCM_CMD_INFO2_ADDR = char_idx ;   // provide the charchter index within the string.     
+    *XLRTR_TCM_CMD_INFO2_ADDR = char_idx ;   // provide the charchter index within the string. 
+    *XLRTR_TCM_CMD_INFO3_ADDR = is_last ;    // Indicate last char in string (excludinf closig zero)
     *XLRTR_TCM_CMD_ADDR  = GEN_CHAR;    // Trigger accelerator , after providing info
 
     char polling_done=0 ;  // Polling to check if accelerator is done             
@@ -156,7 +159,7 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
                    char fonts_lib_arr[][AA_PIX_W],     // fonts library array.
                    char is_xltr_enabled )              // Indicates acceleor or non accelerator mode.
 {    
-    int aa_str_in_len = bm_strlen(aa_str_in) ; // Length of input string.    
+    int aa_str_in_len = bm_strlen(aa_str_in) ; // Length of input string (excluding closing zero)    
     //bm_printf("Length of input String: %d\n",aa_str_in_len) ; // Prints must be excluded for performance checking
     
     int image_num_col = ((aa_str_in_len-1)*AA_STRIDE)+AA_PIX_W ; // number of columns in image 
@@ -164,7 +167,9 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
 
     for (int char_idx=0; char_idx<aa_str_in_len; char_idx++) { // input char loop, parse charchter in string        
 
-           if (is_xltr_enabled) gen_aa_char_xlr(aa_str_in[char_idx],char_idx) ; // Call HW accelertor driving function      
+           char is_last = char_idx==(aa_str_in_len-1) ;
+
+           if (is_xltr_enabled) gen_aa_char_xlr(aa_str_in[char_idx],char_idx,is_last) ; // Call HW accelertor driving function      
                
            else gen_aa_char_nox (            // Call non accelerted fully SW function 
                         aa_str_in[char_idx], // ascii-art input string
@@ -177,7 +182,7 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
     // Close image lines
     for (int font_row=0; font_row<AA_PIX_H; font_row++) {    
       aa_image[font_row][image_num_col] = '\n' ; // Insert 'end of line' at the end of each row. 
-      aa_image[font_row][image_num_col+1] = 0 ;  // Make each line as a string, wil beeasierto dump.     
+      aa_image[font_row][image_num_col+1] = 0 ;  // Make each line as a string, will be easier to dump.     
     }   
 }
 
@@ -213,7 +218,7 @@ int main() {
   int cycle_cnt = end_cycle-start_cycle ; // Calculate consumed cycles.  
   bm_printf("Ascii-Art generation took %d cycles \n\n",cycle_cnt); // Report
 
-  // TMP exculded : dump_aa_image(aa_image,"../ascii_art_out.txt") ; // Dump generated ascii art to file (to sim folder)
+  dump_aa_image(aa_image,"../ascii_art_out.txt") ; // Dump generated ascii art to file (to sim folder)
 
   sim_finish();  // flag to trigger execution termination     
   return 0;
