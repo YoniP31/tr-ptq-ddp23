@@ -89,8 +89,10 @@ In this function you will find following place holder section for your flipping 
   // END OF STUDENT FLIPPING VERILOG FUNCTION CODE
 ...
 
-Within this section implement your verilog flipping code, which should achieve the same output image as in the SW implementation refereed above.
-Upon completion check your achieved accelerated reported performance compare to the SW solution by setting the is_xltr_enabled flag in the C code accordingly.
+Within this section implement your verilog flipping code, 
+which should achieve the same output image as in the SW implementation refereed above.
+Upon completion check your achieved accelerated reported performance compare to the SW solution
+by setting the is_xltr_enabled flag in the C code accordingly.
 
 ~~~
 Good luck,
