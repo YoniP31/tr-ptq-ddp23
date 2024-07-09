@@ -65,7 +65,7 @@ tsmc65
 cd $PULP_ENV/../sim
 ddp23_make APP=ascii_art
 cat ascii_art_out.txt ;# Display the generated ASCII ART file
-
+```
 ### Assignment:
 ~~~
 edit $MY_DDP23_APPS/ascii_art/ascii_art.c and and  modify 
