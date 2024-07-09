@@ -368,7 +368,7 @@ function automatic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] FLIP_HORIZ_AA_IMG(
   logic [7:0] left_pix ;
   logic [7:0] right_pix ;  
   
-  $display($time," DEBUG Entered @FLIP_HORIZ_AA_IMG, last_char_idx=%d",last_char_idx) ; // Example of debug statement
+  //$display($time," DEBUG Entered @FLIP_HORIZ_AA_IMG, last_char_idx=%d",last_char_idx) ; // Example of debug statement
   
   aa_str_in_len = last_char_idx+1 ;  // length of sting provided we are at last index.
   
