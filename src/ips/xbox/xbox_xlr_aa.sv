@@ -83,7 +83,8 @@ enum {
    CMD_SAMPLE,      // Extra cycle to sample command before using.
    CMD_SELECT,      // Decide what command to execute.
    READ_FONT_LINE,  // Read next font line
-   WRITE_IMG_LINE, // write next font line    
+   WRITE_IMG_LINE,  // write next font line 
+   FLIP_IMG,        // flip the output image horizontally
    GEN_CHAR_DONE    // Char generation done
 
 }  next_state,            // Next State
@@ -117,6 +118,8 @@ localparam AA_PIX_W = BYTES_PER_MEM_LINE;  // Width of charterer font
 localparam AA_STRIDE = 12; // DO NOT CHANGE
 
 localparam AA_IMG_ARR_MAX_W = (((STR_MAX_LEN-1)*AA_STRIDE)+AA_PIX_W); // Maximum width of the locally generated aa_imgage
+localparam AA_IMG_ARR_MAX_W_CL2 = $clog2(AA_IMG_ARR_MAX_W) ;
+
 localparam NUM_BYTES_AA_IMG = (AA_IMG_ARR_MAX_W*AA_PIX_H); // Total number of bytes in the locally generated aa_imgage.
 localparam NUM_MEM_LINES_AA_IMG = (NUM_BYTES_AA_IMG/BYTES_PER_MEM_LINE); // Number of mem lines in the locally generated aa_imgage.
 localparam NUM_MEM_LINES_AA_IMG_CL2 = $clog2(NUM_MEM_LINES_AA_IMG) ;
@@ -131,6 +134,7 @@ logic [AA_PIX_W-1:0][7:0] font_line_vals ; // sampled copy base font line
 logic [7:0] crnt_char ;                   // will hold the command current charterer as provided by the software.
 logic [STR_MAX_LEN_CL2-1:0] crnt_char_idx ; // will hold the command current charterer index in string as provided by the software.
 logic crnt_char_is_last ; // Indicates last charterer in string.
+logic flip_horiz ; // request from SW to flip horizontally the output image
 
 logic [AA_PIX_H_CL2-1:0] font_line_idx;      // holds the line index to work on as provided bu the software.
 logic [AA_PIX_H_CL2-1:0] font_line_idx_s1,font_line_idx_s2; // Samples to align with memory access pipe.
@@ -149,7 +153,7 @@ logic [NUM_MEM_LINES_AA_IMG_CL2-1:0] next_aa_img_line_idx; // holds the image li
 // This 3D packed register array holds the ascii-art image to be built and duped
 logic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image ; 
 
-// Castin the aa_image to consecutive memory lines (Visually meaningless) 
+// Casting the aa_image to consecutive memory lines (Visually meaningless) 
 // To be used for writing back th generated image to the memory.
 // It is  guaranteed to have the same byte length.
 logic [NUM_MEM_LINES_AA_IMG-1:0][BYTES_PER_MEM_LINE-1:0][7:0] aa_image_cnsctv_lines ; 
@@ -190,11 +194,14 @@ always_comb begin
        to_mem[MEM0].rd   = 1 ;                  // Assert the memory read signals. 
        
        if (font_line_idx<(AA_PIX_H-1)) next_state = READ_FONT_LINE ; // keep reading till all font lines are loaded.
-       else if (crnt_char_is_last)  next_state = WRITE_IMG_LINE ;    // Start writing image lines.
-       else next_state = GEN_CHAR_DONE ;                             // Return to SW to proceed to next charterer.
+       
+       
+       else if (crnt_char_is_last)  begin       
+         if (flip_horiz)  next_state = FLIP_IMG ;    // Flip the output image array before writing back to memory  
+         else   next_state = WRITE_IMG_LINE ;        // Start writing image lines.         
+       end else next_state = GEN_CHAR_DONE ;         // Return to SW to proceed to next charterer.       
     end
-    
-      
+          
     WRITE_IMG_LINE: begin 
        to_mem[MEM1].addr  = aa_img_line_idx ;                        // write back the generated image line (a line on top of the buffers lines)        
        to_mem[MEM1].wr    = 1 ;                                      // assert the memory write signal                                        
@@ -204,12 +211,17 @@ always_comb begin
        next_state  = (aa_img_line_idx==(NUM_MEM_LINES_AA_IMG-1)) ? GEN_CHAR_DONE : WRITE_IMG_LINE ; // keep writing till all lines are stored.
     end
     
-    GEN_CHAR_DONE: begin               // Report done status.
+    FLIP_IMG: begin                     // Flip image horizontally if requested) 
+       if (mem_rdata_state==FLIP_IMG)   // Need to wait till last font line is read and updated  
+          next_state = WRITE_IMG_LINE ; // Flipping takes just current cycle, proceed writing image lines.     
+    end
+    
+    GEN_CHAR_DONE: begin                // Report done status.
 
        to_mem[MEM1].addr    = 255 ;     // write back the status line    
        to_mem[MEM1].wr       =  1 ;     // assert the write signal.                                      
-       to_mem[MEM1].wdata[4] =  1 ;     // Indicate done word         
-       to_mem[MEM1].be   [4] =  4'hf ;  // byte enable (bit per byte) , writing only to the least significant word
+       to_mem[MEM1].wdata[7] =  1 ;     // Indicate done word         
+       to_mem[MEM1].be   [7] =  4'hf ;  // byte enable (bit per byte) , writing only to the least significant word
                
        next_state  = IDLE ;      
     end
@@ -287,6 +299,7 @@ always @(posedge clk, negedge rst_n) begin
         crnt_char_idx     <= 0 ;
         crnt_char_is_last <= 0 ;        
         aa_image          <= 0 ;
+        flip_horiz        <= 0 ;  
      end
      else begin
         mem_access_state <= current_state ;  
@@ -300,10 +313,13 @@ always @(posedge clk, negedge rst_n) begin
             crnt_char     <= from_mem[MEM1].rdata[1][7:0] ;                 // INFO1
             crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_CL2-1:0] ; // INFO2
             crnt_char_is_last <= from_mem[MEM1].rdata[3][0] ;               // INFO3 
+            flip_horiz <= from_mem[MEM1].rdata[4][0] ;                      // INFO4             
         end  
         
         else if (mem_rdata_state==READ_FONT_LINE) begin
              aa_image <= UPDATE_AA_IMG(aa_image, font_line_idx_s2, crnt_char_idx, from_mem[MEM0].rdata) ; 
+        end else if ((current_state==FLIP_IMG)&&(mem_rdata_state==FLIP_IMG)) begin // Enter only once when trad and update is completed
+             aa_image <= FLIP_HORIZ_AA_IMG(aa_image,crnt_char_idx) ;              
         end             
      end     
 end
@@ -319,25 +335,55 @@ assign host_regs_valid_out = 0 ; // Currently not in use for this accelerator
 
 function automatic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] UPDATE_AA_IMG(
 
-    input [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image_in,    
-    input [AA_PIX_H_CL2-1:0]                        line_idx, 
-    input [STR_MAX_LEN_CL2-1:0]                     char_idx, 
-    input [BYTES_PER_MEM_LINE-1:0][7:0]             mem_font_line_rdata
-
+    input [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image_in,        // aa_image input (before updating)         
+    input [AA_PIX_H_CL2-1:0]                        line_idx,           // index of line in font
+    input [STR_MAX_LEN_CL2-1:0]                     char_idx,           // index of charterer in input string.
+    input [BYTES_PER_MEM_LINE-1:0][7:0]             mem_font_line_rdata // aa_image output (after updating) 
   );
   integer i ;
   logic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image_out ; // function output packed array signal 
   aa_image_out = aa_image_in ;  
-  // overwrite desired portion
-  //aa_image_out[line_idx][(char_idx*AA_STRIDE)+:AA_PIX_W] = mem_font_line_rdata ;  
-
+  
   for (i=0;i<AA_PIX_W;i++) begin
     aa_image_out[line_idx][(char_idx*AA_STRIDE)+i] = mem_font_line_rdata[i] ; 
   end  
+    
   return aa_image_out ; // Function returned value
   
 endfunction
 
 //------------------------------------------------------------------------------------
+
+function automatic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] FLIP_HORIZ_AA_IMG(
+
+    input [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image_in,   // aa_image input (before flipping)         
+    input [STR_MAX_LEN_CL2-1:0]                     last_char_idx  // index of the last charterer in input string.
+  );
+  
+  logic [AA_PIX_H-1:0][AA_IMG_ARR_MAX_W-1:0][7:0] aa_image_out ; // function output packed array signal 
+
+  logic [STR_MAX_LEN_CL2-1:0] aa_str_in_len ;
+  logic [AA_IMG_ARR_MAX_W_CL2-1:0] num_img_col ;
+  
+  logic [7:0] left_pix ;
+  logic [7:0] right_pix ;  
+  
+  $display($time," DEBUG Entered @FLIP_HORIZ_AA_IMG, last_char_idx=%d",last_char_idx) ; // Example of debug statement
+  
+  aa_str_in_len = last_char_idx+1 ;  // number of columns in image
+  
+  num_img_col = ((aa_str_in_len-1)*AA_STRIDE)+AA_PIX_W ; // length of sting provided we are at last index.
+
+  aa_image_out = aa_image_in ; // Default (nothing done) to be over written by below code to be provided
+ 
+  // STUDENT FLIPPING VERILOG FUNCTION CODE HERE
+ 
+  // END OF STUDENT FLIPPING VERILOG FUNCTION CODE
+  
+  return aa_image_out ; 
+    
+endfunction
+
+//-------------------------------------------------------------------------------------
 
 endmodule

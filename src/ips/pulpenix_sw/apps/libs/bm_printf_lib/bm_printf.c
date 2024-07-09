@@ -1012,17 +1012,13 @@ void bm_dump_ascii_file (int file_id, char * buf, int num_chars) {
 	n++;
 	p++;
   }
-  
-  // Apparently any text file that is not empty shall end in a new-line character (search Google for details)
-  // Not sure how to handle this
-  //if ((buf[num_chars-1]!=10)&&(buf[num_chars-1]!=13)) uart_sendchar(10) ;
-  
-  
+   
   bm_access_file(-1) ;   // return to default stdio  
   
 }
 
 //--------------------------------------------------------
+
 
 int bm_load_ascii_file(unsigned int file_id, char *src_text, int num_chars) {
     

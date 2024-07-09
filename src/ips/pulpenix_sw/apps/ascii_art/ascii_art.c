@@ -28,7 +28,8 @@
 #define XLRTR_TCM_CMD_INFO1_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,1))  // An agreed memory location to transfer command related information between the software and the hardware.
 #define XLRTR_TCM_CMD_INFO2_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,2))  // Aditional information if needed
 #define XLRTR_TCM_CMD_INFO3_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,3))  // Aditional information if needed
-#define XLRTR_TCM_STATUS_ADDR    ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,4))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
+#define XLRTR_TCM_CMD_INFO4_ADDR ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,4))  // Aditional information if needed
+#define XLRTR_TCM_STATUS_ADDR    ((volatile unsigned int *) XBOX_TCM_ADDR(1,255,7))  // An agreed memory location for the hardware to tell the SW status of execution such as 'done'.
 
 // Few more application specific C macros
 
@@ -80,13 +81,23 @@ void load_fonts_lib_file(char * dst_addr, char * file_name)  {
 
 //-------------------------------------------------------------------------------------------------------------------
 
-void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) { // Dump generated ascii art to file.
+// Dump generated ascii art to file.
 
+void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], // Image to dump
+                   int  image_num_col,                // Number of columns in image
+                   char * aa_out_file_name)           // dump file name
+{
   bm_printf("Dumping ascii art generated image to file: %s , can take few seconds\n",aa_out_file_name);
 
   unsigned int aa_out_f = bm_fopen_w(aa_out_file_name) ; // Open the fonts lib input file
 
-  for (int img_row=0;img_row<AA_PIX_H;img_row++) bm_fprintf(aa_out_f,"%s",aa_image[img_row]) ;
+  for (int img_row=0;img_row<AA_PIX_H;img_row++) {
+    char img_line_str[AA_OUT_ARR_MAX_W] ;
+    int col ;// column iterator
+    for (col=0;col<image_num_col;col++) img_line_str[col] = aa_image[img_row][col] ; // copy to line string to be printed
+    img_line_str[col]=0; // close each line string for printing
+    bm_fprintf(aa_out_f,"%s\n",img_line_str) ; // print
+  }
  
   bm_fclose(aa_out_f); // Close image output file.
 }
@@ -96,9 +107,11 @@ void dump_aa_image(char aa_image[][AA_OUT_ARR_MAX_W], char * aa_out_file_name) {
 // Take care of a single charterer in the generated image. - NON accelerated
 
 void gen_aa_char_nox (char aa_char,                      // ascii-art input string
-                      int  char_idx,                     // Index of charchter within the input string
+                      int  char_idx,                     // Index of charterer within the input string
                       char aa_image[][AA_OUT_ARR_MAX_W], // image array to be built
-                      char fonts_lib_arr[][AA_PIX_W])    // fonts library array.
+                      char fonts_lib_arr[][AA_PIX_W],    // fonts library array.
+                      char is_last,                      // True if last character of input sting                      
+                      char flip_horiz)                   // Optionally flip image horizontally 
 
 {    
     int  font_idx = aa_char - FIRST_LIB_CHAR ;  // Relative font index in font memory  
@@ -109,8 +122,8 @@ void gen_aa_char_nox (char aa_char,                      // ascii-art input stri
     for (int font_row=0; font_row<AA_PIX_H; font_row++) {    // font row loop
       for (int font_col=0; font_col<AA_PIX_W; font_col++) {  // font column loop
 
-         int font_mem_row = (font_idx*AA_PIX_H) + font_row ;     // font memory row for cirrent font row.
-         char font_pix_val = fonts_lib_arr[font_mem_row][font_col] ;  // New font's pixle to write to the image.  
+         int font_mem_row = (font_idx*AA_PIX_H) + font_row ;     // font memory row for current font row.
+         char font_pix_val = fonts_lib_arr[font_mem_row][font_col] ;  // New font's pixel to write to the image.  
          
          int aa_image_col = (char_idx*AA_STRIDE)+font_col ; // current column in generated image
                     
@@ -119,13 +132,34 @@ void gen_aa_char_nox (char aa_char,                      // ascii-art input stri
          if (at_overlap_mrg) {
              mrg_pix_val = aa_image[font_row][aa_image_col] ;                 
          }
-         else mrg_pix_val = font_pix_val ; // overlapping transparency not aplied                
+         else mrg_pix_val = font_pix_val ; // overlapping transparency not applied                
          // Write the pixel to the image        
          aa_image[font_row][aa_image_col] = mrg_pix_val ;         
-         //bm_printf("DBG: %d@(%d,%d)\n", mrg_pix_val,font_row,aa_image_col) ;  // Example of debug print
-         
+         //bm_printf("DBG: %d@(%d,%d)\n", mrg_pix_val,font_row,aa_image_col) ;  // Example of debug print         
       } // font row loop
-    } // font column loop
+   } // font column loop
+
+    // Handling optional horizontal flip (done after building the non flipped image)
+     if (flip_horiz && is_last) {
+        int aa_str_in_len = char_idx+1 ;                                             // length of sting provided we are at last index.
+        int num_img_col = ((aa_str_in_len-1)*AA_STRIDE)+AA_PIX_W ;                   // number of columns in image 
+        for (int img_row=0; img_row<AA_PIX_H; img_row++) {                           // image row loop
+          for (int img_col=0; img_col<(num_img_col/2); img_col++) {                  // Swap horizontally pixels per line, iterate till half line.
+            char left_pix  = aa_image[img_row][img_col] ;                            // Save left pix 
+            char right_pix = aa_image[img_row][(num_img_col-img_col)-1]  ;           // saved right pix
+
+            // swap '/' with '\' ; Notice double backslash used to indicate non escaping backslash. 
+            if      (left_pix =='/') left_pix  = '\\' ;   
+            else if (left_pix =='\\') left_pix  = '/' ; 
+            if      (right_pix=='/') right_pix = '\\' ;   
+            else if (right_pix=='\\') right_pix = '/' ;  
+            
+            aa_image[img_row][img_col] = right_pix;                  // move right to left   
+            aa_image[img_row][(num_img_col-img_col)-1] = left_pix ;  // move left to right                 
+          }  
+        }  
+     }
+
 
 }
 
@@ -133,9 +167,10 @@ void gen_aa_char_nox (char aa_char,                      // ascii-art input stri
 
 // Take care of a single charterer in the generated image. - HW accelerated
 
-void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
-                       int  char_idx, // Index of charterer within the input string
-                       char is_last)
+void gen_aa_char_xlr  (char aa_char,     // ascii-art input string
+                       int  char_idx,    // Index of charterer within the input string
+                       char is_last,     // True if last character of input sting
+                       char flip_horiz)  // Optionally flip image horizontally 
 
 {    
     // Make sure xlrtr interface is well supported by ddp23_pnx/src/ips/xbox/xbox_xlr_aa.sv
@@ -143,9 +178,10 @@ void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
     *XLRTR_TCM_STATUS_ADDR = 0 ;             // initialize done polling indication // TODO use a real done
     *XLRTR_TCM_CMD_INFO1_ADDR = aa_char;     // provide the charterer    
     *XLRTR_TCM_CMD_INFO2_ADDR = char_idx ;   // provide the charterer index within the string. 
-    *XLRTR_TCM_CMD_INFO3_ADDR = is_last ;    // Indicate last char in string (excluding closig zero)
+    *XLRTR_TCM_CMD_INFO3_ADDR = is_last ;    // Indicate last char in string (excluding closing zero)
+    *XLRTR_TCM_CMD_INFO4_ADDR = flip_horiz ; // Request to flip output image horizontally  
     *XLRTR_TCM_CMD_ADDR  = GEN_CHAR;         // Trigger accelerator , after providing info
-
+    
     char polling_done=0 ;  // Polling to check if accelerator is done             
     while (!polling_done) polling_done = ((*XLRTR_TCM_STATUS_ADDR)!=0);  
 }
@@ -154,10 +190,11 @@ void gen_aa_char_xlr  (char aa_char,  // ascii-art input string
 
 // This function check the difference per byte between two lines and updates the compressed vector accordingly.
 
-void gen_aa_image (char * aa_str_in,                   // ascii-art input string
+int gen_aa_image (char * aa_str_in,                   // ascii-art input string
                    char aa_image[][AA_OUT_ARR_MAX_W],  // image array to be built
                    char fonts_lib_arr[][AA_PIX_W],     // fonts library array.
-                   char is_xltr_enabled )              // Indicates accelerator or non accelerator mode.
+                   char is_xltr_enabled,               // Indicates accelerator or non accelerator mode.
+                   char flip_horiz)                    // Optionally flip image horizontally 
 {    
     int aa_str_in_len = bm_strlen(aa_str_in) ; // Length of input string (excluding closing zero)    
     //bm_printf("Length of input String: %d\n",aa_str_in_len) ; // Prints must be excluded for performance checking
@@ -169,22 +206,21 @@ void gen_aa_image (char * aa_str_in,                   // ascii-art input string
 
            char is_last = char_idx==(aa_str_in_len-1) ;
 
-           if (is_xltr_enabled) gen_aa_char_xlr(aa_str_in[char_idx],char_idx,is_last) ; // Call HW accelertor driving function      
+           if (is_xltr_enabled) 
+             gen_aa_char_xlr(aa_str_in[char_idx],char_idx,is_last,flip_horiz) ; // Call HW accelerator driving function      
                
            else gen_aa_char_nox (            // Call non accelerated fully SW function 
                         aa_str_in[char_idx], // ascii-art input string
                         char_idx,            // Index of charterer within the input string
                         aa_image,            // image array to be built
-                        fonts_lib_arr);      // fonts library array.  
+                        fonts_lib_arr,       // fonts library array. 
+                        is_last,             // Indicate last char in string (excluding closing zero)
+                        flip_horiz);         // Optionally flip image horizontally                      
                         
     } // input char loop 
 
-    // Close image lines as strings
-    for (int font_row=0; font_row<AA_PIX_H; font_row++) {    
-      aa_image[font_row][image_num_col-2] = '\n' ; // Insert 'end of line' at the end of each row. 
-      aa_image[font_row][image_num_col-1] = 0 ;  // Make each line as a string, will be easier to dump.     
-    }   
-}
+    return image_num_col ;
+ }
 
 //---------------------------------------------------------------------------------------------
 
@@ -193,7 +229,8 @@ int main() {
     
  bm_printf("\nHELLO DDP24 ASCII ART\n"); 
 
-  int is_xltr_enabled = 1 ; // 1: enabled ; 0: disabled
+  int is_xltr_enabled = 1 ; // 1: enabled ; 0: disabled 
+  char flip_horiz = 1 ; // Optionally flip image horizontally 
 
  // Locate the fonts library of multiple lines each of 32 bytes,  cast to 2D-array
   char (* fonts_lib_arr)[BYTES_PER_LINE] = (char **) FONTS_LIB_BASE_ADDR; 
@@ -211,14 +248,14 @@ int main() {
 
   char ascii_art_str[STR_MAX_LEN] = "SABABA" ; // Input string, NOTICE! only A to Z upper-case letters supported for now.
   
-  gen_aa_image(ascii_art_str, aa_image, fonts_lib_arr, is_xltr_enabled) ;
+  int image_num_col = gen_aa_image(ascii_art_str, aa_image, fonts_lib_arr, is_xltr_enabled, flip_horiz) ;
 
   // Performance time stamping report
   GET_CYCLE_COUNT_END(end_cycle) ;  // Capture the cycle count after the operation.
   int cycle_cnt = end_cycle-start_cycle ; // Calculate consumed cycles.  
   bm_printf("Ascii-Art generation took %d cycles \n\n",cycle_cnt); // Report
 
-  dump_aa_image(aa_image,"../ascii_art_out.txt") ; // Dump generated ascii art to file (to sim folder)
+  dump_aa_image(aa_image, image_num_col,"../ascii_art_out.txt") ; // Dump generated ascii art to file (to sim folder)
 
   sim_finish();  // flag to trigger execution termination     
   return 0;
