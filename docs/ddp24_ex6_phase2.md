@@ -65,12 +65,7 @@ tsmc65
 cd $PULP_ENV/../sim
 ddp23_make APP=ascii_art
 cat ascii_art_out.txt ;# Display the generated ASCII ART file
-~~~
-Notice the reported cycle count difference.
-display the generated ascii_art file:
-cat ascii_art_out.txt ;# Display the generated ASCII ART file
-Notice, that for the SW version the overlapping parts are handled correctly.
-~~~
+
 ### Assignment:
 ~~~
 edit $MY_DDP23_APPS/ascii_art/ascii_art.c and and  modify 
