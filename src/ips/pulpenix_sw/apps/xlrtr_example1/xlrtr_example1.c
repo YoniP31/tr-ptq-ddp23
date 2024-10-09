@@ -55,7 +55,7 @@ int main() {
 
   // Write gpp reg #5 (currently not in use by accelerators)
  
-  gpp_test_val = 0xaaaaaaaa ;
+  gpp_test_val = 0x88888888 ;
   
   gpp_reg_idx = 5 ;
   gpp_reg_addr =  (volatile unsigned int *)(XBOX_BASE_ADDR+(gpp_reg_idx*4)) ;
@@ -71,9 +71,9 @@ int main() {
   gpp_reg_idx = 6 ;
   gpp_reg_addr =  (volatile unsigned int *)(XBOX_BASE_ADDR+(gpp_reg_idx*4)) ;
   
-  bm_printf("C MSG: Writing %x to gpp_reg %x at address %x\n",gpp_test_val,gpp_reg_idx,gpp_reg_addr) ;
+  //bm_printf("C MSG: Writing %x to gpp_reg %x at address %x\n",gpp_test_val,gpp_reg_idx,gpp_reg_addr) ;
   
-  *gpp_reg_addr  = gpp_test_val ;
+  //*gpp_reg_addr  = gpp_test_val ;
 
  // Reading gpp reg 5
  
