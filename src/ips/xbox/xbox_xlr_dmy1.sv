@@ -35,7 +35,6 @@ assign xlr_mem_be     = 0 ;
 assign xlr_mem_rd     = 0 ;
 assign xlr_mem_wr     = 0 ;
 
-
 //--------------------------------------------------------------------------------
 
 logic [5:0] bit_is_one_cnt ;
@@ -45,15 +44,12 @@ always_comb begin
    if (host_regs[5][i]==1) bit_is_one_cnt = bit_is_one_cnt + 1 ;
 end
 
-
 always @(posedge clk or negedge rst_n)  begin 
   if (!rst_n) begin
       host_regs_data_out[6] <= 0 ;
       host_regs_valid_out[6] <= 0 ;
   end else begin
      if (host_regs_valid_pulse[5]) begin
-       $display("Verilog xrtr1: Valid host_regs[5]=%08x",host_regs[5]);
-       $display("Verilog xrtr1: Valid bit_is_one_cnt=%d (decimal)",bit_is_one_cnt);
        host_regs_data_out[6] <= bit_is_one_cnt ;
        host_regs_valid_out[6] <= 1 ;
      end
