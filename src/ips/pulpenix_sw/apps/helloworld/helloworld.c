@@ -2,7 +2,7 @@
 
 int main() {
   int i;
- printf("\n\nHELLO DDP23\n\n");                                                                                                          
+ printf("\n\nHELLO DDP24\n\n");                                                                                                          
   sim_finish();
   return 0;
 }
