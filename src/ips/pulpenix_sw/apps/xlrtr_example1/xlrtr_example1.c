@@ -40,6 +40,61 @@ int main() {
 
   bm_printf("Took %d cycles to calculate max_vec\n",cycle_cnt,VEC_SIZE);
 
+  //---------------------------------------------------------------------
+
+  // Now with Accelaration
+
+  #define XBOX_BASE_ADDR 0x1A400000
+
+  unsigned int  gpp_test_val ;
+
+  // Test Regs Access
+
+  int gpp_reg_idx ;
+  volatile unsigned int * gpp_reg_addr ;
+
+  // Write gpp reg #5 (currently not in use by accelerators)
+ 
+  gpp_test_val = 0xaaaaaaaa ;
+  
+  gpp_reg_idx = 5 ;
+  gpp_reg_addr =  (volatile unsigned int *)(XBOX_BASE_ADDR+(gpp_reg_idx*4)) ;
+  
+  bm_printf("C MSG: Writing %x to gpp_reg %x at address %x\n",gpp_test_val,gpp_reg_idx,gpp_reg_addr) ;
+  
+  *gpp_reg_addr  = gpp_test_val ;
+  
+   // Write gpp reg #6 (currently not in use by accelerators)
+  
+  gpp_test_val = 0xbbbbbbbb ;
+  
+  gpp_reg_idx = 6 ;
+  gpp_reg_addr =  (volatile unsigned int *)(XBOX_BASE_ADDR+(gpp_reg_idx*4)) ;
+  
+  bm_printf("C MSG: Writing %x to gpp_reg %x at address %x\n",gpp_test_val,gpp_reg_idx,gpp_reg_addr) ;
+  
+  *gpp_reg_addr  = gpp_test_val ;
+
+ // Reading gpp reg 5
+ 
+  gpp_reg_idx = 5 ;
+  gpp_reg_addr = (volatile unsigned int *) (XBOX_BASE_ADDR+(gpp_reg_idx*4)) ;
+
+  gpp_test_val =   *gpp_reg_addr ;
+  
+  bm_printf("C MSG: Reading %x from gpp_reg %x at address %x\n",gpp_test_val,gpp_reg_idx,gpp_reg_addr) ; 
+  
+  // Reading gpp reg 6
+  
+  gpp_reg_idx = 6 ;
+  gpp_reg_addr = (volatile unsigned int *) (XBOX_BASE_ADDR+(gpp_reg_idx*4)) ;
+
+  gpp_test_val =   *gpp_reg_addr ;
+  
+  bm_printf("C MSG: Reading %x from gpp_reg %x at address %x\n",gpp_test_val,gpp_reg_idx,gpp_reg_addr) ; 
+
+  //---------------------------------------------------------------------
+
   bm_fclose(hex_inF);  
 
   sim_finish();  

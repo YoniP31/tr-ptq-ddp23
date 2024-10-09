@@ -38,5 +38,15 @@ assign xlr_mem_wr     = 0 ;
 assign host_regs_data_out  = 0 ; // Currently not in use for this accelerator                      
 assign host_regs_valid_out = 0 ; // Currently not in use for this accelerator
 
+//--------------------------------------------------------------------------------
+
+always @(posedge clk)  begin 
+ if (host_regs_valid_pulse[5]) begin
+  $display("Verilog xrtr1: Valid host_regs[5]=%08x",host_regs[5]);
+ end
+end
+
+
+//--------------------------------------------------------------------------------
 
 endmodule
