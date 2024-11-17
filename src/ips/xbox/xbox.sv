@@ -35,7 +35,7 @@ module xbox(
  logic [21:0] xbox_addr ; // Relative XBOX address
  logic is_xbox_reg_addr ;
  logic is_xbox_mem_addr;
- logic [5:0] reg_idx ;
+ logic [4:0] reg_idx ;
  logic [18:0] xbox_mem_addr  ; 
  logic apb_setup_wr   ;    
  logic apb_setup_rd  ;     
