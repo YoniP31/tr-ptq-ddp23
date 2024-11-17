@@ -1093,8 +1093,8 @@ int bm_strlen (const char *str)
 
 //-----------------------------------------------------------------------------------------
 
-int bm_sprintf(char *buf, const char *fmt, ...) {
-    
+void bm_sprintf(char *buf, const char *fmt, ...) {
+
     va_list args;
     va_start(args, fmt);
     ee_vsprintf(buf, fmt, args);
