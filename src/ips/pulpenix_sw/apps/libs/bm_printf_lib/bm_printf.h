@@ -35,6 +35,10 @@ int scan_str (char * str_in, int start_position, char * str_out) ;
 
 char bm_fgetln (int file_id, char * str_buf);
 
+unsigned int bm_fget_hex_val(int filePtr) ;
+
+signed int bm_fget_dec_val(int filePtr);
+
 void bm_dump_hex_file (int file_id, char * buf, int num_bytes);
 
 int bm_load_hex_file (int file_id, int num_bytes , unsigned char * buf);

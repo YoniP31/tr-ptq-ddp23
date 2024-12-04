@@ -854,6 +854,23 @@ char bm_fgetln (int file_id, char * str_buf) {
     return retVal ;
 }
 
+//-------------------------------------------------------
+
+unsigned int bm_fget_hex_val(int filePtr) { // Get from from hex file next unsigned char value 
+
+   char str_buf[10] ;
+   char retVal = bm_fgets (filePtr,str_buf) ; 
+   return hex_str_to_uint(str_buf) ;
+}
+
+//-------------------------------------------------------
+
+signed int bm_fget_dec_val(int filePtr) { // Get from file next string token and  interpenetrate it as signed decimal value 
+
+   char str_buf[10] ;
+   char retVal = bm_fgets (filePtr,str_buf) ;
+   return dec_str_to_int(str_buf) ;  
+}
 
 //--------------------------------------------------------
 
