@@ -465,8 +465,8 @@ interface uart_bus
             fgets_file_ptr = file_ptrs[fgets_file_int] ;
             fgets_str = "" ; 
 
-            sys_task_code = $fscanf(fgets_file_ptr,"%s",fgets_str); // Read till encountering a whitespace.
-            
+            sys_task_code = $fscanf(fgets_file_ptr,"%s",fgets_str); // Read till encountering a white-space.
+                                       
             //$display("VERILOG DBG: str = %s",fgets_str) ;
             
             for (fgets_str_idx=0 ; fgets_str_idx <= fgets_str.len()-1 ; fgets_str_idx++) begin       
@@ -647,18 +647,26 @@ interface uart_bus
                    send_char(8'hFF) ; // EOF/DONE
                    soc_load_done = 1 ;
                    continue ;
-                 end else begin                 
-                    sys_task_code = $fscanf(fgetHexF_file_ptr,"%h",fgetHexF_val);
-                    //$display("DBG: fgetHexF_val=%2h",fgetHexF_val) ; 
+                 end else begin 
+
+                    // Check comment indication, read and ignore till end of line
                     test_next_char = $fgetc(fgetHexF_file_ptr) ;
-                    while (test_next_char==" ") test_next_char = $fgetc(fgetHexF_file_ptr) ;
-                    if (test_next_char=="#") begin 
-                      // $display("DBG: detected #") ;                     
-                      // Comment indicated, read and ignore till end of line
+                    while (test_next_char<=32) test_next_char = $fgetc(fgetHexF_file_ptr) ; // Skip all potential white spaces                   
+                    if (test_next_char=="#") begin                                         
+                      sys_task_code = $fgets(dummy_str,fgetHexF_file_ptr); // Ignore till end of line
+                      continue ;
+                    end else begin
+                     $ungetc(test_next_char,fgetHexF_file_ptr) ; // push back to stream the test char.
+                    end
+                 
+                    sys_task_code = $fscanf(fgetHexF_file_ptr,"%h",fgetHexF_val);
+                    test_next_char = $fgetc(fgetHexF_file_ptr) ;
+                    while (test_next_char<=32) test_next_char = $fgetc(fgetHexF_file_ptr) ; // Skip all potential white spaces 
+                    if (test_next_char=="#") begin                    
+                      // Comment indicated not at beginning of line, read and ignore till end of line
                       sys_task_code = $fgets(dummy_str,fgetHexF_file_ptr);
                     end else $ungetc(test_next_char,fgetHexF_file_ptr) ; // push back to stream the test char.
-                    
-                                  
+                                                      
                     if (bufAddr inside {[`MIN_XCORE_DMEM:`MAX_XCORE_DMEM]}) begin // TCM data memory access (non xbox)
                     
                        ramAddr = byteAddr/4 ;
