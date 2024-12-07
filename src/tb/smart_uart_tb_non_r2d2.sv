@@ -466,9 +466,7 @@ interface uart_bus
             fgets_str = "" ; 
 
             sys_task_code = $fscanf(fgets_file_ptr,"%s",fgets_str); // Read till encountering a white-space.
-                                       
-            //$display("VERILOG DBG: str = %s",fgets_str) ;
-            
+                                                   
             for (fgets_str_idx=0 ; fgets_str_idx <= fgets_str.len()-1 ; fgets_str_idx++) begin       
               send_char(fgets_str.getc(fgets_str_idx)) ; 
             end  // for        
@@ -558,7 +556,6 @@ interface uart_bus
                    continue ;
                  end else begin
                     sys_task_code = $fscanf(fgetHexF_file_ptr,"%s",fgetHexF_str); 
-                    //$display("V TB DBG: fgetHexF_str = %s",  fgetHexF_str) ;  
 
                     if (  ((fgetHexF_str[0]>="0")&&(fgetHexF_str[0]<="9"))
                         ||((fgetHexF_str[0]>="a")&&(fgetHexF_str[0]<="f"))
@@ -660,6 +657,7 @@ interface uart_bus
                     end
                  
                     sys_task_code = $fscanf(fgetHexF_file_ptr,"%h",fgetHexF_val);
+                                       
                     test_next_char = $fgetc(fgetHexF_file_ptr) ;
                     while (test_next_char<=32) test_next_char = $fgetc(fgetHexF_file_ptr) ; // Skip all potential white spaces 
                     if (test_next_char=="#") begin                    
@@ -672,6 +670,7 @@ interface uart_bus
                        ramAddr = byteAddr/4 ;
                        data_word = fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.data_mem.alt49152x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[ramAddr] ;
                        data_word[8*(byteAddr%4)+:8] = fgetHexF_val ;
+                                              
                        fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.data_mem.alt49152x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[ramAddr] = data_word ;
 
                    end else if (bufAddr inside {[`MIN_XBOX_TCM_DMEM:`MAX_XBOX_TCM_DMEM]}) begin  // xbox as tcm memory load                          
@@ -776,8 +775,7 @@ interface uart_bus
                      $display("ERROR smart_uart_tb_non_r2d2.sv : pyshell_socStartFputHexF address %08x out of supported range",bufAddr) ;
                     end
                     
-                    //$display("TB DBG:%d %s %h",fputHexF_file_int,file_names[fputHexF_file_ptr],fputHexF_val) ;
-                    $fwrite(fputHexF_file_ptr,"%h\n",fputHexF_val) ;
+                     $fwrite(fputHexF_file_ptr,"%h\n",fputHexF_val) ;
                     
                     byteAddr = byteAddr+1 ;
                     soc_store_byte_cnt = soc_store_byte_cnt+1 ;
@@ -889,16 +887,14 @@ task xbox_tcm_load_byte(input [18:0] addr, input [7:0] val);
   xbox_mem_idx = addr[18:15]    ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
 
   xbox_ram_line_addr = (addr/32) - 1024*xbox_mem_idx ; // 32 byte per line
-  
-  // $display("xbox_mem_idx = %d, xbox_ram_line_addr=%d, val=%02x", xbox_mem_idx,xbox_ram_line_addr,val); // DBG
-  
+    
   case (xbox_mem_idx) // NEED TO MANUALLY ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed 
    0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
    1 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
   endcase
 
   xbox_ram_line_data[8*(addr%32)+:8] = val ;
-
+ 
   case (xbox_mem_idx) // NEED TO MANUALLY  ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed from 2
     0 : fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] = xbox_ram_line_data ;
     1 : fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] = xbox_ram_line_data ;    
