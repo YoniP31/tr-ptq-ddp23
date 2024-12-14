@@ -58,24 +58,25 @@ interface uart_bus
  
  bit done = 0 ;
 
- string pyshell_str                  = "$pyshell"                  ;
- string pyshell_quit_str             = "$pyshell quit"             ; 
- string pyshell_openFile_str         = "$pyshell openFile"         ;
- string pyshell_closeFile_str        = "$pyshell closeFile"        ;
- string pyshell_fgets_str            = "$pyshell fgets"            ;
- string pyshell_fgetln_str           = "$pyshell fgetln"           ; 
- string pyshell_fgetHexF_str         = "$pyshell fgetHexF"         ;
- string pyshell_socStartFgetHexF_str = "$pyshell socStartFgetHexF" ;
- string pyshell_socCheckFgetHexF_str = "$pyshell socCheckFgetHexF" ;
- string pyshell_socStartFputHexF_str = "$pyshell socStartFputHexF" ;
- string pyshell_socCheckFputHexF_str = "$pyshell socCheckFputHexF" ; 
- string pyshell_accessFile_str       = "$pyshell accessFile"       ;
- string pyshell_sysCall_str          = "$pyshell sysCall"          ;
+ string pyshell_str                     = "$pyshell"                  ;
+ string pyshell_quit_str                = "$pyshell quit"             ; 
+ string pyshell_openFile_str            = "$pyshell openFile"         ;
+ string pyshell_closeFile_str           = "$pyshell closeFile"        ;
+ string pyshell_fgets_str               = "$pyshell fgets"            ;
+ string pyshell_fgetln_str              = "$pyshell fgetln"           ; 
+ string pyshell_fgetHexF_str            = "$pyshell fgetHexF"         ;
+ string pyshell_socStartFgetHexF_str    = "$pyshell socStartFgetHexF" ;
+ string pyshell_socCheckFgetHexF_str    = "$pyshell socCheckFgetHexF" ;
+ string pyshell_socStartFputHexF_str    = "$pyshell socStartFputHexF" ;
+ string pyshell_socCheckFputHexF_str    = "$pyshell socCheckFputHexF" ; 
+ string pyshell_accessFile_str          = "$pyshell accessFile"       ;
+ string pyshell_sysCall_str             = "$pyshell sysCall"          ;
+ string pyshell_set_xmem_mode_oel_str    = "$pyshell setXmemMoel"     ;
 
 //------------------------------------------------------
    
   logic [7:0]       character,ms_char,ls_char;
-  string           string_from_uart = "" ;
+  string            string_from_uart = "" ;
   logic             parity;
   integer           string_from_uart_head_charnum = 0 ;
   logic [31:0]      dpi_ret_val ;  // dpi tasks return values
@@ -94,8 +95,9 @@ interface uart_bus
   int pyshell_cmd_start_idx = 0 ;
   
   string pyshell_cmd_str ; 
-
   
+  logic xmem_mode_oel_on = 0 ; // XBOX tcm odd-even memories per line address mode (such as used by mannix)
+   
   initial begin  
     //$display("\n\nUART TB INFO: BAUDRATE = %d , CLK_DIV_CNTR =%d" , BAUDRATE ,CLK_DIV_CNTR) ;
     $display("\n\n%t UART TB INFO: BAUDRATE = %d" , $time, BAUDRATE) ;
@@ -839,8 +841,17 @@ interface uart_bus
          $display("TB: System Call executing %s",sysCmdStr);        
          $system(sysCmdStr) ;
               
+//--------------------------------------------------------------------------------------------------
+
+   
+  end else if (str.substr(0,pyshell_set_xmem_mode_oel_str.len()-1)==pyshell_set_xmem_mode_oel_str)  begin
+  
+         // handling pyshell_set_xmem_mode_oel_str
+         xmem_mode_oel_on = 1 ;
+         $display("TB: Switched to XBOX Memories Odd-Even Line Mode");                     
   end
-        
+
+
  endtask
 
 //--------------------------------------------------------------

@@ -41,6 +41,8 @@ signed int bm_fget_dec_val(int filePtr);
 
 void bm_dump_hex_file (int file_id, char * buf, int num_bytes);
 
+void bm_set_xmem_oel_mode();
+
 int bm_load_hex_file (int file_id, int num_bytes , unsigned char * buf);
 
 void bm_start_soc_load_hex_file (int file_id, int num_bytes , unsigned char * buf) ;

@@ -975,6 +975,13 @@ int bm_check_soc_load_hex_file () {
 
 //--------------------------------------------------------
 
+// Switched to XBOX Memories Mode to odd-even-line 
+void bm_set_xmem_oel_mode() {
+   bm_printf("$pyshell setXmemMoel\n");
+}
+
+//--------------------------------------------------------
+
 
 // Non-blocking hex file store,
 // SW issue store, and check completion by polling using bm_check_soc_store_hex_file function
