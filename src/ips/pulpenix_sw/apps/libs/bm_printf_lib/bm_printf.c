@@ -977,7 +977,14 @@ int bm_check_soc_load_hex_file () {
 
 // Switched to XBOX Memories Mode to odd-even-line 
 void bm_set_xmem_oel_mode() {
-   bm_printf("$pyshell setXmemMoel\n");
+   bm_printf("$pyshell setXmemMoel\n"); // Mainly to inform TB for correct pseudo load/store
+   
+   // Switch XBOX HW to XBOX Memories Mode to odd-even-line
+   // TODO: REGS addresses to be moved to some common file.
+   unsigned char * XBOX_APB_BASE_ADDR = (unsigned char * )0x1A400000 ;  // APB MAPPED accelerator address space.
+   int xbox_cmn_reg_base_idx = 32 ;   
+   unsigned char * XBOX_MODE_REG_ADDR = XBOX_APB_BASE_ADDR+(xbox_cmn_reg_base_idx*4) ;
+   *((volatile unsigned int *)XBOX_MODE_REG_ADDR) = 1 ;
 }
 
 //--------------------------------------------------------

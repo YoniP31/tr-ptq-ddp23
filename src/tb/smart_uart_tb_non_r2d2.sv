@@ -894,10 +894,13 @@ task xbox_tcm_load_byte(input [18:0] addr, input [7:0] val);
   do_print = 0 ;
   if (do_print) $display("task mannix_xbox_tcm_load_byte addr=%-d, val=%02x",addr,val);   
   
-
-  xbox_mem_idx = addr[18:15]    ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
-
-  xbox_ram_line_addr = (addr/32) - 1024*xbox_mem_idx ; // 32 byte per line
+  if (!xmem_mode_oel_on) begin // Default mode
+    xbox_mem_idx = addr[18:15]  ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
+    xbox_ram_line_addr = (addr/32) - 1024*xbox_mem_idx ; // 32 byte per line
+  end else begin  // Switched to XBOX Memories Mode to odd-even-line
+    xbox_mem_idx = addr[6]  ;  // Currently only two XBOX memories supported selected per 32B line odd/even address
+    xbox_ram_line_addr = addr/(32*2); // line address , either odd or even.
+  end  
     
   case (xbox_mem_idx) // NEED TO MANUALLY ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed 
    0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
@@ -921,10 +924,15 @@ task xbox_tcm_get_byte(input [18:0] addr, output [7:0] val);
   int xbox_ram_line_addr ;
   logic [255:0] xbox_ram_line_data ;
     
-  xbox_mem_idx = addr[18:15]    ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
+  if (!xmem_mode_oel_on) begin // Default mode
+    xbox_mem_idx = addr[18:15]  ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
+    xbox_ram_line_addr = (addr/32) - 1024*xbox_mem_idx ; // 32 byte per line
+  end else begin  // Switched to XBOX Memories Mode to odd-even-line
+    xbox_mem_idx = addr[6]  ;  // Currently only two XBOX memories supported selected per 32B line odd/even address
+    xbox_ram_line_addr = addr/(32*2); // line address , either odd or even.
+  end  
 
-  xbox_ram_line_addr = (addr/32) - 1024*xbox_mem_idx ; // 32 byte per line
-  
+
   case (xbox_mem_idx) // NEED TO MANUALLY ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed 
    0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
    1 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
