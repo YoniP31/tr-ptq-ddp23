@@ -380,6 +380,7 @@ interface uart_bus
    bit soc_load_comment_on ;
    
    int soc_store_byte_cnt ;
+   int bytes_per_store_line_cnt;
    bit soc_store_done ;
     
    integer sys_task_code ;
@@ -715,11 +716,14 @@ interface uart_bus
    // BACK DOOR STORE FROM: fpgnix_tb.fpgnix.msystem.core_region_i.data_mem.alt16384x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[0:16383]
 
          automatic string numBytesStr ;
+         automatic string numBytesPerLineStr ;
          automatic string bufAddrStr ;         
          automatic int comma1_idx  ;
-         automatic int comma2_idx  ;         
+         automatic int comma2_idx  ;   
+         automatic int comma3_idx  ;            
          automatic int rightp_idx  ;
          automatic int numBytes  ;
+         automatic int numBytsPerLine ;
          automatic int bufAddr ;
          automatic int byteAddr ;         
          automatic int ramAddr ; 
@@ -738,12 +742,16 @@ interface uart_bus
 
          comma1_idx = str_find_char (.str(str),.start_idx(0),.c(","));
          comma2_idx = str_find_char (.str(str),.start_idx(comma1_idx+1),.c(","));
+         comma3_idx = str_find_char (.str(str),.start_idx(comma2_idx+1),.c(","));
          rightp_idx = str_find_char (.str(str),.start_idx(0),.c(")")) ;
          
          numBytesStr =  str.substr(comma1_idx+1,comma2_idx-1) ; 
          $sscanf(numBytesStr, "%d", numBytes);
-                 
-         bufAddrStr =  str.substr(comma2_idx+1,rightp_idx-1) ; 
+ 
+         numBytesPerLineStr =  str.substr(comma2_idx+1,comma3_idx-1) ; 
+         $sscanf(numBytesPerLineStr, "%d", numBytsPerLine);
+ 
+         bufAddrStr =  str.substr(comma3_idx+1,rightp_idx-1) ; 
          $sscanf(bufAddrStr, "%h", bufAddr);       
          if (fileNumChar=="-") begin
             $stop();        
@@ -754,6 +762,7 @@ interface uart_bus
             fputHexF_file_ptr = file_ptrs[fputHexF_file_int] ;
             soc_store_done = 0 ;
             soc_store_byte_cnt = 0 ;
+            bytes_per_store_line_cnt = 0 ;
             
             // Initial byte addr
             if (bufAddr inside {[`MIN_XCORE_DMEM:`MAX_XCORE_DMEM]}) // TCM data memory access
@@ -777,10 +786,14 @@ interface uart_bus
                      $display("ERROR smart_uart_tb_non_r2d2.sv : pyshell_socStartFputHexF address %08x out of supported range",bufAddr) ;
                     end
                     
-                     $fwrite(fputHexF_file_ptr,"%h\n",fputHexF_val) ;
-                    
+                    $fwrite(fputHexF_file_ptr,"%h",fputHexF_val) ;
+                    soc_store_byte_cnt = soc_store_byte_cnt+1 ;                    
+                    if (bytes_per_store_line_cnt==numBytsPerLine)  $fwrite(fputHexF_file_ptr,"\n") ;   
+                    else $fwrite(fputHexF_file_ptr," ") ;
+                 
                     byteAddr = byteAddr+1 ;
-                    soc_store_byte_cnt = soc_store_byte_cnt+1 ;
+                    
+                    bytes_per_store_line_cnt = bytes_per_store_line_cnt+1 ;
                       if (soc_store_byte_cnt==numBytes) begin
                        soc_store_done = 1 ;
                       end                      

@@ -49,7 +49,7 @@ void bm_start_soc_load_hex_file (int file_id, int num_bytes , unsigned char * bu
 
 int bm_check_soc_load_hex_file () ;
 
-void bm_start_soc_store_hex_file (int file_id, int num_bytes , unsigned char * buf) ;
+void bm_start_soc_store_hex_file (int file_id, int num_bytes , int num_bytes_per_output_line, unsigned char * buf) ;
 
 int bm_check_soc_store_hex_file () ;
 

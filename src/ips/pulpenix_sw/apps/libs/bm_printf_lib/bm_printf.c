@@ -993,12 +993,12 @@ void bm_set_xmem_oel_mode() {
 // Non-blocking hex file store,
 // SW issue store, and check completion by polling using bm_check_soc_store_hex_file function
 
-void bm_start_soc_store_hex_file (int file_id, int num_bytes , unsigned char * buf) {    
+void bm_start_soc_store_hex_file (int file_id, int num_bytes , int num_bytes_per_output_line, unsigned char * buf) {    
 
     #ifdef FPGA_EMUL
-    bm_printf("$pyshell socStartFputHexF(%d,%d,0x%x)\n",file_id, num_bytes, buf);	// For pyshell
+    bm_printf("$pyshell socStartFputHexF(%d,%d,%d,0x%x)\n",file_id, num_bytes, num_bytes_per_output_line, buf);	// For pyshell
     #else    
-    bm_printf("$pyshell socStartFputHexF(%d,%d,%x)\n",file_id, num_bytes, buf);		// For verilog TB
+    bm_printf("$pyshell socStartFputHexF(%d,%d,%d,%x)\n",file_id, num_bytes, num_bytes_per_output_line, buf);	// For verilog TB
     #endif
 	
 }
