@@ -928,7 +928,7 @@ task xbox_tcm_get_byte(input [18:0] addr, output [7:0] val);
     xbox_mem_idx = addr[18:15]  ;  // Regardless of actual size , each memory instance has 1K lines space , each 32 bytes
     xbox_ram_line_addr = (addr/32) - 1024*xbox_mem_idx ; // 32 byte per line
   end else begin  // Switched to XBOX Memories Mode to odd-even-line
-    xbox_mem_idx = addr[6]  ;  // Currently only two XBOX memories supported selected per 32B line odd/even address
+    xbox_mem_idx = addr[5]  ;  // Currently only two XBOX memories supported selected per 32B line odd/even address
     xbox_ram_line_addr = addr/(32*2); // line address , either odd or even.
   end  
 
