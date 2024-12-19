@@ -773,30 +773,34 @@ interface uart_bus
           
             while (!soc_store_done) begin
                                                                            
-                    if (bufAddr inside {[`MIN_XCORE_DMEM:`MAX_XCORE_DMEM]}) begin // TCM data memory access (non xbox)
-                    
-                       ramAddr = byteAddr/4 ;
-                       data_word = fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.data_mem.alt49152x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[ramAddr] ;
-                       fputHexF_val = data_word[8*(byteAddr%4)+:8]  ;
-                       
-                    end else if (bufAddr inside {[`MIN_XBOX_TCM_DMEM:`MAX_XBOX_TCM_DMEM]}) begin  // xbox as tcm memory load                          
-                        xbox_tcm_get_byte(byteAddr , fputHexF_val);
+                if (bufAddr inside {[`MIN_XCORE_DMEM:`MAX_XCORE_DMEM]}) begin // TCM data memory access (non xbox)
+                
+                   ramAddr = byteAddr/4 ;
+                   data_word = fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.data_mem.alt49152x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[ramAddr] ;
+                   fputHexF_val = data_word[8*(byteAddr%4)+:8]  ;
+                   
+                end else if (bufAddr inside {[`MIN_XBOX_TCM_DMEM:`MAX_XBOX_TCM_DMEM]}) begin  // xbox as tcm memory load                          
+                    xbox_tcm_get_byte(byteAddr , fputHexF_val);
             
-                    end else begin
-                     $display("ERROR smart_uart_tb_non_r2d2.sv : pyshell_socStartFputHexF address %08x out of supported range",bufAddr) ;
-                    end
-                    
-                    $fwrite(fputHexF_file_ptr,"%h",fputHexF_val) ;
-                    soc_store_byte_cnt = soc_store_byte_cnt+1 ;                    
-                    if (bytes_per_store_line_cnt==numBytsPerLine)  $fwrite(fputHexF_file_ptr,"\n") ;   
-                    else $fwrite(fputHexF_file_ptr," ") ;
-                 
-                    byteAddr = byteAddr+1 ;
-                    
-                    bytes_per_store_line_cnt = bytes_per_store_line_cnt+1 ;
-                      if (soc_store_byte_cnt==numBytes) begin
-                       soc_store_done = 1 ;
-                      end                      
+                end else begin
+                 $display("ERROR smart_uart_tb_non_r2d2.sv : pyshell_socStartFputHexF address %08x out of supported range",bufAddr) ;
+                end
+                
+                $fwrite(fputHexF_file_ptr,"%h",fputHexF_val) ;
+                soc_store_byte_cnt ++ ; 
+                bytes_per_store_line_cnt ++ ; 
+                
+                if (bytes_per_store_line_cnt==numBytsPerLine)  begin                    
+                   $fwrite(fputHexF_file_ptr,"\n") ;
+                   bytes_per_store_line_cnt = 0 ;                       
+                end                    
+                else $fwrite(fputHexF_file_ptr," ") ;
+                
+                byteAddr = byteAddr+1 ;               
+                
+                  if (soc_store_byte_cnt==numBytes) begin
+                   soc_store_done = 1 ;
+                  end                      
 
             end // while            
 
