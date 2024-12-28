@@ -657,7 +657,7 @@ signed int dec_str_to_int (char * s) {
 		if  ((c>='0') && (c<='9')) 
             cval = c - '0' ;
         else {
-		  bm_printf("\nERROR dec_str_to_int got a non decimal digit char.\n") ;
+		  bm_printf("\nERROR dec_str_to_int got a non decimal digit for string: %s\n",s) ;
 		  return 0 ;
         }									
 		val = (val*10) + (unsigned int) cval ;	 
@@ -1096,15 +1096,11 @@ int bm_memcmp (unsigned char * mem_ptr1, unsigned char * mem_ptr2, int count) {
 
 int bm_strcmp (char *s1, char *s2) {
   unsigned char c1, c2;
-  do
-    {
+  do {
       c1 = (unsigned char) *s1++;
       c2 = (unsigned char) *s2++;
-      if (c1 == 0)
-        return c1 - c2;
-    }
-  while (c1 == c2);
-  return c1 - c2;
+  } while ((c1==c2) && (c1!=0) && (c2!=0)) ;
+  return (c1==c2);
 }
 
 //----------------------------------------------------------------------------------------

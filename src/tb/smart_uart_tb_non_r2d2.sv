@@ -469,8 +469,8 @@ interface uart_bus
             fgets_str = "" ; 
 
             sys_task_code = $fscanf(fgets_file_ptr,"%s",fgets_str); // Read till encountering a white-space.
-                                                   
-            for (fgets_str_idx=0 ; fgets_str_idx <= fgets_str.len()-1 ; fgets_str_idx++) begin       
+            if (sys_task_code==-1) send_char(8'hFF) ;   // Indicate EOF           
+            else for (fgets_str_idx=0 ; fgets_str_idx <= fgets_str.len()-1 ; fgets_str_idx++) begin       
               send_char(fgets_str.getc(fgets_str_idx)) ; 
             end  // for        
             send_char(0) ; // to close string (line treated as string)          
