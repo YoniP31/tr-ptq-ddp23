@@ -322,7 +322,8 @@ interface uart_bus
    end  // always    
   
   task send_char(input logic [7:0] c);
-    int i;
+
+    int i;  
 
     // start bit
     tx = 1'b0;
@@ -384,7 +385,7 @@ interface uart_bus
    bit soc_store_done ;
     
    integer sys_task_code ;
-   
+  
   if (str.substr(0,pyshell_quit_str.len()-1)==pyshell_quit_str) begin // stop simulation on pyshell quit
 
              $write("$pyshell quitApp() triggred by SW , stopping simulation\n");
@@ -613,7 +614,7 @@ interface uart_bus
 
          automatic logic [7:0] test_next_char ;
          automatic string dummy_str ;
-                
+                                
          fileNum_StrIdx =  str_find_char (.str(str),.start_idx(0),.c("(")) ;
          fileNumChar   = str.getc(fileNum_StrIdx+1) ;
 
@@ -698,7 +699,7 @@ interface uart_bus
    end  else if (str.substr(0,pyshell_socCheckFgetHexF_str.len()-1)==pyshell_socCheckFgetHexF_str)  begin
 
         if (soc_load_done)  begin
-            automatic string soc_load_byte_cnt_str ;
+            automatic string soc_load_byte_cnt_str = "";
             automatic int sld_str_idx ;
             $sformat(soc_load_byte_cnt_str,"%x",soc_load_byte_cnt);
             for (sld_str_idx=0 ; sld_str_idx < soc_load_byte_cnt_str.len() ; sld_str_idx++) 
@@ -736,7 +737,7 @@ interface uart_bus
          automatic logic [31:0] data_word ;         
          automatic logic [63:0] data_64b_word ;         
          automatic logic [255:0] data_xbox_mem_line ;          
-      
+           
          fileNum_StrIdx =  str_find_char (.str(str),.start_idx(0),.c("(")) ;
          fileNumChar   = str.getc(fileNum_StrIdx+1) ;
 

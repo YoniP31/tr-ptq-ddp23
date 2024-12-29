@@ -626,7 +626,7 @@ unsigned int hex_str_to_uint (char * s) {
              		((c>='a') && (c<='f')) ? 10 + c - 'a' : 'X')) ;
 
         if (cval=='X') {
-		   bm_printf("\nERROR reading into hex a non hex char.\n") ;
+		   bm_printf("\nERROR hex_str_to_uint reading into hex a non hex char in string: %s ; c=%d\n",s,c) ;
 		   return 0 ;
 		}				
 					
@@ -962,11 +962,12 @@ int bm_check_soc_load_hex_file () {
     bm_printf("$pyshell socCheckFgetHexF()\n");	
 	
     // completion indication and Number of actual loaded files (if completed is returned over uart)
-    while (((char)(hex_str[hex_str_idx]=uart_getchar())!=(char)0xFF)) hex_str_idx++ ;
-
+    while (((char)(hex_str[hex_str_idx]=uart_getchar())!=(char)0xFF)) {
+        hex_str_idx++ ;
+    }
     if (hex_str_idx==0) return 0 ; // Load not Completed
     else {          
-      hex_str[hex_str_idx]=0 ; // terminate string    
+      hex_str[hex_str_idx]=0 ; // terminate string         
       byte_cnt = hex_str_to_uint (hex_str) ;          
       return byte_cnt  ;
     }
