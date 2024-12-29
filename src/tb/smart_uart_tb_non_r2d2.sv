@@ -389,7 +389,7 @@ interface uart_bus
   if (str.substr(0,pyshell_quit_str.len()-1)==pyshell_quit_str) begin // stop simulation on pyshell quit
 
              $write("$pyshell quitApp() triggred by SW , stopping simulation\n");
-             $stop() ;
+             $finish() ;
 
 //-------------------------------------------------------------------------------------------------
 
