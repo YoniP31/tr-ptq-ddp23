@@ -921,15 +921,15 @@ task xbox_tcm_load_byte(input [18:0] addr, input [7:0] val);
   end  
     
   case (xbox_mem_idx) // NEED TO MANUALLY ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed 
-   0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
-   1 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
+   0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi.sp_ram_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
+   1 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi.sp_ram_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
   endcase
 
   xbox_ram_line_data[8*(addr%32)+:8] = val ;
  
   case (xbox_mem_idx) // NEED TO MANUALLY  ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed from 2
-    0 : fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] = xbox_ram_line_data ;
-    1 : fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] = xbox_ram_line_data ;    
+    0 : fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi.sp_ram_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] = xbox_ram_line_data ;
+    1 : fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi.sp_ram_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] = xbox_ram_line_data ;    
   endcase 
 endtask
 
@@ -952,8 +952,8 @@ task xbox_tcm_get_byte(input [18:0] addr, output [7:0] val);
 
 
   case (xbox_mem_idx) // NEED TO MANUALLY ADJUST MEM TYPE AND ADD A CASE PER INSTANCE UP TO xbox.NUM_MEMS in case changed 
-   0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
-   1 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi_256.sp_ram_x256_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
+   0 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[0].lpi.sp_ram_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
+   1 : xbox_ram_line_data  = fpgnix_tb.fpgnix.xbox.xbox_mfarm.mem_inst[1].lpi.sp_ram_be.altsyncram_component.m_default.altsyncram_inst.mem_data[xbox_ram_line_addr] ;
   endcase
 
   val = xbox_ram_line_data[8*(addr%32)+:8]  ;
