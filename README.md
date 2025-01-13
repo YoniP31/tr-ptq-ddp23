@@ -4,14 +4,20 @@ First time setup (just once)
 
 open a terminal and enter following commands   
 
-tsmc65  
+```bash
+# RC3 Cloud environment:
+tsmc65
+export DDP23_USER_WS=/data/project/tsmc65/users/$USER/ws
 
-mkdir  /data/project/tsmc65/users/$USER/ws/ddp23  
+# Enics environment (Aplicable only for Enics Labs system users) :
+generic
+setenv DDP23_USER_WS /project/generic/users/$USER/ws
 
-cd  /data/project/tsmc65/users/$USER/ws/ddp23  
+# All environments
+mkdir  $DDP23_USER_WS/ddp23 
+cd  $DDP23_USER_WS/ddp23 
+```
 
-
- 
 
 git clone  https://gitlab.com/udik/ddp23_pnx.git  
 gitlab username and password might be required  
@@ -19,18 +25,27 @@ gitlab username and password might be required
 Only in case above clone does not work try this:  
 git clone git@gitlab.com:udik/ddp23_pnx.git  
 
+```
 mkdir sim  
-  
-Edit ~/.bashrc  (This file automatically runs every time you open a terminal)  
+ 
+Cloud users: Edit ~/.bashrc  
+Enics users: Edit ~/.cshrc 
+ (This file automatically runs every time you open a terminal)  
 You may invoke editing the file with vscode by  
-code ~/.bashrc  
-Carefully add this line to the end of the file:  
+code ~/.bashrc  (or code ~/.cshrc for Enics users)  
+Carefully add these lines to the end of the file:  
 
-source /data/project/tsmc65/users/$USER/ws/ddp23/ddp23_pnx/cloud_setup.sh  
+Cloud users:
+export DDP23_USER_WS=/data/project/tsmc65/users/$USER/ws
+source $DDP23_USER_WS/ddp23/ddp23_pnx/cloud_setup.sh  
+
+Enics Users:
+setenv DDP23_USER_WS /project/generic/users/$USER/ws
+source $DDP23_USER_WS/ddp23/ddp23_pnx/nx_setup.sh 
 
 Save and close the file  
 close all terminal and open a new one to proceed.  
-
+```
 
 Helloworld Simulation
 ---------------------
