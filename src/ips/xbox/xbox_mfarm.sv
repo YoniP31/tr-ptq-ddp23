@@ -121,9 +121,9 @@ assign xbox_dmem_rdata = soc_data_out  ;
             assign m_rd_en = xlr_mem_rd[i] || (soc_rd && soc_addr_this_mem); 
             assign m_clken = m_wr_en | m_rd_en ;
                        
-            if (LINES_PER_MEM==1024)  begin : lpi_1024 
+            if (LINES_PER_MEM==1024)  begin : lpi
             
-            altera_sp_ram_1024x256_be sp_ram_x256_be (            
+            altera_sp_ram_1024x256_be sp_ram_be (            
                .address(m_addr[LOG2_LINES_PER_MEM-1:0]),  
                .byteena(m_be[31:0]), 
                .clken(m_clken),     
@@ -132,9 +132,9 @@ assign xbox_dmem_rdata = soc_data_out  ;
                .wren(m_wr_en),     
                .q(m_8x32_data_out)); 
                
-            end else if (LINES_PER_MEM==256)  begin  : lpi_256 
+            end else if (LINES_PER_MEM==256)  begin  : lpi
             
-            altera_sp_ram_256x256_be sp_ram_x256_be (            
+            altera_sp_ram_256x256_be sp_ram_be (            
                .address(m_addr[LOG2_LINES_PER_MEM-1:0]),  
                .byteena(m_be[31:0]), 
                .clken(m_clken),     
