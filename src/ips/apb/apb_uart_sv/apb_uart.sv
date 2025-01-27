@@ -390,8 +390,13 @@ logic ocd_tx_ready;
             regs_q[LSR]       <= 8'h60;
             regs_q[MSR]       <= 8'h0;
             regs_q[SCR]       <= 8'h0;
-            regs_q[DLM + 'd8] <= 8'h1;
-            regs_q[DLL + 'd8] <= 8'h5a;
+
+            // default {dlm,dll} at reset to baudrate d 115200 @ 10MHz
+            // = int((10*1000000/115200)-1) = 85 = 0x55
+            // Use 0x15a for 40MHz
+            
+            regs_q[DLM + 'd8] <= 8'h0 ;
+            regs_q[DLL + 'd8] <= 8'h55 ;          
 
             trigger_level_q <= 2'b10;
             tx_fifo_clr_q   <= 1'b1;

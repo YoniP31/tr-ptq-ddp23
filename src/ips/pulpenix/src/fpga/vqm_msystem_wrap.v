@@ -105,7 +105,7 @@ msystem msystem (
                  .clk_sys               (clk_sys),                
                  .rstn_sys              (rstn_sys),              
                  .apor_n                (apor_n),               
-                 .clk_ref               (clk10),                
+                 .clk_ref               (clk_ref),                
                  .regfile_select_i      ('h1),                  
                  .instr_ram_sel_i       ('h0),                  
                  .data_ram_sel_i        ('h0),                  

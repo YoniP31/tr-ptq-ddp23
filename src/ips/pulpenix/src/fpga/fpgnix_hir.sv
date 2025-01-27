@@ -163,6 +163,7 @@ vqm_msystem_wrap vqm_msystem_wrap (
 
     .clk_sys      (clk10),
     .rstn_sys     (rstn_10),
+    .clk_ref      (clk10), // Propagates to dm debug module, TODO: further investigate.
     .apor_n       (apor_n),
     .enable_core  (enable_core),   
     .ndmreset     (ndmreset),    
