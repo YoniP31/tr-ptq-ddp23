@@ -396,7 +396,7 @@ logic ocd_tx_ready;
             // Use 0x15a for 40MHz
             
             regs_q[DLM + 'd8] <= 8'h0 ;
-            regs_q[DLL + 'd8] <= 8'h55 ;          
+            regs_q[DLL + 'd8] <= 8'h55 ;   
 
             trigger_level_q <= 2'b10;
             tx_fifo_clr_q   <= 1'b1;
