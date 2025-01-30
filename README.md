@@ -8,14 +8,14 @@ open a terminal and enter following commands
 # RC3 Cloud environment:
 tsmc65
 export DDP23_USER_WS=/data/project/tsmc65/users/$USER/ws
+mkdir  $DDP23_USER_WS/ddp23 
+cd  $DDP23_USER_WS/ddp23 
 
 # Enics environment (Aplicable only for Enics Labs system users) :
 generic
 setenv DDP23_USER_WS /project/generic/users/$USER/ws
-
-# All environments
-mkdir  $DDP23_USER_WS/ddp23 
-cd  $DDP23_USER_WS/ddp23 
+mkdir  $DDP23_USER_WS/ddp23_pulpenix 
+cd  $DDP23_USER_WS/ddp23_pulpenix
 ```
 
 
