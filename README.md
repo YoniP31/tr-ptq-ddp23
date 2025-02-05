@@ -79,3 +79,11 @@ ddp23_make APP=helloworld
 
 Your modification should be noticed in the outcome simulation print.
 
+Running with DDR interface enabled  
+------------------------------------
+
+**Real DDR simulated, extremely slow runtime**  
+ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC"
+
+**Pseudo DDR simulated, much faster runtime**  
+ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR"
