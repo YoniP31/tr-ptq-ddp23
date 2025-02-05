@@ -126,6 +126,19 @@ module sp_ram_wrap
                       .q       ( rdata_o                )
                       );
                       
+
+    end else if (RAM_SIZE==120*1024 && DATA_WIDTH==128) begin : alt7680x128   // 120KB
+       altera_sram_7680x128 #(.init_file(init_file))
+       altera_sram_i (
+                      .address ( addr_i[ADDR_WIDTH-1:0] ),
+                      .byteena ( be_i & {(DATA_WIDTH/8){we_i}}       ),
+                      .clken   ( en_i                   ),
+                      .clock   ( clk                    ),
+                      .data    ( wdata_i                ),
+                      .wren    ( we_i                   ),
+                      .q       ( rdata_o                )
+                      );
+
                      
     end else if (RAM_SIZE==192*1024 && DATA_WIDTH==128) begin : alt12288x128   // 192KB
        altera_sram_12288x128 #(.init_file(init_file))

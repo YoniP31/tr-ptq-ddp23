@@ -33,6 +33,7 @@ add_file ./altera_sram_16384x128.v
 add_file ./altera_sram_8192x32.v
 add_file ./altera_sram_12288x128.v
 add_file ./altera_sram_10240x128.v
+add_file ./altera_sram_7680x128.v
 add_file ./altera_sram_49152x32.v
 
 add_file ./pll.v
