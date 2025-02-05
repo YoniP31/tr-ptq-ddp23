@@ -72,7 +72,8 @@ void store_to_ddr(volatile unsigned int * soc_start_addr,   // Recommended for p
       for (int j=3;j>=0;j--) {
           
             unsigned int val = soc_start_addr[(i*4)+j] ;
-            gpp_ddr_buf[(i*4)+j] = val ;             
+            // gpp_ddr_buf[(i*4)+j] = val ; // Prev Error fixed 
+            gpp_ddr_buf[j] = val ; // Prev Error fixed 
             if (do_print) bm_printf("%08X ",val) ;
       }
       
@@ -117,7 +118,7 @@ void load_from_ddr(volatile unsigned int * soc_start_addr,   // Recommended for 
       
       // Copy 4 words (128b) intermediate buffer to desired soc address
       for (int j=3;j>=0;j--) {                             
-            unsigned int val = gpp_ddr_buf[(i*4)+j]    ;
+            unsigned int val = gpp_ddr_buf[j] ; // prev error fixed : gpp_ddr_buf[(i*4)+j] ;
             soc_start_addr[(i*4)+j] = val ;             
             if (do_print) bm_printf("%08X ",val) ;
       } 
@@ -170,7 +171,7 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
 
 void ddr_dump_to_hex_file (int file_id, int num_bytes , unsigned int ddr_addr, int num_bytes_per_first_line, int num_bytes_per_non_first_line) {
   
-  char do_print = 0 ; 
+  char do_print = 1 ; 
     
   unsigned char buf [FILE_TO_DDR_BUF_NUM_BYTES] ; 
   
