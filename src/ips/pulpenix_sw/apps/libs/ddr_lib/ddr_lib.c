@@ -12,8 +12,9 @@
 // Interface to FPFNIX DDR interface hardware
 // Should correspond to .../ips/ddr/ddr2_read_write.v 
 
-enum {SOC_CMD_STORE, SOC_CMD_LOAD} soc_cmd_t ;   
-enum {DDR_INIT,DDR_IDLE, DDR_WRITE, DDR_READ} state_t ;
+// Should exactly match ddr2_read_write.v
+typedef enum {SOC_CMD_STORE, SOC_CMD_LOAD} soc_cmd_t ;   
+typedef enum {DDR_INIT,DDR_IDLE, DDR_WRITE, DDR_READ} state_t ;
  
 typedef union { 
   struct soc_ddr_cmd_fields {
@@ -27,25 +28,38 @@ typedef union {
 
 //----------------------------------------------------------------------------------------
 
+char pol_till_ddr_not_in_state(state_t state) {
+     
+    // Polling till DDR is ready
+    int pol_max_itr = 100 ; // Timeout num iterations
+    int itr_cnt = 0 ;
+    unsigned int ddr_status = state ;
+    while ((itr_cnt++<pol_max_itr) && (ddr_status==state)) {
+        ddr_status = *GPP_DDR_STATUS_REG_ADDR ;
+        bm_printf("DDR Polling itr#%d : GPP_DDR_STATUS_REG = %08x\n", itr_cnt, ddr_status) ;     
+    }
+    if (itr_cnt==pol_max_itr) {
+        
+        char * state_str = state==DDR_INIT  ? "DDR_INIT"  : (
+                           state==DDR_WRITE ? "DDR_WRITE" : (
+                           state==DDR_READ  ? "DDR_READ"  : "UNKOWN" )); 
+               
+        bm_printf("DDR polling out of ddr state %s FAIL, exceeded max poling iterations\n",state_str) ;
+        return 0 ;
+    } 
+    else {
+        // bm_printf("\nDDR STATUS : DONE\n\n") ; 
+        return 1 ;
+    }  
+}
+
+//----------------------------------------------------------------------------------------
+
+
 char init_ddr() {
-    
-  // Polling till DDR is ready
- int pol_max_itr = 100 ; // Timeout num iterations
- int itr_cnt = 0 ;
- unsigned int ddr_status = DDR_INIT ;
- bm_printf("Polling DDR status reg for checking calibration status\n") ;
- while ((itr_cnt++<pol_max_itr) && (ddr_status==DDR_INIT)) {
-     ddr_status = *GPP_DDR_STATUS_REG_ADDR ;
-     bm_printf("DDR Calibration status Polling itr#%d : GPP_DDR_STATUS_REG = %08x\n", itr_cnt, ddr_status) ;     
- }
- if (itr_cnt==pol_max_itr) {
-     bm_printf("DDR Calibration FAIL, exceeded max poling iterations\n") ;
-     return 0 ;
- } 
- else {
-     bm_printf("\nCALIBRATION STATUS : DONE , DDR READY\n\n") ; 
-     return 1 ;
- }  
+  
+  bm_printf("Initializing DDR performing calibration\n");
+  return pol_till_ddr_not_in_state(DDR_INIT) ;
  
 } 
 
@@ -82,9 +96,11 @@ void store_to_ddr(volatile unsigned int * soc_start_addr,   // Recommended for p
       soc_ddr_cmd.cmd_field.opc  = SOC_CMD_STORE ;  
       *GPP_DDR_CMD_REG_ADDR = soc_ddr_cmd.cmd_word ; 
       
-      unsigned int ddr_status = *GPP_DDR_STATUS_REG_ADDR ;  // TODO: Real Polling on operation done (need to add op_done status bit in hardware)
-                                                            // However it seems like few cycles are needed , thats why this volatile access is at least needed.            
-      
+      // unsigned int ddr_status = *GPP_DDR_STATUS_REG_ADDR ;  // TODO: Real Polling on operation done (need to add op_done status bit in hardware)
+      //                                                       // However it seems like few cycles are needed , that's why this volatile access is at least needed.            
+ 
+      pol_till_ddr_not_in_state(DDR_WRITE) ;
+ 
       if (do_print) bm_printf("from SOC address %08X to DDR address %08X\n",&(soc_start_addr[i*4]),ddr_start_addr+(i*16)) ;
    }
        
@@ -111,8 +127,10 @@ void load_from_ddr(volatile unsigned int * soc_start_addr,   // Recommended for 
       soc_ddr_cmd.cmd_field.opc  = SOC_CMD_LOAD ;  
       *GPP_DDR_CMD_REG_ADDR = soc_ddr_cmd.cmd_word ; 
       
-      unsigned int ddr_status = *GPP_DDR_STATUS_REG_ADDR ;  // TODO: Real Polling on operation done (need to add op_done status bit in hardware)
-                                                            // However it seems like few cycles are needed , that's why this volatile access is at least needed.            
+      // unsigned int ddr_status = *GPP_DDR_STATUS_REG_ADDR ;  // TODO: Real Polling on operation done (need to add op_done status bit in hardware)
+      //                                                       // However it seems like few cycles are needed , that's why this volatile access is at least needed.            
+
+      pol_till_ddr_not_in_state(DDR_READ) ;
    
       if (do_print) bm_printf("DDR_LIB Message: Loading ");
       
@@ -132,12 +150,11 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
   
   // IMPORTANT NOTICE DDR is written in 4 words (16 bytes , 128 bits) chunks granularity
   // 1. It is assumed that ddr_addr is quad word aligned meaning divides by 16.
-  // 2. If num_byte does not divide by 16 then unpredicted garbage round-up values are written to DDR to complete the quad-word chunk  
+  // 2. If num_byte does not divide by 16 then unpredictable garbage round-up values are written to DDR to complete the quad-word chunk  
     
   char do_print = 0 ;
         
   unsigned char buf [FILE_TO_DDR_BUF_NUM_BYTES+4] ; // +4 safety alignment overflow
-
     
   int num_bytes_loaded = 0 ;  // Number of bytes loaded so far
   int itr_num_bytes_transfer = 0 ; // current iteration number of bytes to transfer
@@ -148,7 +165,7 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
    else itr_num_bytes_transfer = num_bytes - num_bytes_loaded ;
 
    bm_start_soc_load_hex_file (file_id, itr_num_bytes_transfer, buf) ;
-   
+        
    int num_loaded = 0 ; // loop till transfer to buffer done , non 0 indicates completion.
    while (num_loaded==0){
 	  num_loaded = bm_check_soc_load_hex_file () ; // num_loaded!=0 indicates completion.

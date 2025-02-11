@@ -67,6 +67,7 @@ output [31:0] soc_ddr_data_out      // output from buffer
  
  // END OF TMP BUFFER/STATUS ACCESS O
  
+ //  Should exactly match ddr_lib.c 
  enum logic [3:0] {SOC_CMD_STORE, SOC_CMD_LOAD} soc_cmd ;   
  enum logic [1:0] {DDR_INIT,DDR_IDLE, DDR_WRITE, DDR_READ} state ;
  

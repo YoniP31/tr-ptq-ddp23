@@ -661,6 +661,8 @@ interface uart_bus
                     end
                  
                     sys_task_code = $fscanf(fgetHexF_file_ptr,"%h",fgetHexF_val);
+                    
+                    //$display("DBG TB fgetHexF_val = %h",fgetHexF_val);
                                        
                     test_next_char = $fgetc(fgetHexF_file_ptr) ;
                     while (test_next_char<=32) test_next_char = $fgetc(fgetHexF_file_ptr) ; // Skip all potential white spaces 
@@ -674,7 +676,9 @@ interface uart_bus
                        ramAddr = byteAddr/4 ;
                        data_word = fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.data_mem.alt49152x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[ramAddr] ;
                        data_word[8*(byteAddr%4)+:8] = fgetHexF_val ;
-                                              
+                       
+                       //$display("DBG TB byteAddr=%h ; ramAddr=%h ; data_word=%h",byteAddr,ramAddr,data_word); 
+                       
                        fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.data_mem.alt49152x32.altera_sram_i.altsyncram_component.m_default.altsyncram_inst.mem_data[ramAddr] = data_word ;
 
                    end else if (bufAddr inside {[`MIN_XBOX_TCM_DMEM:`MAX_XBOX_TCM_DMEM]}) begin  // xbox as tcm memory load                          
