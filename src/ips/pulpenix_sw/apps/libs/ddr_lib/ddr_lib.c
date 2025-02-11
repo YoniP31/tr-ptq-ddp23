@@ -60,13 +60,9 @@ char init_ddr() {
   
   bm_printf("Initializing DDR performing calibration\n");
   return pol_till_ddr_not_in_state(DDR_INIT) ;
- 
 } 
-
  
 //----------------------------------------------------------------------------------------
-
-    
 
 void store_to_ddr(volatile unsigned int * soc_start_addr,   // Recommended for performance but not required to be word address aligned
                   volatile unsigned int   ddr_start_addr,   // TODO! Need to Check: Recommended/Must be be 4 words (128b) address aligned
@@ -146,14 +142,12 @@ void load_from_ddr(volatile unsigned int * soc_start_addr,   // Recommended for 
 
 //----------------------------------------------------------------------------------------
 
-void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr) {
+void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr, char do_print) {
   
   // IMPORTANT NOTICE DDR is written in 4 words (16 bytes , 128 bits) chunks granularity
   // 1. It is assumed that ddr_addr is quad word aligned meaning divides by 16.
   // 2. If num_byte does not divide by 16 then unpredictable garbage round-up values are written to DDR to complete the quad-word chunk  
-    
-  char do_print = 0 ;
-        
+            
   unsigned char buf [FILE_TO_DDR_BUF_NUM_BYTES+4] ; // +4 safety alignment overflow
     
   int num_bytes_loaded = 0 ;  // Number of bytes loaded so far
@@ -183,13 +177,17 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
   }
 }
 
+
 //----------------------------------------------------------------------------------------
 
 
-void ddr_dump_to_hex_file (int file_id, int num_bytes , unsigned int ddr_addr, int num_bytes_per_first_line, int num_bytes_per_non_first_line) {
-  
-  char do_print = 1 ; 
-    
+void ddr_dump_to_hex_file (int file_id, 
+                           int num_bytes , 
+                           unsigned int ddr_addr, 
+                           int num_bytes_per_first_line, 
+                           int num_bytes_per_non_first_line,
+                           char do_print) {
+
   unsigned char buf [FILE_TO_DDR_BUF_NUM_BYTES] ; 
   
   unsigned int * buf_word_addr = (unsigned int *)buf ;
