@@ -11,14 +11,14 @@ module ddr2_read_write # (
 input                        phy_clk,
 input                        rst_n,
 input                        local_init_done,
-output [DDR_ADDR_WIDTH-1:0] local_address,
+output [DDR_ADDR_WIDTH-1:0]  local_address,
 output                       local_burstbegin,
 input                        local_ready,
 output                       local_read_req,
-input  [DDR_DATA_WIDTH-1:0] local_rdata,
+input  [DDR_DATA_WIDTH-1:0]  local_rdata,
 input                        local_rdata_valid,
 output                       local_write_req,
-output [DDR_DATA_WIDTH-1:0] local_wdata,
+output [DDR_DATA_WIDTH-1:0]  local_wdata,
 output                       led,
 
 // SOC System Interface
@@ -69,7 +69,7 @@ output [31:0] soc_ddr_data_out      // output from buffer
  
  //  Should exactly match ddr_lib.c 
  enum logic [3:0] {SOC_CMD_STORE, SOC_CMD_LOAD} soc_cmd ;   
- enum logic [1:0] {DDR_INIT,DDR_IDLE, DDR_WRITE, DDR_READ} state ;
+ enum logic [1:0] {DDR_INIT, DDR_IDLE, DDR_WRITE, DDR_READ} state ;
  
  `ifdef DDR_INTRFC
  
@@ -89,14 +89,14 @@ output [31:0] soc_ddr_data_out      // output from buffer
  wire ddr_write_cond ;
  wire ddr_read_cond ;
  
- // Sync returned local_rdata to soc clock (TODO: inefficient full handshake , should be replaced with fifo or so)
+ // Sync returned local_rdata to soc clock (TODO: inefficient full handshake , should be replaced with FIFO or so)
  
  always @(posedge phy_clk or negedge rst_n) 
   if (!rst_n) begin 
     ddr_rdata_phy_s <= {DDR_DATA_WIDTH{1'b0}};
     ddr_rdata_phy_avail <= 0 ;
   end else begin
-    if (ddr_rd_finished) begin 
+    if (ddr_rd_finished) begin  
        ddr_rdata_phy_s <= local_rdata ;
        ddr_rdata_phy_avail <= 1 ;
     end
@@ -104,7 +104,8 @@ output [31:0] soc_ddr_data_out      // output from buffer
     ddr_rdata_soc_taken_phy_s <= ddr_rdata_soc_taken_phy ;
     if (ddr_rdata_soc_taken_phy_pulse) ddr_rdata_phy_avail <= 0 ;
   end
-  assign ddr_rdata_soc_taken_phy_pulse = !ddr_rdata_soc_taken_phy_s && ddr_rdata_soc_taken_phy ;
+    
+ assign ddr_rdata_soc_taken_phy_pulse = !ddr_rdata_soc_taken_phy_s && ddr_rdata_soc_taken_phy ;
   
  always @(posedge soc_clk or negedge soc_rst_n) 
   if (!rst_n) begin  

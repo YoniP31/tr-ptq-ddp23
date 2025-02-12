@@ -37,7 +37,7 @@ char pol_till_ddr_not_in_state(state_t state) {
 
  
     // Polling till DDR is ready
-    int pol_max_itr = 100 ; // Timeout num iterations
+    int pol_max_itr = 100000 ; // Timeout num iterations
     int itr_cnt = 0 ;
     unsigned int ddr_status = state ;
     while ((itr_cnt++<pol_max_itr) && (ddr_status==state)) {
@@ -45,21 +45,24 @@ char pol_till_ddr_not_in_state(state_t state) {
         if (ddr_do_print) 
           bm_printf("DDR Polling itr#%d : GPP_DDR_STATUS_REG = %08x\n", itr_cnt, ddr_status) ;     
     }
-    if (itr_cnt==pol_max_itr) {
+    if (itr_cnt>pol_max_itr) {
         
         char * state_str = state==DDR_INIT  ? "DDR_INIT"  : (
                            state==DDR_WRITE ? "DDR_WRITE" : (
                            state==DDR_READ  ? "DDR_READ"  : "UNKOWN" )); 
 
-        if (ddr_do_print) 
-          bm_printf("DDR polling out of ddr state %s FAIL, exceeded max poling iterations\n",state_str) ;
-             
+        bm_printf("ERROR: DDR polling out of DDR state %s FAIL, exceeded max poling iterations limit at %d\n",state_str,pol_max_itr) ;
+        bm_quit_app() ;             
         return 0 ;
     } 
+        
     else {
-        // bm_printf("\nDDR STATUS : DONE\n\n") ; 
+        // bm_printf("\nDDR STATUS : DONE\n\n") ;
+        // bm_printf("TMP DBG itr_cnt = %d , state=%d, ddr_status=%d\n",itr_cnt,state,ddr_status);        
         return 1 ;
-    }  
+    } 
+
+    
 }
 
 //----------------------------------------------------------------------------------------
