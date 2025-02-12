@@ -29,22 +29,31 @@ typedef union {
 //----------------------------------------------------------------------------------------
 
 char pol_till_ddr_not_in_state(state_t state) {
-     
+ 
+    char ddr_do_print = FALSE ;
+    #ifdef DDR_DO_PRINT
+    ddr_do_print = TRUE ;
+    #endif
+
+ 
     // Polling till DDR is ready
     int pol_max_itr = 100 ; // Timeout num iterations
     int itr_cnt = 0 ;
     unsigned int ddr_status = state ;
     while ((itr_cnt++<pol_max_itr) && (ddr_status==state)) {
         ddr_status = *GPP_DDR_STATUS_REG_ADDR ;
-        bm_printf("DDR Polling itr#%d : GPP_DDR_STATUS_REG = %08x\n", itr_cnt, ddr_status) ;     
+        if (ddr_do_print) 
+          bm_printf("DDR Polling itr#%d : GPP_DDR_STATUS_REG = %08x\n", itr_cnt, ddr_status) ;     
     }
     if (itr_cnt==pol_max_itr) {
         
         char * state_str = state==DDR_INIT  ? "DDR_INIT"  : (
                            state==DDR_WRITE ? "DDR_WRITE" : (
                            state==DDR_READ  ? "DDR_READ"  : "UNKOWN" )); 
-               
-        bm_printf("DDR polling out of ddr state %s FAIL, exceeded max poling iterations\n",state_str) ;
+
+        if (ddr_do_print) 
+          bm_printf("DDR polling out of ddr state %s FAIL, exceeded max poling iterations\n",state_str) ;
+             
         return 0 ;
     } 
     else {
@@ -86,18 +95,17 @@ void store_to_ddr(volatile unsigned int * soc_start_addr,   // Recommended for p
             gpp_ddr_buf[j] = val ; // Prev Error fixed 
             if (do_print) bm_printf("%08X ",val) ;
       }
-      
+      if (do_print) bm_printf("from SOC address %08X to DDR address %08X\n",&(soc_start_addr[i*4]),ddr_start_addr+(i*16)) ;
+           
       // Issue Store Command per 4 words (128b)         
       soc_ddr_cmd.cmd_field.ddr_addr = ddr_addr+=16 ;
       soc_ddr_cmd.cmd_field.opc  = SOC_CMD_STORE ;  
       *GPP_DDR_CMD_REG_ADDR = soc_ddr_cmd.cmd_word ; 
       
       // unsigned int ddr_status = *GPP_DDR_STATUS_REG_ADDR ;  // TODO: Real Polling on operation done (need to add op_done status bit in hardware)
-      //                                                       // However it seems like few cycles are needed , that's why this volatile access is at least needed.            
- 
+      //                                                       // However it seems like few cycles are needed , that's why this volatile access is at least needed.             
       pol_till_ddr_not_in_state(DDR_WRITE) ;
  
-      if (do_print) bm_printf("from SOC address %08X to DDR address %08X\n",&(soc_start_addr[i*4]),ddr_start_addr+(i*16)) ;
    }
        
 } 
@@ -167,7 +175,9 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
     
    int itr_num_words_transfer = (itr_num_bytes_transfer%4)==0 ? itr_num_bytes_transfer/4 : (itr_num_bytes_transfer/4)+1 ; // Round up number of words
 
-   store_to_ddr((unsigned int *)buf, ddr_addr, itr_num_words_transfer , do_print) ;  
+   store_to_ddr((volatile unsigned int *)buf, 
+                (volatile unsigned int)ddr_addr, 
+                itr_num_words_transfer , do_print) ;  
       
    num_bytes_loaded += itr_num_words_transfer*4 ;
    ddr_addr += itr_num_words_transfer*4 ; 
@@ -203,7 +213,9 @@ void ddr_dump_to_hex_file (int file_id,
 
   // First Chunk transfer
   int itr_num_bytes_transfer = num_bytes > (FILE_TO_DDR_BUF_NUM_WORDS*4) ? FILE_TO_DDR_BUF_NUM_WORDS : num_bytes/4 ;   
-  load_from_ddr(buf_word_addr, ddr_addr, itr_num_bytes_transfer , do_print) ; // Load from file into intermediate buffer
+  load_from_ddr((volatile unsigned int *)buf_word_addr, 
+                (volatile unsigned int)ddr_addr, 
+                itr_num_bytes_transfer , do_print) ; // Load from file into intermediate buffer
 
   bm_access_file(file_id) ;
   while (1) { // will break when done dumping
