@@ -81,12 +81,19 @@ void store_to_ddr(volatile unsigned int * soc_start_addr,   // Recommended for p
                   int                     num_words,        // Must be multiplication of 4, other wise down-rounded with no warning !
                   char                    do_print)         // do print (for debug)                 
 {
+    
+   // bm_printf("DBG store_to_ddr: soc_start_addr=%08x, ddr_start_addr=%08x, num_words=%d\n", 
+   //           soc_start_addr,ddr_start_addr,num_words) ;            
+    
+    
    volatile unsigned int * gpp_ddr_buf = (unsigned int *)GPP_DDR_BUF_START_ADDR ;
    soc_ddr_cmd_t soc_ddr_cmd ;       
    
    unsigned int ddr_addr = ddr_start_addr ;
    
-   for  (int i=0;i<(int)(num_words/4);i++) { 
+   int num_quad_words_to_read = (num_words%4==0) ? num_words : (num_words/4)+1 ;
+  
+   for  (int i=0;i<num_quad_words_to_read;i++) { 
    
       if (do_print) bm_printf("DDR_LIB Message: Storing ");
       
@@ -105,8 +112,6 @@ void store_to_ddr(volatile unsigned int * soc_start_addr,   // Recommended for p
       soc_ddr_cmd.cmd_field.opc  = SOC_CMD_STORE ;  
       *GPP_DDR_CMD_REG_ADDR = soc_ddr_cmd.cmd_word ; 
       
-      // unsigned int ddr_status = *GPP_DDR_STATUS_REG_ADDR ;  // TODO: Real Polling on operation done (need to add op_done status bit in hardware)
-      //                                                       // However it seems like few cycles are needed , that's why this volatile access is at least needed.             
       pol_till_ddr_not_in_state(DDR_WRITE) ;
  
    }
@@ -120,7 +125,11 @@ void load_from_ddr(volatile unsigned int * soc_start_addr,   // Recommended for 
                    volatile unsigned int   ddr_start_addr,   // TODO! Need to Check: Recommended/Must be be 4 words (128b) address aligned
                    int                     num_words,        // Must be multiplication of 4, other wise down-rounded with no warning !
                    char                    do_print)         // do print (for debug)                 
-{        
+{       
+
+   // bm_printf("DBG load_from_ddr: soc_start_addr=%08x, ddr_start_addr=%08x, num_words=%d\n", 
+   //           soc_start_addr,ddr_start_addr,num_words) ;            
+ 
    soc_ddr_cmd_t soc_ddr_cmd ;  
 
    volatile unsigned int * gpp_ddr_buf = (unsigned int *)GPP_DDR_BUF_START_ADDR ;
@@ -134,16 +143,13 @@ void load_from_ddr(volatile unsigned int * soc_start_addr,   // Recommended for 
       soc_ddr_cmd.cmd_field.opc  = SOC_CMD_LOAD ;  
       *GPP_DDR_CMD_REG_ADDR = soc_ddr_cmd.cmd_word ; 
       
-      // unsigned int ddr_status = *GPP_DDR_STATUS_REG_ADDR ;  // TODO: Real Polling on operation done (need to add op_done status bit in hardware)
-      //                                                       // However it seems like few cycles are needed , that's why this volatile access is at least needed.            
-
       pol_till_ddr_not_in_state(DDR_READ) ;
    
       if (do_print) bm_printf("DDR_LIB Message: Loading ");
       
       // Copy 4 words (128b) intermediate buffer to desired soc address
       for (int j=3;j>=0;j--) {                             
-            unsigned int val = gpp_ddr_buf[j] ; // prev error fixed : gpp_ddr_buf[(i*4)+j] ;
+            unsigned int val = gpp_ddr_buf[j] ; 
             soc_start_addr[(i*4)+j] = val ;             
             if (do_print) bm_printf("%08X ",val) ;
       } 
@@ -159,8 +165,15 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
   // 1. It is assumed that ddr_addr is quad word aligned meaning divides by 16.
   // 2. If num_byte does not divide by 16 then unpredictable garbage round-up values are written to DDR to complete the quad-word chunk  
             
-  unsigned char buf [FILE_TO_DDR_BUF_NUM_BYTES+4] ; // +4 safety alignment overflow
-    
+  unsigned char buf [FILE_TO_DDR_BUF_NUM_BYTES+16] ; // +16 safety alignment overflow ... TODO fine tune.
+  
+  // initialize buffer for predictability in case reading unloaded values
+  static char do_init_buf = TRUE ; // Do just once
+  if (do_init_buf) {
+    for (int i=0;i<FILE_TO_DDR_BUF_NUM_BYTES+16;i++) buf[i] = 0 ;
+    do_init_buf = FALSE;        
+  }    
+      
   int num_bytes_loaded = 0 ;  // Number of bytes loaded so far
   int itr_num_bytes_transfer = 0 ; // current iteration number of bytes to transfer
   
