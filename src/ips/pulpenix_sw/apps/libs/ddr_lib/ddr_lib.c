@@ -78,7 +78,7 @@ void store_to_ddr(volatile unsigned int * soc_start_addr,   // Recommended for p
                   int                     num_words,        // Must be multiplication of 4, other wise down-rounded with no warning !
                   char                    do_print)         // do print (for debug)                 
 {
-   unsigned int * gpp_ddr_buf = (unsigned int *)GPP_DDR_BUF_START_ADDR ;
+   volatile unsigned int * gpp_ddr_buf = (unsigned int *)GPP_DDR_BUF_START_ADDR ;
    soc_ddr_cmd_t soc_ddr_cmd ;       
    
    unsigned int ddr_addr = ddr_start_addr ;
@@ -120,7 +120,7 @@ void load_from_ddr(volatile unsigned int * soc_start_addr,   // Recommended for 
 {        
    soc_ddr_cmd_t soc_ddr_cmd ;  
 
-   unsigned int * gpp_ddr_buf = (unsigned int *)GPP_DDR_BUF_START_ADDR ;
+   volatile unsigned int * gpp_ddr_buf = (unsigned int *)GPP_DDR_BUF_START_ADDR ;
 
    unsigned int ddr_addr = ddr_start_addr ;
     
