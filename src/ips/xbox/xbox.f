@@ -5,3 +5,20 @@ $PULP_ENV/src/ips/xbox/xbox_xlr_aa.sv
 $PULP_ENV/src/ips/xbox/xbox_xlr_dmy1.sv
 $PULP_ENV/src/ips/xbox/xbox_xlr_dmy2.sv
 $PULP_ENV/src/ips/xbox/xbox_xlr_dmy3.sv
+$PULP_ENV/src/ips/xbox/xbox_xlr_swiglu.sv
+
+// tr_swiglu dependencies
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/alpha_stabilizer.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/piped_max.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/scalar_sub.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/shared_lut_rom.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/symmetry_modifier.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/vec_mul.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/post_ln_modifier.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/pre_ln_modifier.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/quadratic_divider.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/round.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_backbone_wrapper.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_exp_alu.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_ln_alu.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_swiglu/tr_swiglu.sv

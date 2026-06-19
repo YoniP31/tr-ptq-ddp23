@@ -92,13 +92,13 @@ xbox_xlr_aa #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox
 
 //----------------------------------------------------------------------------------------------
 
-xbox_xlr_dmy1 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_dmy1 (   
+xbox_xlr_swiglu #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_swiglu (
 
    .clk   (clk),
-   .rst_n (rst_n), 
+   .rst_n (rst_n),
    .xlr_mem_addr           ( xi_mem_addr                [XLR1] ),
    .xlr_mem_wdata          ( xi_mem_wdata               [XLR1] ),
-   .xlr_mem_be             ( xi_mem_be                  [XLR1] ), 
+   .xlr_mem_be             ( xi_mem_be                  [XLR1] ),
    .xlr_mem_rd             ( xi_mem_rd                  [XLR1] ),
    .xlr_mem_wr             ( xi_mem_wr                  [XLR1] ),
    .xlr_mem_rdata          ( xi_mem_rdata               [XLR1] ),
@@ -107,7 +107,7 @@ xbox_xlr_dmy1 #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xb
    .host_regs_data_out     ( xi_host_regs_data_out      [XLR1] ),
    .host_regs_valid_out    ( xi_host_regs_valid_out     [XLR1] ),
    .trig_soc_xmem_wr_addr  (trig_soc_xmem_wr_addr              ),
-   .trig_soc_xmem_wr       (trig_soc_xmem_wr                   )     
+   .trig_soc_xmem_wr       (trig_soc_xmem_wr                   )
  ) ;
 
 //----------------------------------------------------------------------------------------------
