@@ -1,0 +1,4 @@
+[submodule "src/ips/tr_ptq"]
+	path = src/ips/tr_ptq
+	url = git@github.com:eliyahudev/tr-ptq.git
+	branch = tr_core
