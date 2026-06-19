@@ -2,4 +2,4 @@
 
 # GCC toolchain binaries — install locally, do not commit
 toolchain/*
-!toolchain/README.md
+!toolchain/toolchain.md
