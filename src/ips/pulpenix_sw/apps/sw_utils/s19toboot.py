@@ -1,4 +1,4 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
 # ////////////////////////////////////////////////////////////////////////////////
 # // Company:        Multitherman Laboratory @ DEIS - University of Bologna     //
@@ -47,7 +47,7 @@ rom_end       = rom_start + rom_size * 4 - 1
 # Function to dump single bytes of a string to a file
 ###############################################################################
 def dump_bytes( filetoprint, addr, data_s):
-    for i in xrange(0,4,1):
+    for i in range(0,4,1):
         filetoprint.write("@%08X %s\n" % ( addr+i,  data_s[i*2:(i+1)*2] ))
 
 ###############################################################################
@@ -62,8 +62,9 @@ def s19_parse(filename, s19_dict):
         if rec_field == "S0" or prefix == "S009" or prefix == "S505" or prefix == "S705" or prefix == "S017" or prefix == "S804" or line == "":
             continue
 
-        data = line[-6:-4] # extract data byte
-        str_addr = line[4:-6]
+        line = line.rstrip()
+        data = line[-4:-2] # extract data byte (before checksum)
+        str_addr = line[4:-4] # address between bytecount and data+checksum
 
         addr = int("0x%s" % str_addr, 0)
 
@@ -107,7 +108,7 @@ slm_dict = {}
 s19_parse(sys.argv[1], s19_dict)
 
 # fill slm_dict with 0's
-for wordaddr in xrange(rom_start >> 2, (rom_end>>2) + 1):
+for wordaddr in range(rom_start >> 2, (rom_end>>2) + 1):
     slm_dict[wordaddr] = "00000000"
 
 bytes_to_words(s19_dict, slm_dict)

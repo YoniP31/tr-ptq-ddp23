@@ -1,4 +1,4 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
 import sys
 
@@ -42,7 +42,7 @@ def gen_mif_file(slmFileName,mifFileName, k=1) :
    mem_file.write("CONTENT              -- start of (address : data pairs)\n");
    mem_file.write("\nBEGIN\n");
 
-   for i in range(len(slm_vec)/k) :
+   for i in range(len(slm_vec)//k) :
         mem_file.write("%08X: "%(i))
         for j in range(k):
             mem_file.write("%08X"%slm_vec[i*k+(k-j-1)])
@@ -55,7 +55,7 @@ def gen_mif_file(slmFileName,mifFileName, k=1) :
 # main
 
 if(len(sys.argv) < 4):
-    print "Missing Argument, please provide source functional memory file names and instruction width (1/4)"
+    print("Missing Argument, please provide source functional memory file names and instruction width (1/4)")
     quit(1)
     
 gen_mif_file (sys.argv[1],"app_instr.mif", int(sys.argv[3]))
