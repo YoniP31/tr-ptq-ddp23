@@ -1,0 +1,183 @@
+#include "tr_tensor.h"
+
+// ── XBOX hardware addresses ───────────────────────────────────────────────────
+// XLR2 (xbox_xlr_trsoc) SRAM layout:
+//   MEM0 line 4  : a_mat[4][8]   INT8, row-major (32 bytes)
+//   MEM0 line 5  : b_vec[8]      INT8 (bytes 0-7) | c_vec[4] INT32 (bytes 8-23)
+//   MEM0 line 6  : ext_sram_b[8] INT8 (bytes 0-7)
+//   MEM1 line 4  : vpu_data_out[8] INT8 result
+//   MEM1 line 5  : word 0 write → trigger | word 7 read → done
+// host_regs (APB 0x1A400000):
+//   reg 0 = CMD (0x01=Softmax 0x02=GELU 0x03=RMSNorm)
+//   reg 2 = REQ_MULT, reg 3 = REQ_SHIFT
+
+#define XBOX_TCM_BASE  0x00200000u
+#define XBOX_APB_BASE  0x1A400000u
+
+#define _TCM(mem, line, word) \
+    (XBOX_TCM_BASE + (unsigned)(mem)*1024*32 + (unsigned)(line)*32 + (unsigned)(word)*4)
+
+#define XLR2_AMAT   ((volatile int8_t  *) _TCM(0, 4, 0))
+#define XLR2_BVEC   ((volatile int8_t  *) _TCM(0, 5, 0))
+#define XLR2_CVEC   ((volatile int32_t *) _TCM(0, 5, 2))
+#define XLR2_SRAMB  ((volatile int8_t  *) _TCM(0, 6, 0))
+#define XLR2_RESULT ((volatile int8_t  *) _TCM(1, 4, 0))
+#define XLR2_TRIG   ((volatile uint32_t*) _TCM(1, 5, 0))
+#define XLR2_DONE   ((volatile uint32_t*) _TCM(1, 5, 7))
+
+#define XLR2_REG(n) ((volatile uint32_t*)(XBOX_APB_BASE + (unsigned)(n)*4))
+#define XLR2_CMD       XLR2_REG(0)
+#define XLR2_REQ_MULT  XLR2_REG(2)
+#define XLR2_REQ_SHIFT XLR2_REG(3)
+
+#define CMD_SOFTMAX  0x01u
+#define CMD_GELU     0x02u
+#define CMD_RMSNORM  0x03u
+
+// ── Internal: fire XLR2 with c_vec as the INT32 input (a_mat = b_vec = 0) ───
+// The dot_product_engine computes 0 + c_vec, the requantizer scales it, and
+// the VPU applies cmd. Reading TR_M result bytes from XLR2_RESULT into out.
+static void _xlr2_vpu(const int32_t c[TR_M], uint32_t cmd,
+                      uint32_t mult, uint32_t shift,
+                      int8_t *out)
+{
+    int i;
+
+    *XLR2_DONE      = 0;
+    *XLR2_CMD       = cmd;
+    *XLR2_REQ_MULT  = mult;
+    *XLR2_REQ_SHIFT = shift;
+
+    for (i = 0; i < TR_M * TR_N; i++) XLR2_AMAT[i]  = 0;
+    for (i = 0; i < TR_N;         i++) XLR2_BVEC[i]  = 0;
+    for (i = 0; i < TR_M;         i++) XLR2_CVEC[i]  = c[i];
+    for (i = 0; i < TR_N;         i++) XLR2_SRAMB[i] = 0;
+
+    *XLR2_TRIG = 1;
+    while (!*XLR2_DONE);
+
+    for (i = 0; i < TR_M; i++) out[i] = XLR2_RESULT[i];
+}
+
+// ── Software saturating quantize ─────────────────────────────────────────────
+static inline int8_t _quant(int32_t acc, int32_t mult, int shift)
+{
+    int32_t q = (acc * mult) >> shift;
+    if (q >  127) q =  127;
+    if (q < -128) q = -128;
+    return (int8_t)q;
+}
+
+// ── tr_tensor_init ────────────────────────────────────────────────────────────
+void tr_tensor_init(void) { /* reserved */ }
+
+// ── tr_matmul ─────────────────────────────────────────────────────────────────
+// Pure software INT32 accumulation + software quantize → INT8.
+// Max safe accumulator value: 127 * 127 * cols ≤ 2^31-1 for cols ≤ 132860. Safe.
+void tr_matmul(const int8_t *A, const int8_t *x, int8_t *y,
+               int rows, int cols, int32_t req_mult, int req_shift)
+{
+    int r, c, m, rm;
+    for (r = 0; r < rows; r += TR_M) {
+        int32_t acc[TR_M] = {0, 0, 0, 0};
+        rm = (rows - r < TR_M) ? rows - r : TR_M;
+
+        for (c = 0; c < cols; c++) {
+            int32_t xc = (int32_t)x[c];
+            for (m = 0; m < rm; m++)
+                acc[m] += (int32_t)A[(r + m) * cols + c] * xc;
+        }
+
+        for (m = 0; m < rm; m++)
+            y[r + m] = _quant(acc[m], req_mult, req_shift);
+    }
+}
+
+// ── Internal: software accumulate → hardware VPU (shared by fused ops) ───────
+static void _matmul_hw_vpu(const int8_t *A, const int8_t *x, int8_t *y,
+                            int rows, int cols,
+                            int32_t mult, int shift, uint32_t cmd)
+{
+    int r, c, m, rm;
+    for (r = 0; r < rows; r += TR_M) {
+        int32_t acc[TR_M] = {0, 0, 0, 0};
+        rm = (rows - r < TR_M) ? rows - r : TR_M;
+
+        for (c = 0; c < cols; c++) {
+            int32_t xc = (int32_t)x[c];
+            for (m = 0; m < rm; m++)
+                acc[m] += (int32_t)A[(r + m) * cols + c] * xc;
+        }
+
+        // Unused lanes stay 0 (already initialised above)
+        _xlr2_vpu(acc, cmd, (uint32_t)mult, (uint32_t)shift, &y[r]);
+    }
+}
+
+void tr_matmul_gelu(const int8_t *A, const int8_t *x, int8_t *y,
+                    int rows, int cols, int32_t req_mult, int req_shift)
+{
+    _matmul_hw_vpu(A, x, y, rows, cols, req_mult, req_shift, CMD_GELU);
+}
+
+void tr_matmul_softmax(const int8_t *A, const int8_t *x, int8_t *y,
+                       int rows, int cols, int32_t req_mult, int req_shift)
+{
+    _matmul_hw_vpu(A, x, y, rows, cols, req_mult, req_shift, CMD_SOFTMAX);
+}
+
+void tr_matmul_rmsnorm(const int8_t *A, const int8_t *x, int8_t *y,
+                       int rows, int cols, int32_t req_mult, int req_shift)
+{
+    _matmul_hw_vpu(A, x, y, rows, cols, req_mult, req_shift, CMD_RMSNORM);
+}
+
+// ── Standalone nonlinear ops ──────────────────────────────────────────────────
+// Each INT8 input is widened to INT32 and fed as c_vec.
+// The requantizer uses mult=1, shift=0 (identity) so the value reaches the VPU
+// unchanged. Output is TR_M INT8 per hardware call.
+
+void tr_gelu(const int8_t *x, int8_t *out, int n)
+{
+    int i, m, rm;
+    for (i = 0; i < n; i += TR_M) {
+        int32_t c[TR_M] = {0, 0, 0, 0};
+        rm = (n - i < TR_M) ? n - i : TR_M;
+        for (m = 0; m < rm; m++) c[m] = (int32_t)x[i + m];
+        _xlr2_vpu(c, CMD_GELU, 1, 0, &out[i]);
+    }
+}
+
+void tr_softmax(const int8_t *x, int8_t *out, int n)
+{
+    int i, m, rm;
+    for (i = 0; i < n; i += TR_M) {
+        int32_t c[TR_M] = {0, 0, 0, 0};
+        rm = (n - i < TR_M) ? n - i : TR_M;
+        for (m = 0; m < rm; m++) c[m] = (int32_t)x[i + m];
+        _xlr2_vpu(c, CMD_SOFTMAX, 1, 0, &out[i]);
+    }
+}
+
+void tr_rmsnorm(const int8_t *x, int8_t *out, int n)
+{
+    int i, m, rm;
+    for (i = 0; i < n; i += TR_M) {
+        int32_t c[TR_M] = {0, 0, 0, 0};
+        rm = (n - i < TR_M) ? n - i : TR_M;
+        for (m = 0; m < rm; m++) c[m] = (int32_t)x[i + m];
+        _xlr2_vpu(c, CMD_RMSNORM, 1, 0, &out[i]);
+    }
+}
+
+// ── tr_add ─────────────────────────────────────────────────────────────────────
+void tr_add(int8_t *x, const int8_t *b, int n)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        int32_t s = (int32_t)x[i] + (int32_t)b[i];
+        if (s >  127) s =  127;
+        if (s < -128) s = -128;
+        x[i] = (int8_t)s;
+    }
+}

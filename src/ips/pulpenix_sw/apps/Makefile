@@ -68,6 +68,7 @@ OBJ =	build/test.o \
 		${PULP_LIBS}/build/carp.o \
 		${PULP_LIBS}/build/edram_bist.o \
 		${PULP_LIBS}/build/io_ctrl.o \
+		${PULP_LIBS}/build/tr_tensor.o \
 
 #FPGNIX
 OBJ := $(filter-out %spi.o, ${OBJ})
@@ -98,6 +99,7 @@ build/test.o: ${TEST}.c
 	-I${PULP_LIBS}/bm_printf_lib \
 	-I${PULP_LIBS}/iosim_lib/inc \
 	-I${PULP_LIBS}/ddr_lib \
+	-I${PULP_LIBS}/tr_tensor_lib \
 	-I./ \
 	${INCDIR} \
 	-DBAUD_RATE=${BAUD_RATE} -DCLK_PERIOD=${CLK_PERIOD} \

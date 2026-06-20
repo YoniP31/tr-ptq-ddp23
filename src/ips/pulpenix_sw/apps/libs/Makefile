@@ -81,6 +81,7 @@ OBJ =	build/crt0.riscv.tmp_no_eret.o  \
 		build/pnx_util.o \
 		build/io_ctrl.o \
         build/ddr_lib.o \
+        build/tr_tensor.o \
 
 #FPGNIX
 OBJ := $(filter-out %spi.o, ${OBJ})
@@ -172,6 +173,18 @@ build/%.o: ddr_lib/%.c
 	-I${PULP_LIBS}/bm_printf_lib \
     -I${PULP_LIBS}/iosim_lib/inc \
     -I${PULP_LIBS}/sys_lib/inc \
+	${INCDIR} \
+	-D__riscv__ -D${PLATFORM} \
+	$< -o $@
+
+build/%.o: tr_tensor_lib/%.c
+	mkdir -p build
+	$(CC) -ggdb -march=${MARCH} ${OPT} -mabi=ilp32 \
+	-c -Wextra -Wall  \
+	-Wno-unused-parameter -Wno-unused-variable -Wno-unused-function \
+	-fdata-sections -ffunction-sections -fdiagnostics-color=always \
+	-I${PULP_LIBS}/tr_tensor_lib \
+	-I${PULP_LIBS}/sys_lib/inc \
 	${INCDIR} \
 	-D__riscv__ -D${PLATFORM} \
 	$< -o $@
