@@ -36,6 +36,12 @@ void tr_gelu   (const int8_t *x, int8_t *out, int n);
 void tr_softmax(const int8_t *x, int8_t *out, int n);
 void tr_rmsnorm(const int8_t *x, int8_t *out, int n);
 
+// Row-wise softmax over n INT8 values → INT8 output in [0, 127].
+// Computes softmax across the full row (not per M=4 group). Uses a fixed-point
+// exp(-k) LUT where k = max(x) - x[i]. No hardware accelerator required.
+// Designed for attention weight rows in the transformer encoder.
+void tr_softmax_row(const int8_t *x, int8_t *out, int n);
+
 // ── CPU-only ops ─────────────────────────────────────────────────────────────
 // Element-wise saturating add: x[i] += b[i], result clamped to [-128, 127]
 void tr_add(int8_t *x, const int8_t *b, int n);

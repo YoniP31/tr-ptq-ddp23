@@ -1,0 +1,103 @@
+"""
+models/vit_block.py — INT8 ViT encoder block reference forward pass.
+
+No LayerNorm in Phase 5 (added later once hardware RMSNorm behaviour is confirmed).
+Forward pass:
+  Q,K,V = matmul_q(W_{Q,K,V}, x[s])            per token s
+  scores[s] = matmul_q(K_h, Q_h[s])             per head h  (K_h is the matrix)
+  attn[s]   = softmax_row(scores[s])
+  out_h[s]  = matmul_q(V_h_T, attn[s])
+  proj[s]   = matmul_q(W_O, concat_heads(out_h[s]))
+  x[s]     += proj[s]                            residual
+  ffn_h[s]  = matmul_gelu_q(W_gate, x[s])
+  ffn_out[s]= matmul_q(W_down, ffn_h[s])
+  x[s]     += ffn_out[s]                         residual
+"""
+
+from dataclasses import dataclass
+import numpy as np
+import sys, os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from infra.quant import matmul_q, matmul_gelu_q, softmax_row, saturating_add
+
+
+@dataclass
+class VitBlockCfg:
+    seq_len:   int = 4
+    dim:       int = 16
+    n_heads:   int = 2
+    ffn_dim:   int = 32
+    # Quantization scale factors: q = (acc * mult) >> shift
+    proj_mult:       int = 1;  proj_shift:       int = 4
+    score_mult:      int = 1;  score_shift:      int = 9
+    attn_mult:       int = 1;  attn_shift:       int = 9
+    oproj_mult:      int = 1;  oproj_shift:      int = 7
+    ffn_gate_mult:   int = 1;  ffn_gate_shift:   int = 7
+    ffn_down_mult:   int = 1;  ffn_down_shift:   int = 8
+
+    @property
+    def head_dim(self) -> int:
+        return self.dim // self.n_heads
+
+
+@dataclass
+class VitBlockWeights:
+    W_Q:    np.ndarray   # (dim, dim)  int8
+    W_K:    np.ndarray   # (dim, dim)  int8
+    W_V:    np.ndarray   # (dim, dim)  int8
+    W_O:    np.ndarray   # (dim, dim)  int8
+    W_gate: np.ndarray   # (ffn_dim, dim)  int8
+    W_down: np.ndarray   # (dim, ffn_dim)  int8
+
+    @staticmethod
+    def random(cfg: VitBlockCfg, seed: int = 42) -> "VitBlockWeights":
+        rng = np.random.default_rng(seed)
+        def w(shape):
+            return np.clip(rng.integers(-8, 9, shape), -128, 127).astype(np.int8)
+        return VitBlockWeights(
+            W_Q=w((cfg.dim, cfg.dim)),   W_K=w((cfg.dim, cfg.dim)),
+            W_V=w((cfg.dim, cfg.dim)),   W_O=w((cfg.dim, cfg.dim)),
+            W_gate=w((cfg.ffn_dim, cfg.dim)),
+            W_down=w((cfg.dim, cfg.ffn_dim)),
+        )
+
+
+def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg) -> np.ndarray:
+    """
+    Run one ViT encoder block.
+    x_in: (seq_len, dim) int8
+    Returns: (seq_len, dim) int8
+    """
+    c = cfg
+    w = weights
+    x = x_in.copy()
+
+    # Q, K, V projections
+    Q = np.stack([matmul_q(w.W_Q, x[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
+    K = np.stack([matmul_q(w.W_K, x[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
+    V = np.stack([matmul_q(w.W_V, x[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
+
+    # Multi-head attention
+    head_out = np.zeros((c.seq_len, c.dim), dtype=np.int8)
+    for h in range(c.n_heads):
+        hb, he = h * c.head_dim, (h + 1) * c.head_dim
+        K_h   = K[:, hb:he]                        # (seq_len, head_dim)
+        V_h_T = V[:, hb:he].T                      # (head_dim, seq_len)
+        for s in range(c.seq_len):
+            scores = matmul_q(K_h, Q[s, hb:he],    c.score_mult,  c.score_shift)
+            attn   = softmax_row(scores)
+            out_h  = matmul_q(V_h_T, attn,          c.attn_mult,   c.attn_shift)
+            head_out[s, hb:he] = out_h
+
+    # Output projection + residual
+    for s in range(c.seq_len):
+        proj = matmul_q(w.W_O, head_out[s], c.oproj_mult, c.oproj_shift)
+        x[s] = saturating_add(x[s], proj)
+
+    # FFN + residual
+    for s in range(c.seq_len):
+        ffn_h   = matmul_gelu_q(w.W_gate, x[s], c.ffn_gate_mult, c.ffn_gate_shift)
+        ffn_out = matmul_q(w.W_down, ffn_h,       c.ffn_down_mult, c.ffn_down_shift)
+        x[s]    = saturating_add(x[s], ffn_out)
+
+    return x

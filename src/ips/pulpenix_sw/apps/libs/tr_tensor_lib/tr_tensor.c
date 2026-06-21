@@ -69,6 +69,7 @@ static inline int8_t _quant(int32_t acc, int32_t mult, int shift)
     return (int8_t)q;
 }
 
+
 // ── tr_tensor_init ────────────────────────────────────────────────────────────
 void tr_tensor_init(void) { /* reserved */ }
 
@@ -211,6 +212,69 @@ void tr_load_weights(uint32_t ddr_addr, int sram_mem, int sram_start_line,
         // 32 bytes = 8 words = 2 × 4-word chunks (load_from_ddr granularity)
         load_from_ddr(soc_addr, (volatile unsigned int)(ddr_addr + (uint32_t)r * 32),
                       8, 0);
+    }
+}
+
+// ── tr_softmax_row ────────────────────────────────────────────────────────────
+// Q24 fixed-point exp(-k) LUT where k = max(x)-x[i] in [0..255].
+// exp(-k) < 2^-24 for k >= 18, so entries 18..255 are 0.
+static const uint32_t _exp_lut[256] = {
+    16777216u,  6171993u,  2270549u,   835288u,   307285u,   113044u,    41587u,    15299u,
+        5628u,     2070u,      762u,      280u,      103u,       38u,       14u,        5u,
+           2u,        1u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+           0u,        0u,        0u,        0u,        0u,        0u,        0u,        0u,
+};
+
+void tr_softmax_row(const int8_t *x, int8_t *out, int n)
+{
+    int i;
+    int8_t vmax = x[0];
+    for (i = 1; i < n; i++)
+        if (x[i] > vmax) vmax = x[i];
+
+    uint64_t sum = 0;
+    for (i = 0; i < n; i++)
+        sum += _exp_lut[(uint8_t)((int)vmax - (int)x[i])];
+
+    if (sum == 0) {
+        for (i = 0; i < n; i++) out[i] = 0;
+        return;
+    }
+
+    for (i = 0; i < n; i++) {
+        uint64_t e = _exp_lut[(uint8_t)((int)vmax - (int)x[i])];
+        int32_t q = (int32_t)((e * 127u + sum / 2u) / sum);
+        if (q > 127) q = 127;
+        if (q <   0) q = 0;
+        out[i] = (int8_t)q;
     }
 }
 
