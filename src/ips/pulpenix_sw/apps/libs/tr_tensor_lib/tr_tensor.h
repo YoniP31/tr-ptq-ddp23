@@ -31,11 +31,10 @@ void tr_matmul_softmax(const int8_t *A, const int8_t *x, int8_t *y,
 void tr_matmul_rmsnorm(const int8_t *A, const int8_t *x, int8_t *y,
                        int rows, int cols, int32_t req_mult, int req_shift);
 
-// ── Standalone nonlinear (hardware VPU, M=4 element granularity) ─────────────
-// Input INT8 is widened to INT32 and passed through the requantizer (mult=1,
-// shift=0) before the VPU. Output is M=4 INT8 per call.
-// NOTE: tr_softmax operates per M=4 group, NOT over the full vector.
-//       For attention row-wise softmax, use flash attention (Phase 7).
+// ── Standalone nonlinear (hardware VPU, N=8 element granularity) ─────────────
+// Input INT8 is widened to INT32. Lanes 0..M-1 go via the requantizer; lanes
+// M..N-1 route through XLR2_SRAMB → sram_a (RTL fix in tr_soc_top_int).
+// All N=8 lanes carry real data, so reduction ops (softmax, rmsnorm) are correct.
 void tr_gelu   (const int8_t *x, int8_t *out, int n);
 void tr_softmax(const int8_t *x, int8_t *out, int n);
 void tr_rmsnorm(const int8_t *x, int8_t *out, int n);

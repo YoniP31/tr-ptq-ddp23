@@ -35,10 +35,12 @@
 #define CMD_GELU     0x02u
 #define CMD_RMSNORM  0x03u
 
-// ── Internal: fire XLR2 with c_vec as the INT32 input (a_mat = b_vec = 0) ───
-// The dot_product_engine computes 0 + c_vec, the requantizer scales it, and
-// the VPU applies cmd. Reading TR_M result bytes from XLR2_RESULT into out.
-static void _xlr2_vpu(const int32_t c[TR_M], uint32_t cmd,
+// ── Internal: fire XLR2 with c[TR_N] as the full N-wide VPU input ────────────
+// Lanes 0..M-1 : c[i] (INT32) → requantizer → vpu_sram_a[i]
+// Lanes M..N-1 : c[i] (cast INT8) → XLR2_SRAMB[i] → vpu_sram_a[i]  (RTL fix)
+// XLR2_SRAMB[0..M-1] is zeroed so vpu_sram_b is not contaminated.
+// Writes TR_N results to out[0..N-1].
+static void _xlr2_vpu(const int32_t c[TR_N], uint32_t cmd,
                       uint32_t mult, uint32_t shift,
                       int8_t *out)
 {
@@ -52,12 +54,13 @@ static void _xlr2_vpu(const int32_t c[TR_M], uint32_t cmd,
     for (i = 0; i < TR_M * TR_N; i++) XLR2_AMAT[i]  = 0;
     for (i = 0; i < TR_N;         i++) XLR2_BVEC[i]  = 0;
     for (i = 0; i < TR_M;         i++) XLR2_CVEC[i]  = c[i];
-    for (i = 0; i < TR_N;         i++) XLR2_SRAMB[i] = 0;
+    for (i = 0; i < TR_M;         i++) XLR2_SRAMB[i] = 0;
+    for (i = TR_M; i < TR_N;      i++) XLR2_SRAMB[i] = (int8_t)c[i];
 
     *XLR2_TRIG = 1;
     while (!*XLR2_DONE);
 
-    for (i = 0; i < TR_M; i++) out[i] = XLR2_RESULT[i];
+    for (i = 0; i < TR_N; i++) out[i] = XLR2_RESULT[i];
 }
 
 // ── Software saturating quantize ─────────────────────────────────────────────
@@ -102,7 +105,8 @@ static void _matmul_hw_vpu(const int8_t *A, const int8_t *x, int8_t *y,
 {
     int r, c, m, rm;
     for (r = 0; r < rows; r += TR_M) {
-        int32_t acc[TR_M] = {0, 0, 0, 0};
+        int32_t acc[TR_N] = {0,0,0,0,0,0,0,0};
+        int8_t  tmp[TR_N];
         rm = (rows - r < TR_M) ? rows - r : TR_M;
 
         for (c = 0; c < cols; c++) {
@@ -111,8 +115,9 @@ static void _matmul_hw_vpu(const int8_t *A, const int8_t *x, int8_t *y,
                 acc[m] += (int32_t)A[(r + m) * cols + c] * xc;
         }
 
-        // Unused lanes stay 0 (already initialised above)
-        _xlr2_vpu(acc, cmd, (uint32_t)mult, (uint32_t)shift, &y[r]);
+        // acc[TR_M..TR_N-1] stay 0 → SRAMB[M..N-1]=0 → sram_a[M..N-1]=0
+        _xlr2_vpu(acc, cmd, (uint32_t)mult, (uint32_t)shift, tmp);
+        for (m = 0; m < rm; m++) y[r + m] = tmp[m];
     }
 }
 
@@ -135,40 +140,47 @@ void tr_matmul_rmsnorm(const int8_t *A, const int8_t *x, int8_t *y,
 }
 
 // ── Standalone nonlinear ops ──────────────────────────────────────────────────
-// Each INT8 input is widened to INT32 and fed as c_vec.
-// The requantizer uses mult=1, shift=0 (identity) so the value reaches the VPU
-// unchanged. Output is TR_M INT8 per hardware call.
+// Each INT8 input is widened to INT32 and fed as c[TR_N].
+// Lanes 0..M-1 go through the requantizer (mult=1, shift=0 = identity).
+// Lanes M..N-1 route via XLR2_SRAMB → sram_a (RTL fix), so all N lanes carry
+// real data. Reduction ops (softmax, rmsnorm) now correctly operate over N=8.
 
 void tr_gelu(const int8_t *x, int8_t *out, int n)
 {
     int i, m, rm;
-    for (i = 0; i < n; i += TR_M) {
-        int32_t c[TR_M] = {0, 0, 0, 0};
-        rm = (n - i < TR_M) ? n - i : TR_M;
+    for (i = 0; i < n; i += TR_N) {
+        int32_t c[TR_N] = {0,0,0,0,0,0,0,0};
+        int8_t  tmp[TR_N];
+        rm = (n - i < TR_N) ? n - i : TR_N;
         for (m = 0; m < rm; m++) c[m] = (int32_t)x[i + m];
-        _xlr2_vpu(c, CMD_GELU, 1, 0, &out[i]);
+        _xlr2_vpu(c, CMD_GELU, 1, 0, tmp);
+        for (m = 0; m < rm; m++) out[i + m] = tmp[m];
     }
 }
 
 void tr_softmax(const int8_t *x, int8_t *out, int n)
 {
     int i, m, rm;
-    for (i = 0; i < n; i += TR_M) {
-        int32_t c[TR_M] = {0, 0, 0, 0};
-        rm = (n - i < TR_M) ? n - i : TR_M;
+    for (i = 0; i < n; i += TR_N) {
+        int32_t c[TR_N] = {0,0,0,0,0,0,0,0};
+        int8_t  tmp[TR_N];
+        rm = (n - i < TR_N) ? n - i : TR_N;
         for (m = 0; m < rm; m++) c[m] = (int32_t)x[i + m];
-        _xlr2_vpu(c, CMD_SOFTMAX, 1, 0, &out[i]);
+        _xlr2_vpu(c, CMD_SOFTMAX, 1, 0, tmp);
+        for (m = 0; m < rm; m++) out[i + m] = tmp[m];
     }
 }
 
 void tr_rmsnorm(const int8_t *x, int8_t *out, int n)
 {
     int i, m, rm;
-    for (i = 0; i < n; i += TR_M) {
-        int32_t c[TR_M] = {0, 0, 0, 0};
-        rm = (n - i < TR_M) ? n - i : TR_M;
+    for (i = 0; i < n; i += TR_N) {
+        int32_t c[TR_N] = {0,0,0,0,0,0,0,0};
+        int8_t  tmp[TR_N];
+        rm = (n - i < TR_N) ? n - i : TR_N;
         for (m = 0; m < rm; m++) c[m] = (int32_t)x[i + m];
-        _xlr2_vpu(c, CMD_RMSNORM, 1, 0, &out[i]);
+        _xlr2_vpu(c, CMD_RMSNORM, 1, 0, tmp);
+        for (m = 0; m < rm; m++) out[i + m] = tmp[m];
     }
 }
 
