@@ -7,6 +7,10 @@
 #define TR_M 4   // output lanes per XLR2 call
 #define TR_N 8   // VPU vector width / column tile size
 
+// Maximum head_dim supported by tr_flash_attn_query's stack buffer.
+// ViT-Tiny uses head_dim=16; 64 is a safe upper bound.
+#define TR_MAX_HEAD_DIM 64
+
 // Initialize the library (no-op currently; reserved for future hw state setup).
 void tr_tensor_init(void);
 
@@ -41,6 +45,25 @@ void tr_rmsnorm(const int8_t *x, int8_t *out, int n);
 // exp(-k) LUT where k = max(x) - x[i]. No hardware accelerator required.
 // Designed for attention weight rows in the transformer encoder.
 void tr_softmax_row(const int8_t *x, int8_t *out, int n);
+
+// ── Flash attention (CPU-only, single head) ──────────────────────────────────
+// Computes attention for one query vector using online softmax (no N×N matrix).
+//
+// Q_vec : (head_dim,)            INT8  query vector
+// K     : (seq_len × head_dim,)  INT8  key matrix, row-major
+// V_T   : (head_dim × seq_len,)  INT8  value matrix transposed, row-major
+// out   : (head_dim,)            INT8  output
+//
+// Uses the same Q24 EXP_LUT as tr_softmax_row.
+// Normalises the weighted V sum by scaling ×127/l before attn requantisation
+// so results are equivalent to tr_softmax_row → tr_matmul within ±1 LSB.
+void tr_flash_attn_query(const int8_t *Q_vec,
+                          const int8_t *K,
+                          const int8_t *V_T,
+                          int8_t *out,
+                          int seq_len, int head_dim,
+                          int32_t score_mult, int score_shift,
+                          int32_t attn_mult,  int attn_shift);
 
 // ── CPU-only ops ─────────────────────────────────────────────────────────────
 // Element-wise saturating add: x[i] += b[i], result clamped to [-128, 127]

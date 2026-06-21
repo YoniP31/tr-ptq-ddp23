@@ -3,3 +3,8 @@
 # GCC toolchain binaries — install locally, do not commit
 toolchain/*
 !toolchain/toolchain.md
+
+# Python bytecode cache
+__pycache__/
+*.pyc
+*.pyo

@@ -289,3 +289,71 @@ void tr_add(int8_t *x, const int8_t *b, int n)
         x[i] = (int8_t)s;
     }
 }
+
+// ── tr_flash_attn_query ───────────────────────────────────────────────────────
+// Online softmax attention for a single query vector.
+// Running state (all Q24 fixed-point):
+//   m   : INT8 running max of scores
+//   l   : uint64 Q24 sum of exp(score_j - m)
+//   o[] : int64  Q24*INT8 accumulator = sum_j(exp_j * V_T[:,j])
+// When a new max is found, l and o are rescaled by exp(m_old - m_new) before
+// updating m, so the Q24 values remain in a consistent normalisation frame.
+// Final: out[d] = _quant(round(o[d]*127/l), attn_mult, attn_shift)
+void tr_flash_attn_query(const int8_t *Q_vec,
+                          const int8_t *K,
+                          const int8_t *V_T,
+                          int8_t *out,
+                          int seq_len, int head_dim,
+                          int32_t score_mult, int score_shift,
+                          int32_t attn_mult,  int attn_shift)
+{
+    int j, d;
+    int8_t   m     = -128;
+    int      first = 1;
+    uint64_t l     = 0;
+    int64_t  o[TR_MAX_HEAD_DIM];
+
+    for (d = 0; d < head_dim; d++) o[d] = 0;
+
+    for (j = 0; j < seq_len; j++) {
+        int32_t acc_j = 0;
+        for (d = 0; d < head_dim; d++)
+            acc_j += (int32_t)K[j * head_dim + d] * (int32_t)Q_vec[d];
+        int8_t s_j = _quant(acc_j, score_mult, score_shift);
+
+        uint32_t e_j;
+        if (first) {
+            m     = s_j;
+            first = 0;
+            e_j   = _exp_lut[0];
+        } else if ((int)s_j > (int)m) {
+            uint8_t  delta = (uint8_t)((int)s_j - (int)m);
+            uint32_t scale = _exp_lut[delta];
+            l = ((uint64_t)l * (uint64_t)scale + (1u << 23)) >> 24;
+            for (d = 0; d < head_dim; d++)
+                o[d] = (o[d] * (int64_t)scale + (1LL << 23)) >> 24;
+            m   = s_j;
+            e_j = _exp_lut[0];
+        } else {
+            uint8_t delta = (uint8_t)((int)m - (int)s_j);
+            e_j = _exp_lut[delta];
+        }
+
+        l += (uint64_t)e_j;
+        for (d = 0; d < head_dim; d++)
+            o[d] += (int64_t)e_j * (int32_t)V_T[d * seq_len + j];
+    }
+
+    if (l == 0) {
+        for (d = 0; d < head_dim; d++) out[d] = 0;
+        return;
+    }
+
+    for (d = 0; d < head_dim; d++) {
+        // round(o[d] * 127 / l), then requantise.
+        // l is always positive; use signed division with half-up rounding.
+        int64_t num = o[d] * 127LL + (int64_t)(l / 2u);
+        int32_t acc = (int32_t)(num / (int64_t)l);
+        out[d] = _quant(acc, attn_mult, attn_shift);
+    }
+}

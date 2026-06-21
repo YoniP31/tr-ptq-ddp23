@@ -47,7 +47,7 @@ def load_reference(model):
         mod    = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         if hasattr(mod, "reference"):
-            _x_in, _weights, _cfg, expected = mod.reference()
+            *_, expected = mod.reference()   # last return value is always expected
             return expected
 
     npy_path = os.path.join(ROOT, "tools", "data", f"{model}_ref_out.npy")
