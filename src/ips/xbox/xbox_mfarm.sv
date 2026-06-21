@@ -100,7 +100,7 @@ assign xbox_dmem_rdata = soc_data_out  ;
             logic [31:0] soc_mem_be ;
 
             logic soc_access_ok ;
-			logic soc_addr_this_mem ;
+		      logic soc_addr_this_mem ;
             
             assign soc_addr_this_mem = (soc_addr[18:15]==i);
           
