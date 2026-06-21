@@ -4,6 +4,7 @@
 
 // ── Working buffers (stack-allocated; dimensions are all small) ───────────────
 static int8_t x[VIT_SEQ_LEN][VIT_DIM];
+static int8_t x_norm[VIT_DIM];
 
 static int8_t Q[VIT_SEQ_LEN][VIT_DIM];
 static int8_t K[VIT_SEQ_LEN][VIT_DIM];
@@ -50,12 +51,13 @@ int main(void)
         for (d = 0; d < VIT_DIM; d++)
             x[s][d] = x_in[s][d];
 
-    // ── Q, K, V projections ───────────────────────────────────────────────────
-    bm_printf("[PROJ] Computing Q, K, V...\n");
+    // ── Pre-attention RMSNorm + Q, K, V projections ──────────────────────────
+    bm_printf("[PROJ] Pre-norm + Computing Q, K, V...\n");
     for (s = 0; s < VIT_SEQ_LEN; s++) {
-        tr_matmul(W_Q, x[s], Q[s], VIT_DIM, VIT_DIM, PROJ_MULT, PROJ_SHIFT);
-        tr_matmul(W_K, x[s], K[s], VIT_DIM, VIT_DIM, PROJ_MULT, PROJ_SHIFT);
-        tr_matmul(W_V, x[s], V[s], VIT_DIM, VIT_DIM, PROJ_MULT, PROJ_SHIFT);
+        tr_rmsnorm(x[s], x_norm, VIT_DIM);
+        tr_matmul(W_Q, x_norm, Q[s], VIT_DIM, VIT_DIM, PROJ_MULT, PROJ_SHIFT);
+        tr_matmul(W_K, x_norm, K[s], VIT_DIM, VIT_DIM, PROJ_MULT, PROJ_SHIFT);
+        tr_matmul(W_V, x_norm, V[s], VIT_DIM, VIT_DIM, PROJ_MULT, PROJ_SHIFT);
     }
 
     // ── Multi-head attention (flash attention) ────────────────────────────────
@@ -100,10 +102,11 @@ int main(void)
         tr_add(x[s], proj, VIT_DIM);
     }
 
-    // ── FFN (W_gate → GELU, W_down) + residual ───────────────────────────────
-    bm_printf("[FFN] FFN block + residual...\n");
+    // ── Pre-FFN RMSNorm + FFN (W_gate → GELU, W_down) + residual ────────────
+    bm_printf("[FFN] Pre-norm + FFN block + residual...\n");
     for (s = 0; s < VIT_SEQ_LEN; s++) {
-        tr_matmul_gelu(W_gate, x[s], ffn_h[s],   VIT_FFN_DIM, VIT_DIM,
+        tr_rmsnorm(x[s], x_norm, VIT_DIM);
+        tr_matmul_gelu(W_gate, x_norm, ffn_h[s],   VIT_FFN_DIM, VIT_DIM,
                        FFN_GATE_MULT, FFN_GATE_SHIFT);
         tr_matmul     (W_down, ffn_h[s], ffn_out[s], VIT_DIM, VIT_FFN_DIM,
                        FFN_DOWN_MULT, FFN_DOWN_SHIFT);

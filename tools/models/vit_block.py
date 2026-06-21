@@ -1,15 +1,16 @@
 """
-models/vit_block.py — INT8 ViT encoder block reference forward pass.
+models/vit_block.py — INT8 ViT encoder block reference forward pass (Pre-Norm).
 
-No LayerNorm in Phase 5 (added later once hardware RMSNorm behaviour is confirmed).
 Forward pass:
-  Q,K,V = matmul_q(W_{Q,K,V}, x[s])            per token s
+  x_norm[s]  = rmsnorm(x[s])                    pre-attention norm (per N=8 group)
+  Q,K,V = matmul_q(W_{Q,K,V}, x_norm[s])        per token s
   scores[s] = matmul_q(K_h, Q_h[s])             per head h  (K_h is the matrix)
   attn[s]   = softmax_row(scores[s])
   out_h[s]  = matmul_q(V_h_T, attn[s])
   proj[s]   = matmul_q(W_O, concat_heads(out_h[s]))
-  x[s]     += proj[s]                            residual
-  ffn_h[s]  = matmul_gelu_q(W_gate, x[s])
+  x[s]     += proj[s]                            residual (original x, not x_norm)
+  x_norm[s]  = rmsnorm(x[s])                    pre-FFN norm
+  ffn_h[s]  = matmul_gelu_q(W_gate, x_norm[s])
   ffn_out[s]= matmul_q(W_down, ffn_h[s])
   x[s]     += ffn_out[s]                         residual
 """
@@ -20,6 +21,12 @@ import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from infra.quant import matmul_q, matmul_gelu_q, saturating_add
 from models.flash_attn import FlashAttnCfg, flash_attn_query
+from models.rmsnorm import rmsnorm_hw
+
+
+def _rmsnorm_vec(v: np.ndarray) -> np.ndarray:
+    """Apply hardware RMSNorm per N=8 group over a dim-element vector."""
+    return np.concatenate([rmsnorm_hw(v[i:i+8]) for i in range(0, len(v), 8)])
 
 
 @dataclass
@@ -29,7 +36,7 @@ class VitBlockCfg:
     n_heads:   int = 2
     ffn_dim:   int = 32
     # Quantization scale factors: q = (acc * mult) >> shift
-    proj_mult:       int = 1;  proj_shift:       int = 4
+    proj_mult:       int = 1;  proj_shift:       int = 7
     score_mult:      int = 1;  score_shift:      int = 9
     attn_mult:       int = 1;  attn_shift:       int = 9
     oproj_mult:      int = 1;  oproj_shift:      int = 7
@@ -73,10 +80,11 @@ def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg) -> np.
     w = weights
     x = x_in.copy()
 
-    # Q, K, V projections
-    Q = np.stack([matmul_q(w.W_Q, x[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
-    K = np.stack([matmul_q(w.W_K, x[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
-    V = np.stack([matmul_q(w.W_V, x[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
+    # Pre-attention RMSNorm + Q, K, V projections
+    X_norm = np.stack([_rmsnorm_vec(x[s]) for s in range(c.seq_len)])
+    Q = np.stack([matmul_q(w.W_Q, X_norm[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
+    K = np.stack([matmul_q(w.W_K, X_norm[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
+    V = np.stack([matmul_q(w.W_V, X_norm[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
 
     # Multi-head attention (flash attention — online softmax, no N×N score matrix)
     fa_cfg = FlashAttnCfg(
@@ -97,10 +105,11 @@ def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg) -> np.
         proj = matmul_q(w.W_O, head_out[s], c.oproj_mult, c.oproj_shift)
         x[s] = saturating_add(x[s], proj)
 
-    # FFN + residual
+    # Pre-FFN RMSNorm + FFN + residual
     for s in range(c.seq_len):
-        ffn_h   = matmul_gelu_q(w.W_gate, x[s], c.ffn_gate_mult, c.ffn_gate_shift)
-        ffn_out = matmul_q(w.W_down, ffn_h,       c.ffn_down_mult, c.ffn_down_shift)
-        x[s]    = saturating_add(x[s], ffn_out)
+        x_norm_s = _rmsnorm_vec(x[s])
+        ffn_h    = matmul_gelu_q(w.W_gate, x_norm_s, c.ffn_gate_mult, c.ffn_gate_shift)
+        ffn_out  = matmul_q(w.W_down, ffn_h,          c.ffn_down_mult, c.ffn_down_shift)
+        x[s]     = saturating_add(x[s], ffn_out)
 
     return x

@@ -39,7 +39,7 @@ def reference():
         W_gate=w((cfg.ffn_dim, cfg.dim)),
         W_down=w((cfg.dim, cfg.ffn_dim)),
     )
-    x_in = w((cfg.seq_len, cfg.dim))   # continues same rng after weights
+    x_in = np.clip(rng.integers(-64, 65, (cfg.seq_len, cfg.dim)), -128, 127).astype(np.int8)
     exp  = forward(x_in, weights, cfg)
     return x_in, weights, cfg, exp
 
