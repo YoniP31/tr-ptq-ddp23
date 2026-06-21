@@ -12,21 +12,21 @@ The architecture is hierarchical and model-agnostic: hardware provides primitive
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  PULPenix SoC  (RI5CY RISC-V)                              │
+│  PULPenix SoC  (RI5CY RISC-V)                               │
 │                                                             │
-│  ┌──────────────────────────────────────────────────────┐  │
-│  │  XBOX Accelerator Framework                          │  │
-│  │                                                      │  │
-│  │  XLR0  xbox_xlr_aa       reference / scratch        │  │
-│  │  XLR1  xbox_xlr_swiglu   dedicated SwiGLU fast path │  │
-│  │  XLR2  xbox_xlr_trsoc    tr_soc_top_int wrapper     │  │
-│  │                          (linear + requant + VPU)   │  │
-│  │  XLR3  xbox_xlr_dma      tiling / DDR DMA engine    │  │
-│  │                                                      │  │
-│  │  Shared SRAMs: 2 × (1024 lines × 32 bytes = 32 KB)  │  │
-│  └──────────────────────────────────────────────────────┘  │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │  XBOX Accelerator Framework                          │   │
+│  │                                                      │   │
+│  │  XLR0  xbox_xlr_aa       reference / scratch         │   │
+│  │  XLR1  xbox_xlr_swiglu   dedicated SwiGLU fast path  │   │
+│  │  XLR2  xbox_xlr_trsoc    tr_soc_top_int wrapper      │   │
+│  │                          (linear + requant + VPU)    │   │
+│  │  XLR3  xbox_xlr_dma      tiling / DDR DMA engine     │   │
+│  │                                                      │   │
+│  │  Shared SRAMs: 2 × (1024 lines × 32 bytes = 32 KB)   │   │
+│  └──────────────────────────────────────────────────────┘   │
 │                                                             │
-│  DDR Interface (32 MB)  ←─ model weights                   │
+│  DDR Interface (32 MB)  ←─ model weights                    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -40,7 +40,7 @@ The architecture is hierarchical and model-agnostic: hardware provides primitive
 
 ---
 
-## Phase 1 — XLR2: XBOX wrapper for tr_soc_top_int ✅ *current*
+## Phase 1 — XLR2: XBOX wrapper for tr_soc_top_int
 
 **Goal:** CPU can drive the full compute engine (linear + any nonlinear op) through XBOX memory-mapped interface. Results match the standalone tr_soc_top_int testbench.
 
@@ -120,7 +120,7 @@ Key design points:
 
 ---
 
-## Phase 4 — FPGA Synthesis
+## Phase 4 — FPGA Synthesis ✅ *current*
 
 **Goal:** Synthesize the full SoC + XBOX onto the target Altera FPGA supported by ddp23.
 
