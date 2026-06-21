@@ -7,6 +7,7 @@ $PULP_ENV/src/ips/xbox/xbox_xlr_dmy2.sv
 $PULP_ENV/src/ips/xbox/xbox_xlr_dmy3.sv
 $PULP_ENV/src/ips/xbox/xbox_xlr_swiglu.sv
 $PULP_ENV/src/ips/xbox/xbox_xlr_trsoc.sv
+$PULP_ENV/src/ips/xbox/xbox_xlr_dma.sv
 
 // tr_ptq shared submodules (used by both tr_swiglu and tr_soc_top_int)
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/alpha_stabilizer.sv

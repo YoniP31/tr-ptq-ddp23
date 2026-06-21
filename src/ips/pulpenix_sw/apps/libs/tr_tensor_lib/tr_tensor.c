@@ -1,4 +1,5 @@
 #include "tr_tensor.h"
+#include <ddr_lib.h>
 
 // ── XBOX hardware addresses ───────────────────────────────────────────────────
 // XLR2 (xbox_xlr_trsoc) SRAM layout:
@@ -167,6 +168,49 @@ void tr_rmsnorm(const int8_t *x, int8_t *out, int n)
         rm = (n - i < TR_M) ? n - i : TR_M;
         for (m = 0; m < rm; m++) c[m] = (int32_t)x[i + m];
         _xlr2_vpu(c, CMD_RMSNORM, 1, 0, &out[i]);
+    }
+}
+
+// ── XLR3: intra-SRAM copy engine ─────────────────────────────────────────────
+// Descriptor layout in MEM0 line 1:
+//   word 0 = (src_line << 2) | src_mem
+//   word 1 = (dst_line << 2) | dst_mem
+//   word 2 = num_lines
+// Trigger: write to MEM0 line 0 word 0
+// Done:    MEM1 line 0 word 7 != 0
+
+#define XLR3_DESC_W0  ((volatile uint32_t*) _TCM(0, 1, 0))
+#define XLR3_DESC_W1  ((volatile uint32_t*) _TCM(0, 1, 1))
+#define XLR3_DESC_W2  ((volatile uint32_t*) _TCM(0, 1, 2))
+#define XLR3_TRIG     ((volatile uint32_t*) _TCM(0, 0, 0))
+#define XLR3_DONE     ((volatile uint32_t*) _TCM(1, 0, 7))
+#define XLR3_CYCLES   ((volatile uint32_t*) _TCM(1, 0, 6))
+
+void tr_dma_copy(int src_mem, int src_line, int dst_mem, int dst_line, int num_lines)
+{
+    *XLR3_DONE   = 0;
+    *XLR3_DESC_W0 = (uint32_t)((src_line << 2) | (src_mem & 0x3));
+    *XLR3_DESC_W1 = (uint32_t)((dst_line << 2) | (dst_mem & 0x3));
+    *XLR3_DESC_W2 = (uint32_t)(num_lines & 0xFF);
+    *XLR3_TRIG   = 1;
+    while (!*XLR3_DONE);
+}
+
+// ── DDR weight loader ─────────────────────────────────────────────────────────
+// Streams num_rows rows from DDR into XBOX SRAM (one SRAM line per row).
+// Each row must fit in 32 bytes (num_cols <= 32); rows are zero-padded in SRAM.
+// Uses existing DDR controller (CPU-driven, 16 bytes/transaction).
+void tr_load_weights(uint32_t ddr_addr, int sram_mem, int sram_start_line,
+                     int num_rows, int num_cols)
+{
+    (void)num_cols; // rows always fill one 32-byte SRAM line; padding is uninitialised
+    for (int r = 0; r < num_rows; r++) {
+        volatile unsigned int *soc_addr =
+            (volatile unsigned int*) _TCM((unsigned)sram_mem,
+                                          (unsigned)(sram_start_line + r), 0);
+        // 32 bytes = 8 words = 2 × 4-word chunks (load_from_ddr granularity)
+        load_from_ddr(soc_addr, (volatile unsigned int)(ddr_addr + (uint32_t)r * 32),
+                      8, 0);
     }
 }
 

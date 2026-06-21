@@ -40,4 +40,17 @@ void tr_rmsnorm(const int8_t *x, int8_t *out, int n);
 // Element-wise saturating add: x[i] += b[i], result clamped to [-128, 127]
 void tr_add(int8_t *x, const int8_t *b, int n);
 
+// ── XLR3: intra-SRAM copy engine ─────────────────────────────────────────────
+// Copy num_lines full SRAM lines (32 bytes each) from (src_mem, src_line) to
+// (dst_mem, dst_line). Blocks until hardware done flag is set.
+// src_mem, dst_mem: 0 or 1. src/dst line: 0-255. num_lines: 1-255.
+void tr_dma_copy(int src_mem, int src_line, int dst_mem, int dst_line, int num_lines);
+
+// DDR → XBOX SRAM weight loader (uses existing DDR lib, runs on CPU).
+// Loads num_rows × num_cols INT8 weights from DDR into SRAM starting at
+// (sram_mem, sram_start_line). num_cols must be <= 32 (one SRAM line = 32 bytes).
+// Rows are packed: each row occupies ceil(num_cols/32) lines, padded to 32 bytes.
+void tr_load_weights(uint32_t ddr_addr, int sram_mem, int sram_start_line,
+                     int num_rows, int num_cols);
+
 #endif // TR_TENSOR_H

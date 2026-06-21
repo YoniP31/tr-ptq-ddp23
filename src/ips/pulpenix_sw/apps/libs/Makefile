@@ -185,6 +185,9 @@ build/%.o: tr_tensor_lib/%.c
 	-fdata-sections -ffunction-sections -fdiagnostics-color=always \
 	-I${PULP_LIBS}/tr_tensor_lib \
 	-I${PULP_LIBS}/sys_lib/inc \
+	-I${PULP_LIBS}/ddr_lib \
+	-I${PULP_LIBS}/bm_printf_lib \
+	-I${PULP_LIBS}/iosim_lib/inc \
 	${INCDIR} \
 	-D__riscv__ -D${PLATFORM} \
 	$< -o $@

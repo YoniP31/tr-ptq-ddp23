@@ -146,7 +146,17 @@ assign xbox_dmem_rdata = soc_data_out  ;
             end 
             
             assign mem_inst_data_out[i] = m_8x32_data_out ;
- 
+
+`ifdef RTL_SIM
+            localparam MEM_IDX = i;
+            // Detect silently dropped CPU writes (XLR holds bus while CPU tries to write)
+            always @(posedge clk) begin
+                if (soc_wr && soc_addr_this_mem && xlr_mem_access)
+                    $display("%0t MFARM CONFLICT MEM%0d: CPU wr addr=%05h dropped! (xlr_wr=%b xlr_rd=%b xlr_addr=%0d)",
+                        $time, MEM_IDX, soc_addr, xlr_mem_wr[MEM_IDX], xlr_mem_rd[MEM_IDX], xlr_mem_addr[MEM_IDX]);
+            end
+`endif
+
       end
  endgenerate
 
