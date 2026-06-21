@@ -18,7 +18,8 @@ from dataclasses import dataclass
 import numpy as np
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from infra.quant import matmul_q, matmul_gelu_q, softmax_row, saturating_add
+from infra.quant import matmul_q, matmul_gelu_q, saturating_add
+from models.flash_attn import FlashAttnCfg, flash_attn_query
 
 
 @dataclass
@@ -77,17 +78,19 @@ def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg) -> np.
     K = np.stack([matmul_q(w.W_K, x[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
     V = np.stack([matmul_q(w.W_V, x[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
 
-    # Multi-head attention
+    # Multi-head attention (flash attention — online softmax, no N×N score matrix)
+    fa_cfg = FlashAttnCfg(
+        seq_len=c.seq_len, head_dim=c.head_dim,
+        score_mult=c.score_mult, score_shift=c.score_shift,
+        attn_mult=c.attn_mult,   attn_shift=c.attn_shift,
+    )
     head_out = np.zeros((c.seq_len, c.dim), dtype=np.int8)
     for h in range(c.n_heads):
         hb, he = h * c.head_dim, (h + 1) * c.head_dim
-        K_h   = K[:, hb:he]                        # (seq_len, head_dim)
-        V_h_T = V[:, hb:he].T                      # (head_dim, seq_len)
+        K_h   = K[:, hb:he].copy()                 # (seq_len, head_dim)
+        V_h_T = V[:, hb:he].T.copy()               # (head_dim, seq_len)
         for s in range(c.seq_len):
-            scores = matmul_q(K_h, Q[s, hb:he],    c.score_mult,  c.score_shift)
-            attn   = softmax_row(scores)
-            out_h  = matmul_q(V_h_T, attn,          c.attn_mult,   c.attn_shift)
-            head_out[s, hb:he] = out_h
+            head_out[s, hb:he] = flash_attn_query(Q[s, hb:he], K_h, V_h_T, fa_cfg)
 
     # Output projection + residual
     for s in range(c.seq_len):

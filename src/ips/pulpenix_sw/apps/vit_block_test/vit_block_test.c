@@ -58,8 +58,8 @@ int main(void)
         tr_matmul(W_V, x[s], V[s], VIT_DIM, VIT_DIM, PROJ_MULT, PROJ_SHIFT);
     }
 
-    // ── Multi-head attention ──────────────────────────────────────────────────
-    bm_printf("[ATTN] Computing multi-head attention...\n");
+    // ── Multi-head attention (flash attention) ────────────────────────────────
+    bm_printf("[ATTN] Computing multi-head flash attention...\n");
     for (h = 0; h < VIT_N_HEADS; h++) {
         int hb = h * VIT_HEAD_DIM;
 
@@ -75,24 +75,16 @@ int main(void)
             }
 
         for (s = 0; s < VIT_SEQ_LEN; s++) {
-            int8_t Q_h_s [VIT_HEAD_DIM];
-            int8_t scores[VIT_SEQ_LEN];
-            int8_t attn  [VIT_SEQ_LEN];
-            int8_t out_h [VIT_HEAD_DIM];
+            int8_t Q_h_s[VIT_HEAD_DIM];
+            int8_t out_h[VIT_HEAD_DIM];
 
             for (d = 0; d < VIT_HEAD_DIM; d++)
                 Q_h_s[d] = Q[s][hb + d];
 
-            // scores[t] = dot(Q_h[s], K_h[t]) (K_h rows are the keys)
-            tr_matmul(K_h, Q_h_s, scores, VIT_SEQ_LEN, VIT_HEAD_DIM,
-                      SCORE_MULT, SCORE_SHIFT);
-
-            // Attention weights: softmax over the full score row
-            tr_softmax_row(scores, attn, VIT_SEQ_LEN);
-
-            // Weighted sum of V: out_h = V_h_T @ attn
-            tr_matmul(V_h_T, attn, out_h, VIT_HEAD_DIM, VIT_SEQ_LEN,
-                      ATTN_MULT, ATTN_SHIFT);
+            tr_flash_attn_query(Q_h_s, K_h, V_h_T, out_h,
+                                VIT_SEQ_LEN, VIT_HEAD_DIM,
+                                SCORE_MULT, SCORE_SHIFT,
+                                ATTN_MULT,  ATTN_SHIFT);
 
             for (d = 0; d < VIT_HEAD_DIM; d++)
                 head_out[s][hb + d] = out_h[d];
