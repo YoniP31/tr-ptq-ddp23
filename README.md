@@ -24,8 +24,10 @@ The project serves as the hardware lab environment for the DDP23 digital design 
 |---|---|---|
 | XLR0 | `xbox_xlr_aa` | Example / reference accelerator |
 | XLR1 | `xbox_xlr_swiglu` | INT8 Q4.4 SwiGLU (4-pass: exp, sigmoid, SiLU, gate) |
-| XLR2 | `xbox_xlr_dmy2` | Placeholder |
-| XLR3 | `xbox_xlr_dmy3` | Placeholder |
+| XLR2 | `xbox_xlr_trsoc` | Full tr_soc pipeline — INT8 matmul tile (M=4, N=8) + requantizer + nonlinear VPU (GELU, Softmax, RMSNorm) |
+| XLR3 | `xbox_xlr_dma` | Intra-SRAM line copy engine (DMA) — used for weight tiling and double-buffering |
+
+All four XLRs share two 256-line × 32-byte SRAM banks via `xbox_mfarm` (priority arbitration) and are instantiated and muxed inside `xbox_xfarm`. See [docs/vit_block_architecture.md](docs/vit_block_architecture.md) for the full hardware stack description.
 
 ---
 
@@ -92,3 +94,5 @@ ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR"
 ## Documentation
 
 - [First-time setup](docs/setup.md) — environment, toolchain installation, clone and configure
+- [ViT block architecture](docs/vit_block_architecture.md) — detailed description of the vit_block forward pass, XBOX hardware stack (mfarm, xfarm, XLR2, XLR3), signal flow, and address maps
+- [Roadmap](docs/roadmap.md) — phased development plan, optimizations, and architecture decisions
