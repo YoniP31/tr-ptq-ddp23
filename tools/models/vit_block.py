@@ -113,3 +113,31 @@ def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg) -> np.
         x[s]     = saturating_add(x[s], ffn_out)
 
     return x
+
+
+def forward_stack(x_in: np.ndarray,
+                  weights_list: list,
+                  cfg: VitBlockCfg,
+                  rmsnorm_ssq_warn: bool = True) -> np.ndarray:
+    """
+    Chain multiple ViT encoder blocks: output of block n feeds block n+1.
+
+    weights_list : list of VitBlockWeights, one per layer.
+    rmsnorm_ssq_warn : if True, print a warning when Σx² < 3000 for any
+                       N=8 group going into RMSNorm (hardware valid-range
+                       constraint, roadmap §5a).
+    Returns: (seq_len, dim) int8.
+    """
+    x = x_in.copy()
+    for layer_idx, w in enumerate(weights_list):
+        # Check RMSNorm valid-range constraint before each block's pre-attn norm.
+        if rmsnorm_ssq_warn:
+            for s in range(cfg.seq_len):
+                for g in range(cfg.dim // 8):
+                    grp = x[s, g*8:(g+1)*8].astype(np.int32)
+                    ssq = int(np.sum(grp ** 2))
+                    if ssq < 3000:
+                        print(f"  WARNING layer {layer_idx} tok {s} group {g}: "
+                              f"Σx²={ssq} < 3000 (RMSNorm hw constraint)")
+        x = forward(x, w, cfg)
+    return x

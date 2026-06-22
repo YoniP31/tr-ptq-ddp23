@@ -68,6 +68,29 @@ void tr_flash_attn_query(const int8_t *Q_vec,
 // Element-wise saturating add: x[i] += b[i], result clamped to [-128, 127]
 void tr_add(int8_t *x, const int8_t *b, int n);
 
+// ── ViT encoder block (reusable, multi-layer) ────────────────────────────────
+
+// Dimensions and quantization scales for one ViT encoder block.
+typedef struct {
+    int     seq_len, dim, n_heads, ffn_dim;
+    int32_t proj_mult,     proj_shift;
+    int32_t score_mult,    score_shift;
+    int32_t attn_mult,     attn_shift;
+    int32_t oproj_mult,    oproj_shift;
+    int32_t ffn_gate_mult, ffn_gate_shift;
+    int32_t ffn_down_mult, ffn_down_shift;
+} TrVitBlockCfg;
+
+// Run one complete pre-norm ViT encoder block in-place.
+// x : (seq_len × dim) INT8 flat row-major buffer — updated in place.
+// W_Q/K/V : (dim × dim);  W_O : (dim × dim)
+// W_gate  : (ffn_dim × dim);  W_down : (dim × ffn_dim)
+// Uses VLA stack buffers — safe for the small test dimensions in Phase 5a.
+void tr_vit_block(int8_t *x,
+                  const int8_t *W_Q, const int8_t *W_K, const int8_t *W_V,
+                  const int8_t *W_O, const int8_t *W_gate, const int8_t *W_down,
+                  const TrVitBlockCfg *cfg);
+
 // ── XLR3: intra-SRAM copy engine ─────────────────────────────────────────────
 // Copy num_lines full SRAM lines (32 bytes each) from (src_mem, src_line) to
 // (dst_mem, dst_line). Blocks until hardware done flag is set.

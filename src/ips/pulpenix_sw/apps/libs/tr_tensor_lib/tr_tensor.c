@@ -290,6 +290,82 @@ void tr_softmax_row(const int8_t *x, int8_t *out, int n)
     }
 }
 
+// ── tr_vit_block ──────────────────────────────────────────────────────────────
+// One complete pre-norm ViT encoder block, in-place on x[seq_len * dim].
+// Mirrors vit_block_test.c but is parameterised so N layers can be stacked.
+void tr_vit_block(int8_t *x,
+                  const int8_t *W_Q, const int8_t *W_K, const int8_t *W_V,
+                  const int8_t *W_O, const int8_t *W_gate, const int8_t *W_down,
+                  const TrVitBlockCfg *cfg)
+{
+    int s, h, d;
+    const int seq_len = cfg->seq_len;
+    const int dim     = cfg->dim;
+    const int n_heads = cfg->n_heads;
+    const int ffn_dim = cfg->ffn_dim;
+    const int head_dim = dim / n_heads;
+
+    int8_t x_norm  [dim];
+    int8_t Q       [seq_len * dim];
+    int8_t K       [seq_len * dim];
+    int8_t V       [seq_len * dim];
+    int8_t head_out[seq_len * dim];
+    int8_t ffn_h   [seq_len * ffn_dim];
+    int8_t ffn_out [seq_len * dim];
+
+    // Pre-attention RMSNorm + Q, K, V projections
+    for (s = 0; s < seq_len; s++) {
+        tr_rmsnorm(x + s * dim, x_norm, dim);
+        tr_matmul(W_Q, x_norm, Q + s * dim, dim, dim, cfg->proj_mult, cfg->proj_shift);
+        tr_matmul(W_K, x_norm, K + s * dim, dim, dim, cfg->proj_mult, cfg->proj_shift);
+        tr_matmul(W_V, x_norm, V + s * dim, dim, dim, cfg->proj_mult, cfg->proj_shift);
+    }
+
+    // Multi-head flash attention
+    for (h = 0; h < n_heads; h++) {
+        int hb = h * head_dim;
+        int8_t K_h  [seq_len * head_dim];
+        int8_t V_h_T[head_dim * seq_len];
+
+        for (s = 0; s < seq_len; s++)
+            for (d = 0; d < head_dim; d++) {
+                K_h  [s * head_dim + d] = K[s * dim + hb + d];
+                V_h_T[d * seq_len  + s] = V[s * dim + hb + d];
+            }
+
+        for (s = 0; s < seq_len; s++) {
+            int8_t Q_h_s[head_dim];
+            int8_t out_h[head_dim];
+            for (d = 0; d < head_dim; d++)
+                Q_h_s[d] = Q[s * dim + hb + d];
+            tr_flash_attn_query(Q_h_s, K_h, V_h_T, out_h,
+                                seq_len, head_dim,
+                                cfg->score_mult, cfg->score_shift,
+                                cfg->attn_mult,  cfg->attn_shift);
+            for (d = 0; d < head_dim; d++)
+                head_out[s * dim + hb + d] = out_h[d];
+        }
+    }
+
+    // Output projection + residual
+    for (s = 0; s < seq_len; s++) {
+        int8_t proj[dim];
+        tr_matmul(W_O, head_out + s * dim, proj, dim, dim,
+                  cfg->oproj_mult, cfg->oproj_shift);
+        tr_add(x + s * dim, proj, dim);
+    }
+
+    // Pre-FFN RMSNorm + FFN + residual
+    for (s = 0; s < seq_len; s++) {
+        tr_rmsnorm(x + s * dim, x_norm, dim);
+        tr_matmul_gelu(W_gate, x_norm, ffn_h + s * ffn_dim, ffn_dim, dim,
+                       cfg->ffn_gate_mult, cfg->ffn_gate_shift);
+        tr_matmul(W_down, ffn_h + s * ffn_dim, ffn_out + s * dim, dim, ffn_dim,
+                  cfg->ffn_down_mult, cfg->ffn_down_shift);
+        tr_add(x + s * dim, ffn_out + s * dim, dim);
+    }
+}
+
 // ── tr_add ─────────────────────────────────────────────────────────────────────
 void tr_add(int8_t *x, const int8_t *b, int n)
 {
