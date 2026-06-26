@@ -89,7 +89,7 @@ so Σx² is typically 7000–12000, well within the valid range.
 | `tools/models/vit_block.py` | Bit-accurate Python reference model |
 | `tools/models/rmsnorm.py` | Bit-accurate hardware RMSNorm model |
 | `tools/models/flash_attn.py` | Flash attention reference |
-| `tools/scripts/gen_vit_block.py` | Generates `weights.h` |
+| `tools/scripts/testgen/gen_vit_block.py` | Generates `weights.h` |
 | `src/ips/pulpenix_sw/apps/vit_block_test/vit_block_test.c` | C firmware test |
 | `src/ips/pulpenix_sw/apps/libs/tr_tensor_lib/tr_tensor.c` | Tensor primitives |
 | `src/ips/pulpenix_sw/apps/libs/tr_tensor_lib/tr_tensor.h` | API header |

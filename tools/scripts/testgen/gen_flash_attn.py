@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-scripts/gen_flash_attn.py — Generate test data for flash_attn_test.
+scripts/testgen/gen_flash_attn.py — Generate test data for flash_attn_test.
 
-Usage: python3 tools/scripts/gen_flash_attn.py
+Usage: python3 tools/scripts/testgen/gen_flash_attn.py
 
 Outputs:
   src/ips/pulpenix_sw/apps/flash_attn_test/weights.h
@@ -13,7 +13,7 @@ reference() is the single source of truth; compare.py imports it directly.
 import sys, os
 import numpy as np
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from infra.emit import c_array, c_define, write_header

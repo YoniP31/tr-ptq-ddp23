@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-scripts/gen_vit_block.py — Generate weights.h for vit_block_test.
+scripts/testgen/gen_vit_block.py — Generate weights.h for vit_block_test.
 
-Usage: python3 tools/scripts/gen_vit_block.py
+Usage: python3 tools/scripts/testgen/gen_vit_block.py
 
 Outputs:
   src/ips/pulpenix_sw/apps/vit_block_test/weights.h
@@ -14,7 +14,7 @@ calls it directly so there is no stale .npy risk.
 import sys, os
 import numpy as np
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from infra.emit  import c_array, c_define, write_header

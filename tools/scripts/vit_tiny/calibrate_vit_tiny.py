@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-scripts/calibrate_vit_tiny.py — Derive per-layer INT8 requantizer scales (Phase 5c).
+scripts/vit_tiny/calibrate_vit_tiny.py — Derive per-layer INT8 requantizer scales (Phase 5c).
 
 Usage:
-  python3 tools/scripts/calibrate_vit_tiny.py [--n-calib N]
+  python3 tools/scripts/vit_tiny/calibrate_vit_tiny.py [--n-calib N]
 
 Prerequisites:
-  python3 tools/scripts/export_vit_tiny.py   (produces tools/data/vit_tiny/)
+  python3 tools/scripts/vit_tiny/export_vit_tiny.py   (produces tools/data/vit_tiny/)
 
 Outputs:
   tools/data/scales.h    — C header with per-layer LAYER_*_MULT/SHIFT arrays
@@ -37,7 +37,7 @@ from collections import defaultdict
 from typing import Optional
 import numpy as np
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 

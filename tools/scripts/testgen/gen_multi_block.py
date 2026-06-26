@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-scripts/gen_multi_block.py — Generate weights.h for multi_block_test (Phase 5a).
+scripts/testgen/gen_multi_block.py — Generate weights.h for multi_block_test (Phase 5a).
 
-Usage: python3 tools/scripts/gen_multi_block.py
+Usage: python3 tools/scripts/testgen/gen_multi_block.py
 
 Outputs:
   src/ips/pulpenix_sw/apps/multi_block_test/weights.h
@@ -16,7 +16,7 @@ fits in SRAM without DDR weight streaming.
 import sys, os
 import numpy as np
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from infra.emit  import c_array, c_define, write_header

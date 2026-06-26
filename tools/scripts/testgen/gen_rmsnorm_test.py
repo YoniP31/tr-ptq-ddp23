@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-scripts/gen_rmsnorm.py — Generate test data for rmsnorm_test.
+scripts/testgen/gen_rmsnorm.py — Generate test data for rmsnorm_test.
 
-Usage: python3 tools/scripts/gen_rmsnorm.py
+Usage: python3 tools/scripts/testgen/gen_rmsnorm.py
 
 Outputs:
   src/ips/pulpenix_sw/apps/rmsnorm_test/weights.h
@@ -17,7 +17,7 @@ Two independent groups of 8 are tested (N_GROUPS=2, total n=16).
 import sys, os
 import numpy as np
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from infra.emit import c_array, c_define, write_header

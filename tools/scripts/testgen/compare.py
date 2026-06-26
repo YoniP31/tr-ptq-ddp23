@@ -3,14 +3,14 @@
 scripts/compare.py -- Generic simulation-vs-reference comparator.
 
 Usage:
-    python3 tools/scripts/compare.py <model> <sim_log> [--tol N]
+    python3 tools/scripts/testgen/compare.py <model> <sim_log> [--tol N]
 
 <model>   name of the test (e.g. vit_block).
 <sim_log> simulation log file (or - for stdin).
 --tol N   per-element tolerance, default 4.
 
 Reference source (tried in order):
-  1. tools/scripts/gen_<model>.py::reference() -- always in sync with weights.h
+  1. tools/scripts/testgen/gen_<model>.py::reference() -- always in sync with weights.h
   2. tools/data/<model>_ref_out.npy            -- fallback for models without a gen script
 
 Expected log format (printed by the C test):
@@ -21,7 +21,7 @@ Expected log format (printed by the C test):
 import sys, os, re, argparse, importlib.util
 import numpy as np
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 SCRIPTS_DIR = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
@@ -57,7 +57,7 @@ def load_reference(model):
     sys.exit(f"ERROR: no reference found for '{model}'.\n"
              f"  Tried: {gen_path}\n"
              f"         {npy_path}\n"
-             f"  Run: python3 tools/scripts/gen_{model}.py  first.")
+             f"  Run: python3 tools/scripts/testgen/gen_{model}.py  first.")
 
 
 def parse_sim_log(path):

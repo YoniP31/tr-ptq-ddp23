@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-scripts/export_vit_tiny.py — Download timm ViT-Tiny and save weights as numpy.
+scripts/vit_tiny/export_vit_tiny.py — Download timm ViT-Tiny and save weights as numpy.
 
 Usage:
-  python3 tools/scripts/export_vit_tiny.py
+  python3 tools/scripts/vit_tiny/export_vit_tiny.py
 
 Outputs (all in tools/data/vit_tiny/):
   weights_float/   — float32 .npy arrays (one file per weight matrix per layer)
@@ -34,7 +34,7 @@ Directory layout (after running this script):
 import os, sys
 import numpy as np
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from models.vit_tiny import VitTinyCfg, VitTinyWeights, VIT_TINY_CFG
