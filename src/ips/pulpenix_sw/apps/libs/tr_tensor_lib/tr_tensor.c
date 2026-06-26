@@ -1,5 +1,11 @@
 #include "tr_tensor.h"
 #include <ddr_lib.h>
+#include <bm_printf.h>
+
+// Define TR_VIT_DEBUG at build time to dump the token-0 datapath
+// (X_norm / Q / attention / FFN) from tr_vit_block_ddr — useful for bringing up
+// new quantization scales or diagnosing a zeroed/garbled weight stream.
+// Pass it through INCDIR (reaches the libs build), e.g. INCDIR="-DTR_VIT_DEBUG".
 
 // ── XBOX hardware addresses ───────────────────────────────────────────────────
 // XLR2 (xbox_xlr_trsoc) SRAM layout:
@@ -375,6 +381,244 @@ void tr_add(int8_t *x, const int8_t *b, int n)
         if (s >  127) s =  127;
         if (s < -128) s = -128;
         x[i] = (int8_t)s;
+    }
+}
+
+// ── DDR-streaming matmul variants ────────────────────────────────────────────
+// Load TR_M=4 weight rows at a time from DDR into a local buffer, accumulate
+// exactly as tr_matmul / _matmul_hw_vpu, then quantize / apply VPU.
+//
+// DDR alignment requirement: ddr_W must be 16-byte aligned, and cols must be
+// a multiple of 16 (true for dim=192 and ffn_dim=768).
+// load_from_ddr granularity: num_words must be a multiple of 4 (16 bytes).
+// TR_M=4 rows × cols bytes: 4×192=768 B = 48 words (divisible by 4 ✓).
+//                           4×768=3072 B = 192 words (divisible by 4 ✓).
+
+// Shared tile buffer — TR_M rows × max_cols bytes.  All DDR tile loads use this
+// single static so only one copy lives in BSS (firmware is single-threaded).
+static int8_t _ddr_tile_buf[TR_M * 768];   /* 3 072 B, max cols = ffn_dim = 768 */
+
+// Internal: load TR_M rows starting at row `row_start` of a DDR weight matrix
+// with `cols` columns into the shared tile buffer.
+static void _ddr_load_tile(uint32_t ddr_W, int row_start, int cols,
+                            int8_t *buf, int rm)
+{
+    int words = ((rm * cols) + 3) / 4;   // ceil to words
+    words = (words + 3) & ~3;            // ceil to 4-word DDR granularity
+    load_from_ddr((volatile unsigned int *)buf,
+                  (volatile unsigned int)(ddr_W + (uint32_t)row_start * (uint32_t)cols),
+                  words, 0);
+}
+
+void tr_matmul_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
+                   int rows, int cols, int32_t mult, int shift)
+{
+    int r, c, m, rm;
+    for (r = 0; r < rows; r += TR_M) {
+        int32_t acc[TR_M] = {0, 0, 0, 0};
+        rm = (rows - r < TR_M) ? rows - r : TR_M;
+        _ddr_load_tile(ddr_W, r, cols, _ddr_tile_buf, rm);
+        for (c = 0; c < cols; c++) {
+            int32_t xc = (int32_t)x[c];
+            for (m = 0; m < rm; m++)
+                acc[m] += (int32_t)_ddr_tile_buf[m * cols + c] * xc;
+        }
+        for (m = 0; m < rm; m++)
+            y[r + m] = _quant(acc[m], mult, shift);
+    }
+}
+
+void tr_matmul_gelu_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
+                        int rows, int cols, int32_t mult, int shift)
+{
+    int r, c, m, rm;
+    for (r = 0; r < rows; r += TR_M) {
+        int32_t acc[TR_N] = {0, 0, 0, 0, 0, 0, 0, 0};
+        int8_t  tmp[TR_N];
+        rm = (rows - r < TR_M) ? rows - r : TR_M;
+        _ddr_load_tile(ddr_W, r, cols, _ddr_tile_buf, rm);
+        for (c = 0; c < cols; c++) {
+            int32_t xc = (int32_t)x[c];
+            for (m = 0; m < rm; m++)
+                acc[m] += (int32_t)_ddr_tile_buf[m * cols + c] * xc;
+        }
+        _xlr2_vpu(acc, CMD_GELU, (uint32_t)mult, (uint32_t)shift, tmp);
+        for (m = 0; m < rm; m++) y[r + m] = tmp[m];
+    }
+}
+
+// ── tr_vit_block_ddr ──────────────────────────────────────────────────────────
+// Pre-norm ViT encoder block with all six weight matrices streamed from DDR.
+//
+// Memory layout (static buffers, ≤ 192 KB TCDM alongside x in caller):
+//
+//   K_buf[VIT_MAX_SEQ × VIT_MAX_DIM]   — K projections for all tokens (37 824 B)
+//   V_buf[VIT_MAX_SEQ × VIT_MAX_DIM]   — V projections for all tokens (37 824 B)
+//   X_norm[VIT_MAX_SEQ × VIT_MAX_DIM]  — pre-attn normalised activations (37 824 B)
+//   K_h[VIT_MAX_SEQ × VIT_MAX_HEAD]    — K slice for one head (12 608 B)
+//   V_h_T[VIT_MAX_HEAD × VIT_MAX_SEQ]  — V-transposed slice for one head (12 608 B)
+//   head_out[VIT_MAX_DIM]              — one token's concat attention output (192 B)
+//
+//   Total static: ~138 KB.  Plus x (37 824 B) in caller → ~176 KB ≤ 192 KB ✓
+//
+// Weight streaming: each weight matrix is read from DDR TR_M=4 rows at a time
+// inside the existing _ddr_load_tile primitive.  No full weight matrix is ever
+// resident in TCDM simultaneously.
+//
+// W_K and W_V are each read once across all tokens (efficient: one DDR pass per
+// matrix regardless of seq_len).  W_Q and W_O are similarly read once per block.
+// W_gate and W_down are read once per token but are small relative to GELU compute.
+
+#define VIT_MAX_SEQ  197
+#define VIT_MAX_DIM  192
+#define VIT_MAX_HEAD  64   // max head_dim = dim / n_heads = 192/3
+
+void tr_vit_block_ddr(int8_t *x,
+                      uint32_t ddr_W_Q, uint32_t ddr_W_K, uint32_t ddr_W_V,
+                      uint32_t ddr_W_O, uint32_t ddr_W_gate, uint32_t ddr_W_down,
+                      const TrVitBlockCfg *cfg)
+{
+    static int8_t K_buf  [VIT_MAX_SEQ * VIT_MAX_DIM];
+    static int8_t V_buf  [VIT_MAX_SEQ * VIT_MAX_DIM];
+    static int8_t X_norm [VIT_MAX_SEQ * VIT_MAX_DIM];
+    static int8_t K_h    [VIT_MAX_SEQ * VIT_MAX_HEAD];
+    static int8_t V_h_T  [VIT_MAX_HEAD * VIT_MAX_SEQ];
+    static int8_t head_out[VIT_MAX_DIM];
+
+    const int seq_len  = cfg->seq_len;
+    const int dim      = cfg->dim;
+    const int n_heads  = cfg->n_heads;
+    const int ffn_dim  = cfg->ffn_dim;
+    const int head_dim = dim / n_heads;
+    int s, h, d, r, c, m, rm;
+
+    // ── Phase 1: pre-attention RMSNorm → X_norm; compute K, V for all tokens.
+    // W_K and W_V each read once across all tokens: outer loop is weight row-tile,
+    // inner loop is tokens.  This avoids seq_len DDR reads per weight matrix.
+    {
+        // Compute X_norm[s] = rmsnorm(x[s]) for all tokens
+        for (s = 0; s < seq_len; s++)
+            tr_rmsnorm(x + s * dim, X_norm + s * dim, dim);
+
+#ifdef TR_VIT_DEBUG
+        bm_printf("[TRDBG] x[0][:4]=%d %d %d %d  X_norm[0][:4]=%d %d %d %d\n",
+                  (int)x[0],(int)x[1],(int)x[2],(int)x[3],
+                  (int)X_norm[0],(int)X_norm[1],(int)X_norm[2],(int)X_norm[3]);
+#endif
+
+        // K[s] = matmul(W_K, X_norm[s])  — stream W_K once for all s
+        for (r = 0; r < dim; r += TR_M) {
+            rm = (dim - r < TR_M) ? dim - r : TR_M;
+            _ddr_load_tile(ddr_W_K, r, dim, _ddr_tile_buf, rm);
+            for (s = 0; s < seq_len; s++) {
+                int32_t acc[TR_M] = {0, 0, 0, 0};
+                for (c = 0; c < dim; c++) {
+                    int32_t xc = (int32_t)X_norm[s * dim + c];
+                    for (m = 0; m < rm; m++)
+                        acc[m] += (int32_t)_ddr_tile_buf[m * dim + c] * xc;
+                }
+                for (m = 0; m < rm; m++)
+                    K_buf[s * dim + r + m] = _quant(acc[m], cfg->proj_mult, cfg->proj_shift);
+            }
+        }
+
+        // V[s] = matmul(W_V, X_norm[s])  — stream W_V once for all s
+        for (r = 0; r < dim; r += TR_M) {
+            rm = (dim - r < TR_M) ? dim - r : TR_M;
+            _ddr_load_tile(ddr_W_V, r, dim, _ddr_tile_buf, rm);
+            for (s = 0; s < seq_len; s++) {
+                int32_t acc[TR_M] = {0, 0, 0, 0};
+                for (c = 0; c < dim; c++) {
+                    int32_t xc = (int32_t)X_norm[s * dim + c];
+                    for (m = 0; m < rm; m++)
+                        acc[m] += (int32_t)_ddr_tile_buf[m * dim + c] * xc;
+                }
+                for (m = 0; m < rm; m++)
+                    V_buf[s * dim + r + m] = _quant(acc[m], cfg->proj_mult, cfg->proj_shift);
+            }
+        }
+    }
+
+    // ── Phase 2: Q projections + flash attention + output projection, per token.
+    // W_Q is streamed head_dim rows at a time (head_dim ≤ 64, fits easily).
+    // W_O is streamed TR_M rows at a time.
+    for (s = 0; s < seq_len; s++) {
+        const int8_t *xn = X_norm + s * dim;
+
+        // Initialise head_out to zero
+        for (d = 0; d < dim; d++) head_out[d] = 0;
+
+        // Per head: compute Q_h_s, build K_h + V_h_T slices, run flash attention
+        for (h = 0; h < n_heads; h++) {
+            int hb = h * head_dim;
+            int8_t Q_h_s[VIT_MAX_HEAD];
+            int8_t out_h [VIT_MAX_HEAD];
+
+            // Q_h_s[head_dim] = W_Q[hb..hb+head_dim, :] @ xn
+            // Stream head_dim rows of W_Q from DDR (offset hb*dim bytes)
+            tr_matmul_ddr(ddr_W_Q + (uint32_t)hb * (uint32_t)dim,
+                          xn, Q_h_s,
+                          head_dim, dim,
+                          cfg->proj_mult, cfg->proj_shift);
+
+            // Build K_h[seq_len × head_dim] and V_h_T[head_dim × seq_len]
+            for (int t = 0; t < seq_len; t++)
+                for (d = 0; d < head_dim; d++) {
+                    K_h  [t * head_dim + d]    = K_buf[t * dim + hb + d];
+                    V_h_T[d * seq_len  + t]    = V_buf[t * dim + hb + d];
+                }
+
+            tr_flash_attn_query(Q_h_s, K_h, V_h_T, out_h,
+                                seq_len, head_dim,
+                                cfg->score_mult, cfg->score_shift,
+                                cfg->attn_mult,  cfg->attn_shift);
+
+#ifdef TR_VIT_DEBUG
+            if (s == 0)
+                bm_printf("[TRDBG] tok0 h%d  Q[:4]=%d %d %d %d  K[:4]=%d %d %d %d  "
+                          "attn_out[:4]=%d %d %d %d\n", h,
+                          (int)Q_h_s[0],(int)Q_h_s[1],(int)Q_h_s[2],(int)Q_h_s[3],
+                          (int)K_h[0],(int)K_h[1],(int)K_h[2],(int)K_h[3],
+                          (int)out_h[0],(int)out_h[1],(int)out_h[2],(int)out_h[3]);
+#endif
+
+            for (d = 0; d < head_dim; d++)
+                head_out[hb + d] = out_h[d];
+        }
+
+        // Output projection + residual (stream W_O)
+        {
+            int8_t proj[VIT_MAX_DIM];
+            tr_matmul_ddr(ddr_W_O, head_out, proj, dim, dim,
+                          cfg->oproj_mult, cfg->oproj_shift);
+#ifdef TR_VIT_DEBUG
+            if (s == 0)
+                bm_printf("[TRDBG] tok0 O-proj[:4]=%d %d %d %d\n",
+                          (int)proj[0],(int)proj[1],(int)proj[2],(int)proj[3]);
+#endif
+            tr_add(x + s * dim, proj, dim);
+        }
+    }
+
+    // ── Phase 3: pre-FFN RMSNorm + FFN, one token at a time.
+    // ffn_h and ffn_out are scalar per-token; no seq_len-sized allocation needed.
+    for (s = 0; s < seq_len; s++) {
+        int8_t x_norm_s[VIT_MAX_DIM];
+        int8_t ffn_h   [VIT_MAX_HEAD * 12]; // ffn_dim = 768 = 64*12
+        int8_t ffn_out [VIT_MAX_DIM];
+
+        tr_rmsnorm(x + s * dim, x_norm_s, dim);
+        tr_matmul_gelu_ddr(ddr_W_gate, x_norm_s, ffn_h,    ffn_dim, dim,
+                           cfg->ffn_gate_mult, cfg->ffn_gate_shift);
+        tr_matmul_ddr     (ddr_W_down, ffn_h,    ffn_out,  dim, ffn_dim,
+                           cfg->ffn_down_mult, cfg->ffn_down_shift);
+#ifdef TR_VIT_DEBUG
+        if (s == 0)
+            bm_printf("[TRDBG] tok0 ffn_h[:4]=%d %d %d %d  ffn_out[:4]=%d %d %d %d\n",
+                      (int)ffn_h[0],(int)ffn_h[1],(int)ffn_h[2],(int)ffn_h[3],
+                      (int)ffn_out[0],(int)ffn_out[1],(int)ffn_out[2],(int)ffn_out[3]);
+#endif
+        tr_add(x + s * dim, ffn_out, dim);
     }
 }
 

@@ -3,3 +3,8 @@ spi_stim.txt
 *out*.txt
 *.o
 build/
+
+# Generated DDR weight images for vit_inference (large; rebuilt by
+# tools/scripts/vit_tiny/prepare_vit_weights.sh)
+ddr_sim_mem.hex
+weights_hex.txt

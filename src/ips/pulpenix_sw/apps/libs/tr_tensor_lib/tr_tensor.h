@@ -91,6 +91,29 @@ void tr_vit_block(int8_t *x,
                   const int8_t *W_O, const int8_t *W_gate, const int8_t *W_down,
                   const TrVitBlockCfg *cfg);
 
+// ── DDR-streaming variants (Phase 6 / full ViT-Tiny) ────────────────────────
+// These accept DDR byte addresses instead of in-TCDM pointers.
+// Weights are loaded M=4 rows at a time from DDR into a small stack buffer;
+// the full weight matrix never resides in TCDM simultaneously.
+// Constraints: rows and cols must each be multiples of 16 (required by
+// load_from_ddr's 4-word granularity and DDR 16-byte address alignment).
+
+// Tiled matmul streaming weight rows from DDR.
+void tr_matmul_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
+                   int rows, int cols, int32_t mult, int shift);
+
+// Tiled matmul + GELU streaming weight rows from DDR.
+void tr_matmul_gelu_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
+                        int rows, int cols, int32_t mult, int shift);
+
+// Full pre-norm ViT encoder block with all weight matrices streamed from DDR.
+// Uses static internal buffers sized for ViT-Tiny (seq_len≤197, dim≤192,
+// ffn_dim≤768). Not reentrant. x is updated in place.
+void tr_vit_block_ddr(int8_t *x,
+                      uint32_t ddr_W_Q, uint32_t ddr_W_K, uint32_t ddr_W_V,
+                      uint32_t ddr_W_O, uint32_t ddr_W_gate, uint32_t ddr_W_down,
+                      const TrVitBlockCfg *cfg);
+
 // ── XLR3: intra-SRAM copy engine ─────────────────────────────────────────────
 // Copy num_lines full SRAM lines (32 bytes each) from (src_mem, src_line) to
 // (dst_mem, dst_line). Blocks until hardware done flag is set.
