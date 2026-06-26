@@ -194,8 +194,10 @@ assign xbox_dmem_rdata = soc_data_out  ;
        soc_wr_data_s <= soc_data_in ;
        soc_wr_s <= soc_wr ;
      
-       if (soc_wr_s) $display($time," VERILOG MSG: GPP XBOX APB Writing %x to xbox mem addr[18:0]=%x",soc_wr_data_s,soc_addr_s[18:0]) ;                                     
+`ifdef XBOX_APB_VERBOSE
+       if (soc_wr_s) $display($time," VERILOG MSG: GPP XBOX APB Writing %x to xbox mem addr[18:0]=%x",soc_wr_data_s,soc_addr_s[18:0]) ;
        if (soc_rd_s) $display($time," VERILOG MSG: GPP XBOX APB Reading %x from xbox mem addr[18:0]=%x",soc_data_out,soc_addr_s[18:0]) ;
+`endif
  end 
 `endif
 

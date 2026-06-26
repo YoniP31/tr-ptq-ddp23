@@ -86,8 +86,19 @@ DEFSYM_CORE  = 'LinkXcore=1'
 
 all: sflash_stim.slm build/flash.elf_read flash_stim.slm build/test.elf_read 
 
+# Force test.o to rebuild when compile-time flags change.  make only tracks file
+# timestamps, not flag values, so changing CDEFINES/INCDIR would otherwise
+# silently reuse a stale object.  .build_flags is rewritten (mtime bumped) only
+# when the flag string actually changes, so unchanged rebuilds stay incremental.
+BUILD_FLAGS := ${CDEFINES} ${INCDIR} ${PLATFORM} ${MARCH} ${OPT}
+.PHONY: FORCE
+FORCE:
+build/.build_flags: FORCE
+	@mkdir -p build
+	@echo '${BUILD_FLAGS}' | cmp -s - $@ 2>/dev/null || echo '${BUILD_FLAGS}' > $@
+
 #COMPILE ${TEST}.c
-build/test.o: ${TEST}.c
+build/test.o: ${TEST}.c build/.build_flags
 	mkdir -p build
 	$(CC) -ggdb -march=${MARCH} ${OPT} -mabi=ilp32  \
 	-c -Wextra -Wall  \
@@ -104,6 +115,7 @@ build/test.o: ${TEST}.c
 	${INCDIR} \
 	-DBAUD_RATE=${BAUD_RATE} -DCLK_PERIOD=${CLK_PERIOD} \
 	-D__riscv__ -D${PLATFORM} \
+	${CDEFINES} \
 	$< -o $@
 
 
@@ -193,4 +205,4 @@ cleanall: clean
 
 #### LIB ####
 ${PULP_LIBS}/build/%.o: ${LIB_SRC}
-	$(MAKE) --directory=${PULP_LIBS} MARCH=${MARCH} OPT="${OPT}" PLATFORM=${PLATFORM} TOOLCHAIN=${TOOLCHAIN} INCDIR=${INCDIR} DI_EN=${DI_EN} DCACHE_EN=${DCACHE_EN} ICACHE_EN=${ICACHE_EN} BAUD_RATE=${BAUD_RATE} CLK_PERIOD=${CLK_PERIOD}
+	$(MAKE) --directory=${PULP_LIBS} MARCH=${MARCH} OPT="${OPT}" PLATFORM=${PLATFORM} TOOLCHAIN=${TOOLCHAIN} INCDIR="${INCDIR}" DI_EN=${DI_EN} DCACHE_EN=${DCACHE_EN} ICACHE_EN=${ICACHE_EN} BAUD_RATE=${BAUD_RATE} CLK_PERIOD=${CLK_PERIOD}

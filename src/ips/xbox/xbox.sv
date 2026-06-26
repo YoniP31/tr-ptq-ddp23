@@ -227,8 +227,10 @@ xbox_mfarm #(.NUM_MEMS(NUM_MEMS),                        // Number of  memory in
      
        if (apb.pready) begin
           if (is_xbox_reg_addr_s) begin
+`ifdef XBOX_APB_VERBOSE
              if (write_s) $display($time," VERILOG MSG: GPP XBOX APB Writing %x to xbox_regs[%02d]",wr_data_s,addr_s[6:2]) ;
              else         $display($time," VERILOG MSG: GPP XBOX APB Reading %x from (xbox_regs[%02d])",apb.prdata,addr_s[6:2]) ;
+`endif
           end
        end          
 
