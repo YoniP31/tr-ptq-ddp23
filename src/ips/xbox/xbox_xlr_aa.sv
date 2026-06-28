@@ -232,7 +232,7 @@ end // always_comb
 
 // States machine sequential
 always @(posedge clk, negedge rst_n) begin
-   if (!rst_n) current_state <= 0 ;  // Reset
+   if (!rst_n) current_state <= IDLE ;  // Reset (IDLE==0; enum member avoids Quartus int->enum cast error)
    else current_state <= next_state ; // Sample
 end
 
