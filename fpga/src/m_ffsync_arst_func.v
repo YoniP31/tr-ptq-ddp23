@@ -1,0 +1,14 @@
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Special flip-flop intended to be used as 1st FF in a synchronizer:                                       //
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+module m_ffsync_arst_func( input CK, input RN, input D, output reg Q);
+
+    always @(posedge CK or negedge RN)
+        if (!RN)
+            Q <= 1'b0;
+        else
+            Q <= D;
+
+endmodule

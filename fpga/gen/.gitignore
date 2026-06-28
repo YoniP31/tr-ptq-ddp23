@@ -1,0 +1,6 @@
+*.log
+db
+incremental_db
+*.qdf
+*.qws
+*.csv

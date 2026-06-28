@@ -96,4 +96,5 @@ ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR"
 - [First-time setup](docs/setup.md) — environment, toolchain installation, clone and configure
 - [ViT block architecture](docs/vit_block_architecture.md) — detailed description of the vit_block forward pass, XBOX hardware stack (mfarm, xfarm, XLR2, XLR3), signal flow, and address maps
 - [ViT inference](docs/vit_inference.md) — the full ViT-Tiny inference app: pipeline, DDR weight streaming, build/run flags, quick-test mode, and troubleshooting
+- [FPGA synthesis & bring-up](docs/fpga_synthesis.md) — synthesize the design on the Cyclone IV FPGA via the integrated `fpga/` flow (Windows): what gets synthesized, the VQM, single-sourced RTL/apps, program/load/run
 - [Roadmap](docs/roadmap.md) — phased development plan, optimizations, and architecture decisions
