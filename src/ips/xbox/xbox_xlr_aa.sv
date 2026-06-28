@@ -67,9 +67,10 @@ assign from_mem = xlr_mem_rdata ;
 enum {MEM0=0,MEM1=1,MEM2=2,MEM3=3,MEM4=4,MEM5=5,MEM6=6,MEM7=7} mem_idx ; // xbox memories reference indexing
 
 // Enumerated type of different commands code
-enum {GEN_CHAR=0    // Handle generation of a single charterer
+typedef enum {GEN_CHAR=0    // Handle generation of a single charterer
       // Place to add more commands code.
-     } xlrtr_cmd ;
+     } xlrtr_cmd_e ;
+xlrtr_cmd_e xlrtr_cmd ;
 
 //----------------------------------------------------------------------------------------
 
@@ -309,7 +310,7 @@ always @(posedge clk, negedge rst_n) begin
         font_line_idx_s2 <= font_line_idx_s1 ; // Extra ample for rdata sample      
 
         if (mem_rdata_state==READ_CMD) begin
-            xlrtr_cmd     <= from_mem[MEM1].rdata[0] ;           
+            xlrtr_cmd     <= xlrtr_cmd_e'(from_mem[MEM1].rdata[0]) ;
             crnt_char     <= from_mem[MEM1].rdata[1][7:0] ;                 // INFO1
             crnt_char_idx <= from_mem[MEM1].rdata[2][STR_MAX_LEN_CL2-1:0] ; // INFO2
             crnt_char_is_last <= from_mem[MEM1].rdata[3][0] ;               // INFO3 
