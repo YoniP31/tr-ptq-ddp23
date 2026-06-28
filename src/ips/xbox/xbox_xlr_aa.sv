@@ -293,8 +293,8 @@ end
 
 always @(posedge clk, negedge rst_n) begin
      if (!rst_n) begin
-        mem_access_state  <= 0 ;
-        mem_rdata_state   <= 0 ;
+        mem_access_state  <= IDLE ;
+        mem_rdata_state   <= IDLE ;
         crnt_char         <= 0 ;         
         crnt_char_idx     <= 0 ;
         crnt_char_is_last <= 0 ;        
