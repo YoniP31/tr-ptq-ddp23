@@ -3,11 +3,11 @@ Timing Analyzer Summary
 ------------------------------------------------------------
 
 Type  : Slow 1200mV 100C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 36.004
+Slack : 35.490
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'tck'
-Slack : 36.990
+Slack : 36.073
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
@@ -15,23 +15,23 @@ Slack : 0.406
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'tck'
-Slack : 0.406
+Slack : 0.407
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'tck'
-Slack : 46.460
+Slack : 47.331
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 84.016
+Slack : 91.848
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 1.302
+Slack : 2.743
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Removal 'tck'
-Slack : 52.624
+Slack : 51.807
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'clk25'
@@ -39,19 +39,19 @@ Slack : 19.844
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 49.625
+Slack : 49.627
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'tck'
-Slack : 99.542
+Slack : 99.632
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'tck'
-Slack : 38.932
+Slack : 38.253
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 42.916
+Slack : 42.613
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
@@ -59,23 +59,23 @@ Slack : 0.334
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'tck'
-Slack : 0.335
+Slack : 0.336
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'tck'
-Slack : 46.730
+Slack : 47.522
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 85.594
+Slack : 92.645
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 1.149
+Slack : 2.336
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Removal 'tck'
-Slack : 52.197
+Slack : 51.495
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'clk25'
@@ -87,19 +87,19 @@ Slack : 49.633
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'tck'
-Slack : 99.743
+Slack : 99.749
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'tck'
-Slack : 42.930
+Slack : 42.432
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 69.241
+Slack : 69.250
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 0.161
+Slack : 0.172
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'tck'
@@ -107,19 +107,19 @@ Slack : 0.174
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Recovery 'tck'
-Slack : 48.139
+Slack : 48.653
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Recovery 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 91.720
+Slack : 95.703
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 0.591
+Slack : 1.215
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Removal 'tck'
-Slack : 51.206
+Slack : 50.790
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'clk25'
@@ -127,11 +127,11 @@ Slack : 19.963
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 49.689
+Slack : 49.716
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'tck'
-Slack : 99.062
+Slack : 99.146
 TNS   : 0.000
 
 ------------------------------------------------------------

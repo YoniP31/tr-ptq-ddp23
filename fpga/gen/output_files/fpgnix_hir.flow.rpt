@@ -1,5 +1,5 @@
 Flow report for fpgnix_hir
-Tue Jun 30 11:00:12 2026
+Tue Jun 30 11:54:07 2026
 Quartus Prime Version 21.1.0 Build 842 10/21/2021 SJ Lite Edition
 
 
@@ -41,17 +41,17 @@ https://fpgasoftware.intel.com/eula.
 +----------------------------------------------------------------------------------+
 ; Flow Summary                                                                     ;
 +------------------------------------+---------------------------------------------+
-; Flow Status                        ; Successful - Tue Jun 30 10:01:47 2026       ;
+; Flow Status                        ; Successful - Tue Jun 30 11:53:47 2026       ;
 ; Quartus Prime Version              ; 21.1.0 Build 842 10/21/2021 SJ Lite Edition ;
 ; Revision Name                      ; fpgnix_hir                                  ;
 ; Top-level Entity Name              ; fpgnix                                      ;
 ; Family                             ; Cyclone IV E                                ;
 ; Device                             ; EP4CE115F23I7                               ;
 ; Timing Models                      ; Final                                       ;
-; Total logic elements               ; 86,985 / 114,480 ( 76 % )                   ;
-;     Total combinational functions  ; 76,769 / 114,480 ( 67 % )                   ;
-;     Dedicated logic registers      ; 35,530 / 114,480 ( 31 % )                   ;
-; Total registers                    ; 35530                                       ;
+; Total logic elements               ; 61,688 / 114,480 ( 54 % )                   ;
+;     Total combinational functions  ; 51,488 / 114,480 ( 45 % )                   ;
+;     Dedicated logic registers      ; 20,840 / 114,480 ( 18 % )                   ;
+; Total registers                    ; 20840                                       ;
 ; Total pins                         ; 20 / 281 ( 7 % )                            ;
 ; Total virtual pins                 ; 0                                           ;
 ; Total memory bits                  ; 3,018,304 / 3,981,312 ( 76 % )              ;
@@ -65,7 +65,7 @@ https://fpgasoftware.intel.com/eula.
 +-------------------+---------------------+
 ; Option            ; Setting             ;
 +-------------------+---------------------+
-; Start date & time ; 06/30/2026 09:52:44 ;
+; Start date & time ; 06/30/2026 11:48:33 ;
 ; Main task         ; Compilation         ;
 ; Revision Name     ; fpgnix_hir          ;
 +-------------------+---------------------+
@@ -76,7 +76,7 @@ https://fpgasoftware.intel.com/eula.
 +-------------------------------------+---------------------------------------------------------+---------------+-------------+----------------+
 ; Assignment Name                     ; Value                                                   ; Default Value ; Entity Name ; Section Id     ;
 +-------------------------------------+---------------------------------------------------------+---------------+-------------+----------------+
-; COMPILER_SIGNATURE_ID               ; 38917505025.178280236430664                             ; --            ; --          ; --             ;
+; COMPILER_SIGNATURE_ID               ; 38917505025.178280931214540                             ; --            ; --          ; --             ;
 ; EDA_DESIGN_EXTRA_ALTERA_SIM_LIB     ; cycloneiii_ver                                          ; --            ; --          ; eda_simulation ;
 ; MAX_CORE_JUNCTION_TEMP              ; 100                                                     ; --            ; --          ; --             ;
 ; MIN_CORE_JUNCTION_TEMP              ; -40                                                     ; --            ; --          ; --             ;
@@ -137,11 +137,11 @@ https://fpgasoftware.intel.com/eula.
 +----------------------+--------------+-------------------------+---------------------+------------------------------------+
 ; Module Name          ; Elapsed Time ; Average Processors Used ; Peak Virtual Memory ; Total CPU Time (on all processors) ;
 +----------------------+--------------+-------------------------+---------------------+------------------------------------+
-; Analysis & Synthesis ; 00:02:56     ; 1.0                     ; 5686 MB             ; 00:02:47                           ;
-; Fitter               ; 00:05:35     ; 1.5                     ; 7843 MB             ; 00:19:18                           ;
-; Assembler            ; 00:00:07     ; 1.0                     ; 5037 MB             ; 00:00:06                           ;
-; Timing Analyzer      ; 00:00:26     ; 2.3                     ; 5916 MB             ; 00:00:50                           ;
-; Total                ; 00:09:04     ; --                      ; --                  ; 00:23:01                           ;
+; Analysis & Synthesis ; 00:01:25     ; 1.1                     ; 5639 MB             ; 00:01:20                           ;
+; Fitter               ; 00:03:24     ; 1.6                     ; 7471 MB             ; 00:11:03                           ;
+; Assembler            ; 00:00:06     ; 1.0                     ; 4958 MB             ; 00:00:06                           ;
+; Timing Analyzer      ; 00:00:19     ; 2.3                     ; 5695 MB             ; 00:00:37                           ;
+; Total                ; 00:05:14     ; --                      ; --                  ; 00:13:06                           ;
 +----------------------+--------------+-------------------------+---------------------+------------------------------------+
 
 

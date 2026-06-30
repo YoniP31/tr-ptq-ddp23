@@ -1,12 +1,12 @@
-Analysis & Synthesis Status : Successful - Tue Jun 30 09:55:49 2026
+Analysis & Synthesis Status : Successful - Tue Jun 30 11:50:05 2026
 Quartus Prime Version : 21.1.0 Build 842 10/21/2021 SJ Lite Edition
 Revision Name : fpgnix_hir
 Top-level Entity Name : fpgnix
 Family : Cyclone IV E
-Total logic elements : 88,723
-    Total combinational functions : 76,634
-    Dedicated logic registers : 36,426
-Total registers : 36426
+Total logic elements : 63,466
+    Total combinational functions : 51,353
+    Dedicated logic registers : 21,736
+Total registers : 21736
 Total pins : 20
 Total virtual pins : 0
 Total memory bits : 3,018,304
