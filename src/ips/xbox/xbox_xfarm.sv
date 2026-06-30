@@ -72,23 +72,16 @@ module xbox_xfarm #(parameter NUM_MEMS=2,LOG2_LINES_PER_MEM=8)  (
 
 // ======================  ACCELERATORS INSTANCES ===========================================
 
-xbox_xlr_aa #(.NUM_MEMS(NUM_MEMS),.LOG2_LINES_PER_MEM(LOG2_LINES_PER_MEM))  xbox_xlr_aa (   
-
-   .clk   (clk),
-   .rst_n (rst_n), 
-   .xlr_mem_addr           ( xi_mem_addr                [XLR0] ),
-   .xlr_mem_wdata          ( xi_mem_wdata               [XLR0] ),
-   .xlr_mem_be             ( xi_mem_be                  [XLR0] ), 
-   .xlr_mem_rd             ( xi_mem_rd                  [XLR0] ),
-   .xlr_mem_wr             ( xi_mem_wr                  [XLR0] ),
-   .xlr_mem_rdata          ( xi_mem_rdata               [XLR0] ),
-   .host_regs              ( xi_host_regs               [XLR0] ),
-   .host_regs_valid_pulse  ( xi_host_regs_valid_pulse   [XLR0] ),
-   .host_regs_data_out     ( xi_host_regs_data_out      [XLR0] ),
-   .host_regs_valid_out    ( xi_host_regs_valid_out     [XLR0] ),  
-   .trig_soc_xmem_wr_addr  (trig_soc_xmem_wr_addr              ),
-   .trig_soc_xmem_wr       (trig_soc_xmem_wr                   )  
- ) ;
+// XLR0 was the reference attention accelerator (xbox_xlr_aa). It is not used
+// in this design and its instantiation has been removed to reclaim area.
+// Tie off the XLR0 slot so the access/regs muxing below reads driven nets.
+assign xi_mem_addr           [XLR0] = '0 ;
+assign xi_mem_wdata          [XLR0] = '0 ;
+assign xi_mem_be             [XLR0] = '0 ;
+assign xi_mem_rd             [XLR0] = '0 ;
+assign xi_mem_wr             [XLR0] = '0 ;
+assign xi_host_regs_data_out [XLR0] = '0 ;
+assign xi_host_regs_valid_out[XLR0] = '0 ;
 
 //----------------------------------------------------------------------------------------------
 
