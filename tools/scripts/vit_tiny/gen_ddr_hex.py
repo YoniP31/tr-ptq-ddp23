@@ -25,6 +25,9 @@ import os, sys, argparse
 ROOT    = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 IN_BIN  = os.path.join(ROOT, "tools", "data", "vit_tiny", "weights.bin")
 OUT_DIR = os.path.join(ROOT, "tools", "data", "vit_tiny")
+# The FPGA firmware opens this file as app_src_dir/weights_hex.txt, i.e. the copy
+# in the app directory — so write it straight there too (no manual copy needed).
+APP_DIR = os.path.join(ROOT, "src", "ips", "pulpenix_sw", "apps", "vit_inference")
 
 
 def gen_hex(chunk_bytes: int = 0) -> None:
@@ -40,10 +43,11 @@ def gen_hex(chunk_bytes: int = 0) -> None:
     print(f"[gen_ddr_hex] Input: {total} B ({total/1e6:.2f} MB)")
 
     if chunk_bytes <= 0 or chunk_bytes >= total:
-        # Single output file
-        out = os.path.join(OUT_DIR, "weights_hex.txt")
-        _write_hex(out, data)
-        print(f"[gen_ddr_hex] Wrote {out}  ({total} bytes)")
+        # Single output file — canonical copy + the app-dir copy the app serves.
+        for out in (os.path.join(OUT_DIR, "weights_hex.txt"),
+                    os.path.join(APP_DIR, "weights_hex.txt")):
+            _write_hex(out, data)
+            print(f"[gen_ddr_hex] Wrote {out}  ({total} bytes)")
     else:
         n_chunks = (total + chunk_bytes - 1) // chunk_bytes
         for ci in range(n_chunks):
@@ -53,10 +57,16 @@ def gen_hex(chunk_bytes: int = 0) -> None:
             print(f"[gen_ddr_hex] Wrote {out}  ({len(chunk)} bytes)")
 
 
-def _write_hex(path: str, data: bytes) -> None:
+def _write_hex(path: str, data: bytes, bytes_per_line: int = 16) -> None:
+    # 16 hex bytes per line (space-separated).  The FPGA pyshell loader
+    # (socStartFgetHexF) only takes its fast 32-bit word-write path when a line
+    # holds >=4 word-aligned bytes; with one byte per line it falls back to a
+    # per-byte read-modify-write UART round-trip (~50x slower — ~24h for the
+    # full model).  Grouping 16/line keeps the exact byte->address mapping but
+    # turns every line into four fire-and-forget word writes.
     with open(path, "w") as f:
-        for b in data:
-            f.write(f"{b:02x}\n")
+        for i in range(0, len(data), bytes_per_line):
+            f.write(" ".join(f"{b:02x}" for b in data[i:i + bytes_per_line]) + "\n")
 
 
 if __name__ == "__main__":

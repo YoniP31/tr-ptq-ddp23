@@ -196,9 +196,14 @@ void ddr_store_from_hex_file (int file_id, int num_bytes , unsigned int ddr_addr
                 itr_num_words_transfer , do_print) ;  
       
    num_bytes_loaded += itr_num_words_transfer*4 ;
-   ddr_addr += itr_num_words_transfer*4 ; 
-      
-   if (num_bytes_loaded >= num_bytes) break ;  
+   ddr_addr += itr_num_words_transfer*4 ;
+
+   // Lightweight cumulative progress (~every 256 KB) so large loads are
+   // observable without flooding the UART (~one line per 1024 chunks).
+   if ((num_bytes_loaded & 0x3FFFF) < FILE_TO_DDR_BUF_NUM_BYTES)
+       bm_printf("[DDR] loaded %d / %d bytes\n", num_bytes_loaded, num_bytes);
+
+   if (num_bytes_loaded >= num_bytes) break ;
   
   }
 }
