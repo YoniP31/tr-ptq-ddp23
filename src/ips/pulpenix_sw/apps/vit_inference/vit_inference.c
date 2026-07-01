@@ -38,6 +38,16 @@
 #define SIM_QUICK_TEST
 #endif
 
+/*
+ * On the FPGA (FPGA_EMUL build) the weights are not in DDR at power-up, so they
+ * must be streamed in over the pyshell UART link.  In simulation they are
+ * preloaded via $readmemh, so the default (no DDR_UART_LOAD) is correct there.
+ * Opt out with -DDDR_HOST_PRELOAD if a host script populates DDR before release.
+ */
+#if defined(FPGA_EMUL) && !defined(DDR_UART_LOAD) && !defined(DDR_HOST_PRELOAD)
+#define DDR_UART_LOAD
+#endif
+
 /* ── Activation buffer (row-major, token × dim) ─────────────────────────── */
 
 static int8_t x[VIT_SEQ_LEN * VIT_DIM];   /* ≈ 38 KB */
@@ -117,47 +127,51 @@ int main(void)
                    * immediately with PSD_DDR fast-sim model */
 
     /*
-     * DDR_UART_LOAD: define this when building for FPGA with pyshell active.
-     * The firmware opens weights_hex.txt via the UART/pyshell file-I/O
-     * mechanism and streams it into DDR at DDR_WEIGHT_BASE (~1-2 min at 2.5 Mbaud).
+     * Weight residency probe + load.
      *
-     * Without DDR_UART_LOAD (default for simulation): weights are already in DDR
-     * — loaded at time 0 by $readmemh in sim_psd_ddr_intrfc.v via the
-     * +define+SIM_PRELOAD_DDR xrun flag. No UART transfer needed.
+     *   - Simulation: weights are already in DDR at time 0 ($readmemh in
+     *     sim_psd_ddr_intrfc.v via +define+SIM_PRELOAD_DDR), so the probe passes
+     *     immediately and no UART transfer happens.
+     *   - FPGA (DDR_UART_LOAD): DDR is empty at power-up, so we stream
+     *     weights_hex.txt into DDR over the pyshell UART link.  DDR contents
+     *     persist across core resets, so on subsequent runs (no power cycle) the
+     *     probe already reads non-zero and we skip the slow (~15-20 min at
+     *     115200 baud) transfer.
      *
-     * On FPGA without pyshell: a host script / boot loader pre-loads weights.bin
-     * into DDR before releasing reset; also does not define DDR_UART_LOAD.
-     */
-#ifdef DDR_UART_LOAD
-    bm_printf("[DDR] Loading weights via UART (%u bytes)...\n", VIT_WEIGHT_TOTAL_BYTES);
-    {
-        int fid = bm_fopen_r("app_src_dir/weights_hex.txt");
-        if (fid < 0) {
-            bm_printf("[DDR] ERROR: could not open weights_hex.txt\n");
-            sim_finish();
-            return 1;
-        }
-        ddr_store_from_hex_file(fid, (int)VIT_WEIGHT_TOTAL_BYTES,
-                                DDR_WEIGHT_BASE, /*do_print=*/0);
-        bm_fclose(fid);
-    }
-    bm_printf("[DDR] Weights loaded via UART.\n");
-#else
-    bm_printf("[DDR] Weights preloaded (skipping UART transfer).\n");
-#endif /* DDR_UART_LOAD */
-
-    /*
-     * Weight sanity check.  A broken DDR preload / address mapping reads back as
-     * all-zero (the sim DDR zero-init masks bad addresses as silent zeros rather
-     * than X), which would otherwise turn the whole model into an undetected
-     * no-op.  Read one known weight word (layer-0 W_Q row 0) and fail loudly if
-     * it is zero.
+     * The probe (layer-0 W_Q row 0) doubles as a sanity check: a broken preload
+     * or address mapping reads back all-zero, which would otherwise turn the
+     * whole model into an undetected no-op.
      */
     {
         int8_t wq0[VIT_DIM];
-        _ddr_read(wq0, DDR_ADDR_W_Q(0), 16 / 4);   /* first 16 bytes = 4 words */
         int nz = 0;
+
+        _ddr_read(wq0, DDR_ADDR_W_Q(0), 16 / 4);   /* first 16 bytes = 4 words */
         for (d = 0; d < 16; d++) if (wq0[d]) { nz = 1; break; }
+
+#ifdef DDR_UART_LOAD
+        if (!nz) {
+            bm_printf("[DDR] Loading weights via UART (%u bytes)... one-time; "
+                      "DDR persists across resets\n", VIT_WEIGHT_TOTAL_BYTES);
+            int fid = bm_fopen_r("app_src_dir/weights_hex.txt");
+            if (fid < 0) {
+                bm_printf("[DDR] ERROR: could not open weights_hex.txt\n");
+                sim_finish();
+                return 1;
+            }
+            ddr_store_from_hex_file(fid, (int)VIT_WEIGHT_TOTAL_BYTES,
+                                    DDR_WEIGHT_BASE, /*do_print=*/0);
+            bm_fclose(fid);
+            bm_printf("[DDR] Weights loaded via UART.\n");
+            _ddr_read(wq0, DDR_ADDR_W_Q(0), 16 / 4);
+            for (d = 0, nz = 0; d < 16; d++) if (wq0[d]) { nz = 1; break; }
+        } else {
+            bm_printf("[DDR] Weights already resident in DDR — skipping UART load.\n");
+        }
+#else
+        bm_printf("[DDR] Weights preloaded (skipping UART transfer).\n");
+#endif /* DDR_UART_LOAD */
+
         if (!nz) {
             bm_printf("[DDR] FATAL: W_Q[0] reads all-zero — weight preload/addressing broken.\n");
             sim_finish();
