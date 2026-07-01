@@ -35,6 +35,7 @@ IF EXIST loads/%app_name%.s19             DEL /F loads/%app_name%.s19
 -I%RISCV_PULP_SW_APPS%\libs\string_lib\inc ^
 -I%RISCV_PULP_SW_APPS%\libs\bm_printf_lib ^
 -I%RISCV_PULP_SW_APPS%\libs\ddr_lib ^
+-I%RISCV_PULP_SW_APPS%\libs\tr_tensor_lib ^
 -I%FPGNIX_SW_INC% ^
 -T%RISCV_PULP_SW_APPS_REF%\link.riscv.ld -nostartfiles -Wl,--gc-sections ^
 -D__riscv__ ^
@@ -57,6 +58,7 @@ IF EXIST loads/%app_name%.s19             DEL /F loads/%app_name%.s19
 %RISCV_PULP_SW_APPS%\libs\iosim_lib\src\iosim.c ^
 %RISCV_PULP_SW_APPS%\libs\bm_printf_lib\bm_printf.c ^
 %RISCV_PULP_SW_APPS%\libs\ddr_lib\ddr_lib.c ^
+%RISCV_PULP_SW_APPS%\libs\tr_tensor_lib\tr_tensor.c ^
 -o %app_name%.elf
 
 %RISCV_GCC_BIN%\riscv32-unknown-elf-objdump  -d %app_name%.elf > loads/%app_name%_elf_read.txt
