@@ -35,7 +35,11 @@
  * for the FPGA, where the full pass runs in real time.
  */
 #if !defined(VIT_FULL_RUN) && !defined(SIM_QUICK_TEST)
-#define SIM_QUICK_TEST
+#  if defined(FPGA_EMUL)
+#    define VIT_FULL_RUN     /* FPGA: run the full model in real time */
+#  else
+#    define SIM_QUICK_TEST   /* sim guard: avoid a multi-hour RTL run by default */
+#  endif
 #endif
 
 /*
@@ -67,8 +71,11 @@
  * VIT_WEIGHT_TOTAL_BYTES automatically forces a fresh (complete) reload.
  */
 #ifndef DDR_LOAD_BYTES
-#define DDR_LOAD_BYTES  (DDR_LAYER0_BASE + DDR_LAYER_STRIDE)   /* end of layer 0 ≈ 820 KB */
-/* #define DDR_LOAD_BYTES  VIT_WEIGHT_TOTAL_BYTES */          /* <- full model */
+#  ifdef SIM_QUICK_TEST
+#    define DDR_LOAD_BYTES  (DDR_LAYER0_BASE + DDR_LAYER_STRIDE)  /* quick-test: layer 0 only ≈ 820 KB */
+#  else
+#    define DDR_LOAD_BYTES  VIT_WEIGHT_TOTAL_BYTES               /* full model: all weights */
+#  endif
 #endif
 
 /* ── Activation buffer (row-major, token × dim) ─────────────────────────── */
