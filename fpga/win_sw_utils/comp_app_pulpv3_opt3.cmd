@@ -4,7 +4,12 @@ REM  Compile C source
 
 set app_name=%1
 
-echo Compiling Application %app_name%
+REM Optional extra firmware defines for the app translation unit.
+REM   e.g.  (PowerShell)  $env:APP_CDEFINES="-DSIM_QUICK_TEST"   before compiling.
+REM Defaults to a harmless space so the gcc line stays valid when it is unset.
+if not defined APP_CDEFINES set "APP_CDEFINES= "
+
+echo Compiling Application %app_name%  (APP_CDEFINES=%APP_CDEFINES%)
 
 
 REM Apps + SW libs are single-sourced from the simulation repo tree (no copy).
@@ -45,6 +50,7 @@ IF EXIST loads/%app_name%.s19             DEL /F loads/%app_name%.s19
 -DHAS_FLOAT ^
 -DBAUD_RATE=115200 ^
 -DCLK_PERIOD=100 ^
+%APP_CDEFINES% ^
 %RISCV_PULP_SW_APPS%\%app_name%\*.c ^
 %RISCV_PULP_SW_APPS_REF%\crt0.riscv.tmp_no_eret.S ^
 %RISCV_PULP_SW_APPS%\libs\sys_lib\src\exceptions.c ^

@@ -175,6 +175,14 @@ int main(void)
 
     int s, d, ph, pw, i;
 
+    /* Cycle-count profiling.  The counter is 32-bit and wraps ~7 min at 10 MHz,
+     * so each phase/block is timed separately (all well under a wrap) and summed
+     * in 64-bit.  10 MHz → 10000 cycles/ms.  The weight load is not timed here
+     * (it is UART-bound and already wall-clock-timed by the pyshell bar). */
+    unsigned int _c0, _c1, _dc;
+    unsigned int _ms_embed = 0, _ms_blocks = 0, _ms_head = 0;  /* 10000 cyc/ms @10MHz */
+    ENABLE_CYCLE_COUNT;
+
     /* ── Step 1: Initialise DDR and load weights ────────────────────────── */
     bm_printf("[DDR] Initialising DDR...\n");
     init_ddr();   /* always needed: waits for DDR calibration (FPGA) or returns
@@ -273,6 +281,7 @@ int main(void)
 #endif
 
     /* ── Step 2–3: Patch extraction + embedding ──────────────────────────── */
+    GET_CYCLE_COUNT_START(_c0);
     bm_printf("[PATCH] Embedding %d patch(es)...\n", _N_PATCHES_RUN);
     {
         int8_t patch[VIT_PATCH_PIXELS];    /* 768 B on stack */
@@ -310,8 +319,12 @@ int main(void)
             tr_add(&X(s, 0), pe_row, VIT_DIM);
         }
     }
+    GET_CYCLE_COUNT_END(_c1);
+    _dc = _c1 - _c0;
+    _ms_embed = _dc / 10000u;
     bm_printf("[POS]   x[0][:4] = %d %d %d %d\n",
               (int)X(0,0), (int)X(0,1), (int)X(0,2), (int)X(0,3));
+    bm_printf("[PROFILE] embed: %u cyc (~%u ms)\n", _dc, _ms_embed);
 
     /* ── Step 5b: Synthetic activations (SIMULATION FUNCTIONAL TEST ONLY) ──
      * The real pipeline above produces small activations (zero placeholder
@@ -347,17 +360,23 @@ int main(void)
                   i, i, _SEQ_LEN_RUN);
         TrVitBlockCfg cfg = make_layer_cfg(i);
         cfg.seq_len = _SEQ_LEN_RUN;   /* shrink for SIM_QUICK_TEST */
+        GET_CYCLE_COUNT_START(_c0);
         tr_vit_block_ddr(x,
                          DDR_ADDR_W_Q(i),    DDR_ADDR_W_K(i),
                          DDR_ADDR_W_V(i),    DDR_ADDR_W_O(i),
                          DDR_ADDR_W_GATE(i), DDR_ADDR_W_DOWN(i),
                          &cfg);
-        bm_printf("[BLOCK %d] x[0][:4] = %d %d %d %d\n",
-                  i, (int)X(0,0), (int)X(0,1), (int)X(0,2), (int)X(0,3));
+        GET_CYCLE_COUNT_END(_c1);
+        _dc = _c1 - _c0;
+        _ms_blocks += _dc / 10000u;
+        bm_printf("[BLOCK %d] x[0][:4] = %d %d %d %d  (%u cyc, ~%u ms)\n",
+                  i, (int)X(0,0), (int)X(0,1), (int)X(0,2), (int)X(0,3),
+                  _dc, _dc / 10000u);
     }
 
     /* ── Step 7: Classification head on CLS token ───────────────────────── */
     bm_printf("[HEAD] Computing %d score(s)...\n", _N_CLASSES_RUN);
+    GET_CYCLE_COUNT_START(_c0);
     {
         static int8_t head_row_buf[4 * VIT_DIM];   /* 768 B */
         int pred = 0;
@@ -379,6 +398,19 @@ int main(void)
 
         bm_printf("[RESULT] Best of first %d classes: class %d  (score: %d)\n",
                   _N_CLASSES_RUN, pred, (int)best);
+    }
+    GET_CYCLE_COUNT_END(_c1);
+    _ms_head = (_c1 - _c0) / 10000u;
+
+    /* ── Profiling summary (compute only; excludes the UART weight load) ──── */
+    {
+        unsigned int total_ms = _ms_embed + _ms_blocks + _ms_head;
+        bm_printf("[PROFILE] ---- compute time summary (10 MHz) ----\n");
+        bm_printf("[PROFILE] embed    : ~%u ms\n", _ms_embed);
+        bm_printf("[PROFILE] %d block(s): ~%u ms  (~%u ms/block)\n",
+                  _N_BLOCKS_RUN, _ms_blocks, _ms_blocks / (unsigned)_N_BLOCKS_RUN);
+        bm_printf("[PROFILE] head     : ~%u ms\n", _ms_head);
+        bm_printf("[PROFILE] TOTAL    : ~%u ms  (~%u s)\n", total_ms, total_ms / 1000u);
     }
 
     bm_printf("=== VIT-TINY INFERENCE FINISH ===\n");
