@@ -30,9 +30,9 @@
  --                  Bank 1:       3.3V
  --                  Bank 2:       3.3V
  --                  Bank 3:       1.8V
- --                  Bank 4:       2.5V
- --                  Bank 5:       2.5V
- --                  Bank 6:       2.5V
+ --                  Bank 4:       1.8V
+ --                  Bank 5:       1.8V
+ --                  Bank 6:       1.8V
  --                  Bank 7:       2.5V
  --                  Bank 8:       3.3V
  -- GND           : Dedicated ground pin. Dedicated GND pins MUST be connected to GND.
@@ -93,47 +93,47 @@ VCCIO7                       : A21       : power  :                   : 2.5V    
 GND                          : A22       : gnd    :                   :         :           :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : AA1       :        :                   :         : 2         :                
 GND                          : AA2       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA3       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA4       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA5       :        :                   :         : 3         :                
+mem_clk[0]                   : AA3       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[5]                    : AA4       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dm[0]                    : AA5       : output : SSTL-18 Class I   :         : 3         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : AA6       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA7       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA8       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA9       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA10      :        :                   :         : 3         :                
+mem_dq[12]                   : AA7       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dm[1]                    : AA8       : output : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[15]                   : AA9       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[16]                   : AA10      : bidir  : SSTL-18 Class I   :         : 3         : Y              
 GND+                         : AA11      :        :                   :         : 3         :                
 GND+                         : AA12      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA13      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA14      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA15      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA16      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA17      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA18      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA19      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA20      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AA21      :        :                   :         : 5         :                
+mem_dq[20]                   : AA13      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_dm[2]                    : AA14      : output : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[23]                   : AA15      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[29]                   : AA16      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_ras_n                    : AA17      : output : SSTL-18 Class I   :         : 4         : Y              
+VREFB4N1                     : AA18      :        :                   : 0.9V    : 4         :                
+mem_cs_n[0]                  : AA19      : output : SSTL-18 Class I   :         : 4         : Y              
+mem_addr[13]                 : AA20      : output : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[32]                   : AA21      : bidir  : SSTL-18 Class I   :         : 5         : Y              
 GND                          : AA22      : gnd    :                   :         :           :                
 GND                          : AB1       : gnd    :                   :         :           :                
 VCCIO3                       : AB2       : power  :                   : 1.8V    : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB3       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB4       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB5       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB6       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB7       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB8       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB9       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB10      :        :                   :         : 3         :                
+mem_clk_n[0]                 : AB3       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+VREFB3N2                     : AB4       :        :                   : 0.9V    : 3         :                
+mem_cke[1]                   : AB5       : output : SSTL-18 Class I   :         : 3         : Y              
+mem_addr[11]                 : AB6       : output : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[13]                   : AB7       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[14]                   : AB8       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dqs[1]                   : AB9       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_addr[0]                  : AB10      : output : SSTL-18 Class I   :         : 3         : Y              
 altera_clk25mhz              : AB11      : input  : 1.8 V             :         : 3         : Y              
 GND+                         : AB12      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB13      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB14      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB15      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB16      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB17      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB18      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB19      :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : AB20      :        :                   :         : 4         :                
-VCCIO4                       : AB21      : power  :                   : 2.5V    : 4         :                
+mem_dq[17]                   : AB13      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[21]                   : AB14      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[22]                   : AB15      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[28]                   : AB16      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_ba[1]                    : AB17      : output : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[30]                   : AB18      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_odt[0]                   : AB19      : output : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[31]                   : AB20      : bidir  : SSTL-18 Class I   :         : 4         : Y              
+VCCIO4                       : AB21      : power  :                   : 1.8V    : 4         :                
 GND                          : AB22      : gnd    :                   :         :           :                
 pad_spis_do                  : B1        : output : 3.3-V LVCMOS      :         : 1         : Y              
 TMS                          : B2        : input  : 3.3-V LVCMOS      :         : 1         : Y              
@@ -155,8 +155,8 @@ RESERVED_INPUT_WITH_WEAK_PULLUP : B17       :        :                   :      
 RESERVED_INPUT_WITH_WEAK_PULLUP : B18       :        :                   :         : 7         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : B19       :        :                   :         : 7         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : B20       :        :                   :         : 7         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : B21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : B22       :        :                   :         : 6         :                
+mem_dq[63]                   : B21       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[62]                   : B22       : bidir  : SSTL-18 Class I   :         : 6         : Y              
 pad_spis_di                  : C1        : input  : 3.3-V LVCMOS      :         : 1         : Y              
 TCK                          : C2        : input  : 3.3-V LVCMOS      :         : 1         : Y              
 led[3]                       : C3        : output : 3.3-V LVCMOS      :         : 8         : Y              
@@ -176,9 +176,9 @@ GND                          : C16       : gnd    :                   :         
 RESERVED_INPUT_WITH_WEAK_PULLUP : C17       :        :                   :         : 7         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : C18       :        :                   :         : 7         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : C19       :        :                   :         : 7         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : C20       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : C21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : C22       :        :                   :         : 6         :                
+mem_dqs[7]                   : C20       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[61]                   : C21       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[60]                   : C22       : bidir  : SSTL-18 Class I   :         : 6         : Y              
 ~ALTERA_ASDO_DATA1~ / RESERVED_INPUT_WITH_WEAK_PULLUP : D1        : input  : 3.3-V LVTTL       :         : 1         : N              
 RESERVED_INPUT_WITH_WEAK_PULLUP : D2        :        :                   :         : 1         :                
 GND                          : D3        : gnd    :                   :         :           :                
@@ -198,9 +198,9 @@ VCCIO7                       : D16       : power  :                   : 2.5V    
 RESERVED_INPUT_WITH_WEAK_PULLUP : D17       :        :                   :         : 7         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : D18       :        :                   :         : 7         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : D19       :        :                   :         : 7         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : D20       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : D21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : D22       :        :                   :         : 6         :                
+VREFB6N0                     : D20       :        :                   : 0.9V    : 6         :                
+mem_odt[1]                   : D21       : output : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[59]                   : D22       : bidir  : SSTL-18 Class I   :         : 6         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : E1        :        :                   :         : 1         :                
 ~ALTERA_FLASH_nCE_nCSO~ / RESERVED_INPUT_WITH_WEAK_PULLUP : E2        : input  : 3.3-V LVTTL       :         : 1         : N              
 RESERVED_INPUT_WITH_WEAK_PULLUP : E3        :        :                   :         : 1         :                
@@ -219,10 +219,10 @@ RESERVED_INPUT_WITH_WEAK_PULLUP : E15       :        :                   :      
 RESERVED_INPUT_WITH_WEAK_PULLUP : E16       :        :                   :         : 7         :                
 VCCD_PLL2                    : E17       : power  :                   : 1.2V    :           :                
 GNDA2                        : E18       : gnd    :                   :         :           :                
-VCCIO6                       : E19       : power  :                   : 2.5V    : 6         :                
+VCCIO6                       : E19       : power  :                   : 1.8V    : 6         :                
 GND                          : E20       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : E21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : E22       :        :                   :         : 6         :                
+mem_cs_n[1]                  : E21       : output : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[55]                   : E22       : bidir  : SSTL-18 Class I   :         : 6         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : F1        :        :                   :         : 1         :                
 TDO                          : F2        : output : 3.3-V LVCMOS      :         : 1         : Y              
 GND                          : F3        : gnd    :                   :         :           :                
@@ -239,12 +239,12 @@ RESERVED_INPUT_WITH_WEAK_PULLUP : F13       :        :                   :      
 RESERVED_INPUT_WITH_WEAK_PULLUP : F14       :        :                   :         : 7         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : F15       :        :                   :         : 7         :                
 GND                          : F16       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : F17       :        :                   :         : 6         :                
+mem_dq[57]                   : F17       : bidir  : SSTL-18 Class I   :         : 6         : Y              
 VCCA2                        : F18       : power  :                   : 2.5V    :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : F19       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : F20       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : F21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : F22       :        :                   :         : 6         :                
+mem_dq[58]                   : F19       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dm[7]                    : F20       : output : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[54]                   : F21       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dm[6]                    : F22       : output : SSTL-18 Class I   :         : 6         : Y              
 GND+                         : G1        :        :                   :         : 1         :                
 GND                          : G2        : gnd    :                   :         :           :                
 pad_spis_clk                 : G3        : input  : 3.3-V LVCMOS      :         : 1         : Y              
@@ -262,8 +262,8 @@ VCCINT                       : G14       : power  :                   : 1.2V    
 GND                          : G15       : gnd    :                   :         :           :                
 VCCINT                       : G16       : power  :                   : 1.2V    :           :                
 GND                          : G17       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : G18       :        :                   :         : 6         :                
-VCCIO6                       : G19       : power  :                   : 2.5V    : 6         :                
+mem_dq[56]                   : G18       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+VCCIO6                       : G19       : power  :                   : 1.8V    : 6         :                
 GND                          : G20       : gnd    :                   :         :           :                
 GND+                         : G21       :        :                   :         : 6         :                
 GND+                         : G22       :        :                   :         : 6         :                
@@ -284,11 +284,11 @@ GND                          : H14       : gnd    :                   :         
 VCCINT                       : H15       : power  :                   : 1.2V    :           :                
 GND                          : H16       : gnd    :                   :         :           :                
 VCCINT                       : H17       : power  :                   : 1.2V    :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : H18       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : H19       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : H20       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : H21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : H22       :        :                   :         : 6         :                
+VREFB6N1                     : H18       :        :                   : 0.9V    : 6         :                
+mem_dq[51]                   : H19       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[50]                   : H20       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[53]                   : H21       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[52]                   : H22       : bidir  : SSTL-18 Class I   :         : 6         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : J1        :        :                   :         : 1         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : J2        :        :                   :         : 1         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : J3        :        :                   :         : 1         :                
@@ -306,11 +306,11 @@ VCCINT                       : J14       : power  :                   : 1.2V    
 GND                          : J15       : gnd    :                   :         :           :                
 VCCINT                       : J16       : power  :                   : 1.2V    :           :                
 VCCINT                       : J17       : power  :                   : 1.2V    :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : J18       :        :                   :         : 6         :                
+mem_cas_n                    : J18       : output : SSTL-18 Class I   :         : 6         : Y              
 GND                          : J19       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : J20       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : J21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : J22       :        :                   :         : 6         :                
+mem_we_n                     : J20       : output : SSTL-18 Class I   :         : 6         : Y              
+mem_dq[48]                   : J21       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+mem_dqs[6]                   : J22       : bidir  : SSTL-18 Class I   :         : 6         : Y              
 ~ALTERA_DATA0~ / RESERVED_INPUT_WITH_WEAK_PULLUP : K1        : input  : 3.3-V LVTTL       :         : 1         : N              
 ~ALTERA_DCLK~                : K2        : output : 3.3-V LVTTL       :         : 1         : N              
 GND                          : K3        : gnd    :                   :         :           :                
@@ -328,11 +328,11 @@ VCCINT                       : K14       : power  :                   : 1.2V    
 VCCINT                       : K15       : power  :                   : 1.2V    :           :                
 GND                          : K16       : gnd    :                   :         :           :                
 VCCINT                       : K17       : power  :                   : 1.2V    :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : K18       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : K19       :        :                   :         : 6         :                
+mem_dq[49]                   : K18       : bidir  : SSTL-18 Class I   :         : 6         : Y              
+VREFB6N2                     : K19       :        :                   : 0.9V    : 6         :                
 MSEL3                        : K20       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : K21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : K22       :        :                   :         : 6         :                
+mem_ba[0]                    : K21       : output : SSTL-18 Class I   :         : 6         : Y              
+mem_addr[10]                 : K22       : output : SSTL-18 Class I   :         : 6         : Y              
 TMS                          : L1        : input  :                   :         : 1         :                
 TCK                          : L2        : input  :                   :         : 1         :                
 nCE                          : L3        :        :                   :         : 1         :                
@@ -351,10 +351,10 @@ GND                          : L15       : gnd    :                   :         
 VCCINT                       : L16       : power  :                   : 1.2V    :           :                
 MSEL2                        : L17       :        :                   :         : 6         :                
 MSEL1                        : L18       :        :                   :         : 6         :                
-VCCIO6                       : L19       : power  :                   : 2.5V    : 6         :                
+VCCIO6                       : L19       : power  :                   : 1.8V    : 6         :                
 GND                          : L20       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : L21       :        :                   :         : 6         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : L22       :        :                   :         : 6         :                
+mem_addr[1]                  : L21       : output : SSTL-18 Class I   :         : 6         : Y              
+mem_addr[3]                  : L22       : output : SSTL-18 Class I   :         : 6         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : M1        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : M2        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : M3        :        :                   :         : 2         :                
@@ -374,9 +374,9 @@ RESERVED_INPUT_WITH_WEAK_PULLUP : M16       :        :                   :      
 MSEL0                        : M17       :        :                   :         : 6         :                
 CONF_DONE                    : M18       :        :                   :         : 6         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : M19       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : M20       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : M21       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : M22       :        :                   :         : 5         :                
+mem_dq[43]                   : M20       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dq[46]                   : M21       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dq[47]                   : M22       : bidir  : SSTL-18 Class I   :         : 5         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : N1        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : N2        :        :                   :         : 2         :                
 GND                          : N3        : gnd    :                   :         :           :                
@@ -394,9 +394,9 @@ VCCINT                       : N14       : power  :                   : 1.2V    
 GND                          : N15       : gnd    :                   :         :           :                
 VCCINT                       : N16       : power  :                   : 1.2V    :           :                
 GND                          : N17       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : N18       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : N19       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : N20       :        :                   :         : 5         :                
+mem_dqs[5]                   : N18       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+VREFB5N0                     : N19       :        :                   : 0.9V    : 5         :                
+mem_dq[42]                   : N20       : bidir  : SSTL-18 Class I   :         : 5         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : N21       :        :                   :         : 5         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : N22       :        :                   :         : 5         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : P1        :        :                   :         : 2         :                
@@ -416,11 +416,11 @@ VCCINT                       : P14       : power  :                   : 1.2V    
 VCCINT                       : P15       : power  :                   : 1.2V    :           :                
 GND                          : P16       : gnd    :                   :         :           :                
 VCCINT                       : P17       : power  :                   : 1.2V    :           :                
-VCCIO5                       : P18       : power  :                   : 2.5V    : 5         :                
+VCCIO5                       : P18       : power  :                   : 1.8V    : 5         :                
 GND                          : P19       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : P20       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : P21       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : P22       :        :                   :         : 5         :                
+VREFB5N1                     : P20       :        :                   : 0.9V    : 5         :                
+mem_dq[41]                   : P21       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dm[5]                    : P22       : output : SSTL-18 Class I   :         : 5         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : R1        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : R2        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : R3        :        :                   :         : 2         :                
@@ -436,13 +436,13 @@ VCCINT                       : R12       : power  :                   : 1.2V    
 GND                          : R13       : gnd    :                   :         :           :                
 VCCINT                       : R14       : power  :                   : 1.2V    :           :                
 VCCINT                       : R15       : power  :                   : 1.2V    :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : R16       :        :                   :         : 4         :                
+mem_clk_n[1]                 : R16       : bidir  : SSTL-18 Class I   :         : 4         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : R17       :        :                   :         : 5         :                
 GND                          : R18       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : R19       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : R20       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : R21       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : R22       :        :                   :         : 5         :                
+mem_dq[40]                   : R19       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dq[35]                   : R20       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dq[44]                   : R21       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dq[45]                   : R22       : bidir  : SSTL-18 Class I   :         : 5         : Y              
 sys_rst                      : T1        : input  : 3.3-V LVCMOS      :         : 2         : Y              
 GND+                         : T2        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : T3        :        :                   :         : 2         :                
@@ -457,12 +457,12 @@ VCCINT                       : T11       : power  :                   : 1.2V    
 GND                          : T12       : gnd    :                   :         :           :                
 VCCINT                       : T13       : power  :                   : 1.2V    :           :                
 GND                          : T14       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : T15       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : T16       :        :                   :         : 4         :                
+mem_dq[25]                   : T15       : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_clk[1]                   : T16       : bidir  : SSTL-18 Class I   :         : 4         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : T17       :        :                   :         : 5         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : T18       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : T19       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : T20       :        :                   :         : 5         :                
+mem_addr[8]                  : T19       : output : SSTL-18 Class I   :         : 5         : Y              
+mem_addr[5]                  : T20       : output : SSTL-18 Class I   :         : 5         : Y              
 GND+                         : T21       :        :                   :         : 5         :                
 GND+                         : T22       :        :                   :         : 5         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : U1        :        :                   :         : 2         :                
@@ -473,10 +473,10 @@ GNDA1                        : U5        : gnd    :                   :         
 VCCD_PLL1                    : U6        : power  :                   : 1.2V    :           :                
 GND                          : U7        : gnd    :                   :         :           :                
 VCCINT                       : U8        : power  :                   : 1.2V    :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : U9        :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : U10       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : U11       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : U12       :        :                   :         : 4         :                
+mem_dq[3]                    : U9        : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[9]                    : U10       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+VREFB3N0                     : U11       :        :                   : 0.9V    : 3         :                
+mem_dq[18]                   : U12       : bidir  : SSTL-18 Class I   :         : 4         : Y              
 GND                          : U13       : gnd    :                   :         :           :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : U14       :        :                   :         : 4         :                
 VCCINT                       : U15       : power  :                   : 1.2V    :           :                
@@ -484,72 +484,72 @@ VCCINT                       : U16       : power  :                   : 1.2V    
 VCCINT                       : U17       : power  :                   : 1.2V    :           :                
 VCCA4                        : U18       : power  :                   : 2.5V    :           :                
 GND                          : U19       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : U20       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : U21       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : U22       :        :                   :         : 5         :                
+mem_dq[34]                   : U20       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dq[38]                   : U21       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dq[39]                   : U22       : bidir  : SSTL-18 Class I   :         : 5         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : V1        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : V2        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : V3        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : V4        :        :                   :         : 2         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V5        :        :                   :         : 3         :                
+mem_dq[6]                    : V5        : bidir  : SSTL-18 Class I   :         : 3         : Y              
 GND                          : V6        : gnd    :                   :         :           :                
 VCCINT                       : V7        : power  :                   : 1.2V    :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V8        :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V9        :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V10       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V11       :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V12       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V13       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V14       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V15       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V16       :        :                   :         : 4         :                
+mem_addr[12]                 : V8        : output : SSTL-18 Class I   :         : 3         : Y              
+VREFB3N1                     : V9        :        :                   : 0.9V    : 3         :                
+mem_dqs[0]                   : V10       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[11]                   : V11       : bidir  : SSTL-18 Class I   :         : 3         : Y              
+VREFB4N2                     : V12       :        :                   : 0.9V    : 4         :                
+mem_dqs[3]                   : V13       : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[24]                   : V14       : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_dq[26]                   : V15       : bidir  : SSTL-18 Class I   :         : 4         : Y              
+VREFB4N0                     : V16       :        :                   : 0.9V    : 4         :                
 VCCD_PLL4                    : V17       : power  :                   : 1.2V    :           :                
 GNDA4                        : V18       : gnd    :                   :         :           :                
-VCCIO5                       : V19       : power  :                   : 2.5V    : 5         :                
+VCCIO5                       : V19       : power  :                   : 1.8V    : 5         :                
 GND                          : V20       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V21       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : V22       :        :                   :         : 5         :                
+mem_dq[37]                   : V21       : bidir  : SSTL-18 Class I   :         : 5         : Y              
+mem_dm[4]                    : V22       : output : SSTL-18 Class I   :         : 5         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : W1        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : W2        :        :                   :         : 2         :                
 GND                          : W3        : gnd    :                   :         :           :                
 VCCIO2                       : W4        : power  :                   : 3.3V    : 2         :                
 VCCIO3                       : W5        : power  :                   : 1.8V    : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W6        :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W7        :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W8        :        :                   :         : 3         :                
+mem_dq[0]                    : W6        : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[2]                    : W7        : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[7]                    : W8        : bidir  : SSTL-18 Class I   :         : 3         : Y              
 VCCIO3                       : W9        : power  :                   : 1.8V    : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W10       :        :                   :         : 3         :                
+mem_addr[9]                  : W10       : output : SSTL-18 Class I   :         : 3         : Y              
 VCCIO3                       : W11       : power  :                   : 1.8V    : 3         :                
-VCCIO4                       : W12       : power  :                   : 2.5V    : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W13       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W14       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W15       :        :                   :         : 4         :                
-VCCIO4                       : W16       : power  :                   : 2.5V    : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W17       :        :                   :         : 4         :                
-VCCIO4                       : W18       : power  :                   : 2.5V    : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W19       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W20       :        :                   :         : 5         :                
+VCCIO4                       : W12       : power  :                   : 1.8V    : 4         :                
+mem_dq[19]                   : W13       : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_addr[6]                  : W14       : output : SSTL-18 Class I   :         : 4         : Y              
+mem_dm[3]                    : W15       : output : SSTL-18 Class I   :         : 4         : Y              
+VCCIO4                       : W16       : power  :                   : 1.8V    : 4         :                
+mem_dq[27]                   : W17       : bidir  : SSTL-18 Class I   :         : 4         : Y              
+VCCIO4                       : W18       : power  :                   : 1.8V    : 4         :                
+VREFB5N2                     : W19       :        :                   : 0.9V    : 5         :                
+mem_dqs[4]                   : W20       : bidir  : SSTL-18 Class I   :         : 5         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : W21       :        :                   :         : 5         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : W22       :        :                   :         : 5         :                
+mem_dq[36]                   : W22       : bidir  : SSTL-18 Class I   :         : 5         : Y              
 RESERVED_INPUT_WITH_WEAK_PULLUP : Y1        :        :                   :         : 2         :                
 RESERVED_INPUT_WITH_WEAK_PULLUP : Y2        :        :                   :         : 2         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y3        :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y4        :        :                   :         : 3         :                
+mem_dq[4]                    : Y3        : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_cke[0]                   : Y4        : output : SSTL-18 Class I   :         : 3         : Y              
 GND                          : Y5        : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y6        :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y7        :        :                   :         : 3         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y8        :        :                   :         : 3         :                
+mem_ba[2]                    : Y6        : output : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[1]                    : Y7        : bidir  : SSTL-18 Class I   :         : 3         : Y              
+mem_dq[8]                    : Y8        : bidir  : SSTL-18 Class I   :         : 3         : Y              
 GND                          : Y9        : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y10       :        :                   :         : 3         :                
+mem_dq[10]                   : Y10       : bidir  : SSTL-18 Class I   :         : 3         : Y              
 GND                          : Y11       : gnd    :                   :         :           :                
 GND                          : Y12       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y13       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y14       :        :                   :         : 4         :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y15       :        :                   :         : 4         :                
+mem_dqs[2]                   : Y13       : bidir  : SSTL-18 Class I   :         : 4         : Y              
+mem_addr[7]                  : Y14       : output : SSTL-18 Class I   :         : 4         : Y              
+mem_addr[4]                  : Y15       : output : SSTL-18 Class I   :         : 4         : Y              
 GND                          : Y16       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y17       :        :                   :         : 4         :                
+mem_addr[2]                  : Y17       : output : SSTL-18 Class I   :         : 4         : Y              
 GND                          : Y18       : gnd    :                   :         :           :                
-VCCIO5                       : Y19       : power  :                   : 2.5V    : 5         :                
+VCCIO5                       : Y19       : power  :                   : 1.8V    : 5         :                
 GND                          : Y20       : gnd    :                   :         :           :                
 GND                          : Y21       : gnd    :                   :         :           :                
-RESERVED_INPUT_WITH_WEAK_PULLUP : Y22       :        :                   :         : 5         :                
+mem_dq[33]                   : Y22       : bidir  : SSTL-18 Class I   :         : 5         : Y              
