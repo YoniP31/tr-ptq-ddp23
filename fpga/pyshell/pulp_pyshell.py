@@ -39,7 +39,8 @@ class pyShell :
         self.serPyshellCmdIdx = 0 
         self.masterAccessActive = False
         self.socFgetHexF_load_done = 0
-        self.socFgetHexF_byte_count = 0 
+        self.socFgetHexF_byte_count = 0
+        self.ddr_load_t0 = None   # wall-clock start of the current DDR file load
 
 
       
@@ -254,14 +255,20 @@ def fgetHexF(fileIdx, num_bytes) :
    
 #------------------------------------------------------------------------------------------
 
-def _render_load_bar(frac, done_bytes, total_bytes, width=40) :
+def _fmt_hms(seconds) :
+    seconds = int(seconds)
+    return "%d:%02d:%02d" % (seconds // 3600, (seconds % 3600) // 60, seconds % 60)
+
+def _render_load_bar(frac, done_bytes, total_bytes, elapsed, width=40) :
     # In-place single-line progress bar (carriage return, no external deps).
     if   frac < 0.0 : frac = 0.0
     elif frac > 1.0 : frac = 1.0
     filled = int(width * frac)
     bar = '#' * filled + '.' * (width - filled)
-    sys.stdout.write("\rDDR weight load [%s] %5.1f%%  (%.1f/%.1f MB)"
-                     % (bar, frac * 100.0, done_bytes / 1e6, total_bytes / 1e6))
+    eta = (elapsed * (1.0 - frac) / frac) if frac > 0.01 else 0.0
+    sys.stdout.write("\rDDR weight load [%s] %5.1f%%  (%.1f/%.1f MB)  %s elapsed  ETA %s "
+                     % (bar, frac * 100.0, done_bytes / 1e6, total_bytes / 1e6,
+                        _fmt_hms(elapsed), _fmt_hms(eta)))
     sys.stdout.flush()
 
 #------------------------------------------------------------------------------------------
@@ -338,12 +345,16 @@ def socStartFgetHexF(file_id, num_bytes , buf_addr) :
     # it reflects overall progress across all chunks (this fn is called once per
     # 256 B chunk).  A newline is emitted only once the whole file is delivered.
     try :
+        if pySh.ddr_load_t0 is None :
+            pySh.ddr_load_t0 = time.time()
         fsize = os.path.getsize(fileIdxList[file_id].file.name)
         fpos  = fileIdxList[file_id].file.tell()
-        _render_load_bar(fpos / fsize if fsize else 1.0, fpos, fsize)
+        _render_load_bar(fpos / fsize if fsize else 1.0, fpos, fsize,
+                         time.time() - pySh.ddr_load_t0)
         if fpos >= fsize :
             sys.stdout.write("\n")
             sys.stdout.flush()
+            pySh.ddr_load_t0 = None   # reset for the next load
     except Exception :
         pass
     pySh.socFgetHexF_load_done = 1 ;
