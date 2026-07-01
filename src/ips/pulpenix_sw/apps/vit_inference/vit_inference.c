@@ -181,7 +181,9 @@ int main(void)
      * (it is UART-bound and already wall-clock-timed by the pyshell bar). */
     unsigned int _c0, _c1, _dc;
     unsigned int _ms_embed = 0, _ms_blocks = 0, _ms_head = 0;  /* 10000 cyc/ms @10MHz */
-    ENABLE_CYCLE_COUNT;
+    /* Counter is enabled AFTER the weight load (below), not here — the one-time
+     * UART load exceeds the counter's 2^32 range and it saturates rather than
+     * wraps. */
 
     /* ── Step 1: Initialise DDR and load weights ────────────────────────── */
     bm_printf("[DDR] Initialising DDR...\n");
@@ -281,6 +283,12 @@ int main(void)
 #endif
 
     /* ── Step 2–3: Patch extraction + embedding ──────────────────────────── */
+    /* Enable now (post-load) and reset before each phase: the counter saturates
+     * at 0xFFFFFFFF (does not wrap), and the one-time UART weight load above far
+     * exceeds 2^32 cycles (~7 min).  Per-phase reset keeps each window valid
+     * (each phase is well under ~7 min). */
+    ENABLE_CYCLE_COUNT;
+    RESET_CYCLE_COUNT;
     GET_CYCLE_COUNT_START(_c0);
     bm_printf("[PATCH] Embedding %d patch(es)...\n", _N_PATCHES_RUN);
     {
@@ -360,6 +368,7 @@ int main(void)
                   i, i, _SEQ_LEN_RUN);
         TrVitBlockCfg cfg = make_layer_cfg(i);
         cfg.seq_len = _SEQ_LEN_RUN;   /* shrink for SIM_QUICK_TEST */
+        RESET_CYCLE_COUNT;
         GET_CYCLE_COUNT_START(_c0);
         tr_vit_block_ddr(x,
                          DDR_ADDR_W_Q(i),    DDR_ADDR_W_K(i),
@@ -376,6 +385,7 @@ int main(void)
 
     /* ── Step 7: Classification head on CLS token ───────────────────────── */
     bm_printf("[HEAD] Computing %d score(s)...\n", _N_CLASSES_RUN);
+    RESET_CYCLE_COUNT;
     GET_CYCLE_COUNT_START(_c0);
     {
         static int8_t head_row_buf[4 * VIT_DIM];   /* 768 B */
