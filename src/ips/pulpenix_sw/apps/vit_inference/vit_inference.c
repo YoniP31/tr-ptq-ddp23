@@ -27,13 +27,37 @@
 #include "../../../../../tools/data/scales.h"
 #include "../../../../../tools/data/weight_layout.h"
 
-/*
- * Quick-test (1 patch / 1 block / seq 4 / 4 classes + synthetic activations) is
- * the DEFAULT build so a bare simulation cannot accidentally launch the
- * multi-hour full inference in RTL.  Build with CDEFINES="-DVIT_FULL_RUN" for the
- * complete model (real image, 196 patches, 12 blocks, 1000 classes) — intended
- * for the FPGA, where the full pass runs in real time.
- */
+/* ==========================================================================
+ * Build-time configuration flags
+ * --------------------------------------------------------------------------
+ * All are optional -Dxxx firmware defines.  The defaults below are chosen per
+ * target (FPGA vs RTL sim) so a plain build "just works" on either; override
+ * only when you want the non-default behaviour.  Full reference lives in
+ * docs/vit_inference.md §"Build-time flags".
+ *
+ *   Run mode  (mutually exclusive; auto-selected if neither is set):
+ *     VIT_FULL_RUN   Full model: 196 patches, 12 blocks, 1000 classes.
+ *                    Default on FPGA (FPGA_EMUL).
+ *     SIM_QUICK_TEST 1 patch, 1 block, seq 4, 4 classes + synthetic
+ *                    activations.  Default in RTL sim (guards against an
+ *                    accidental multi-hour run).
+ *
+ *   Weight delivery to DDR:
+ *     DDR_UART_LOAD    Stream weights_hex.txt into DDR over the pyshell UART.
+ *                      Auto-enabled on FPGA (see below).
+ *     DDR_HOST_PRELOAD A host script pre-loads DDR; skip the UART transfer.
+ *     DDR_LOAD_BYTES=N Bytes to stream (auto: quick-test loads only layer 0,
+ *                      full run loads everything).  Baked into the residency
+ *                      sentinel so a size change forces a fresh reload.
+ *
+ *   Debug:
+ *     SIM_NO_SYNTH_ACTIVATIONS  Disable the quick-test synthetic-activation
+ *                               injection (use real embeddings instead).
+ *     TR_VIT_DEBUG              Per-stage block prints (in tr_tensor.c).
+ *
+ *   FPGA_EMUL is set by the FPGA compile script (comp_app_*.cmd), never by hand
+ *   — it is how the app distinguishes an FPGA build from an RTL-sim build.
+ * ========================================================================== */
 #if !defined(VIT_FULL_RUN) && !defined(SIM_QUICK_TEST)
 #  if defined(FPGA_EMUL)
 #    define VIT_FULL_RUN     /* FPGA: run the full model in real time */
@@ -63,12 +87,12 @@
 #define DDR_WEIGHTS_SENTINEL_MAGIC  0x56495444u   /* 'VITD' */
 
 /*
- * TEST BANDAID: how many bytes of the weight blob to stream into DDR.  The
- * SIM_QUICK_TEST path runs only 1 encoder block, so it touches nothing past the
- * end of layer 0 — loading just that (~820 KB) makes the smoke test finish in
- * ~2-3 min instead of ~15-20 min, and the result is still valid.  The load size
- * is baked into the residency sentinel, so switching this back to the full
- * VIT_WEIGHT_TOTAL_BYTES automatically forces a fresh (complete) reload.
+ * How many bytes of the weight blob to stream into DDR (see DDR_LOAD_BYTES in
+ * the flag reference above).  Auto-sized by run mode: the quick-test runs only
+ * 1 encoder block, so it needs nothing past the end of layer 0 (~820 KB, a
+ * ~2-3 min load vs ~15-20 min for the full 5.69 MB), and its result is still
+ * valid.  The size is baked into the residency sentinel, so changing it forces
+ * a fresh (complete) reload.
  */
 #ifndef DDR_LOAD_BYTES
 #  ifdef SIM_QUICK_TEST

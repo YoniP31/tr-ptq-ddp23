@@ -111,22 +111,41 @@ fast functional run. Make sure `ddr_sim_mem.hex` exists in the app dir first
 > `CDEFINES` only reaches the app translation unit. Defines needed inside the
 > tensor **library** (e.g. `TR_VIT_DEBUG`) must go through `INCDIR`.
 
-### Firmware build defines
+### Firmware build defines (`vit_inference.c`)
+
+All are optional `-Dxxx` firmware defines. **Defaults are auto-selected per
+target** so a plain build works on both FPGA and RTL sim — override only for
+non-default behaviour. `FPGA_EMUL` is set by the FPGA compile script
+(`comp_app_*.cmd`), never by hand, and is how the app tells the two targets
+apart. The consolidated block at the top of `vit_inference.c` is the source of
+truth; this table mirrors it.
 
 | Define | Default | Effect |
 |--------|---------|--------|
-| `SIM_QUICK_TEST` | **on** (unless `VIT_FULL_RUN`) | 1 patch, 1 block, seq 4, 4 classes, synthetic activations |
-| `VIT_FULL_RUN` | off | Full model: 196 patches, 12 blocks, seq 197, 1000 classes (intended for FPGA) |
-| `SIM_NO_SYNTH_ACTIVATIONS` | off | Keep the real (degenerate) activations instead of synthetic ones |
-| `DDR_UART_LOAD` | off | Stream weights into DDR over UART/pyshell instead of `$readmemh` preload (FPGA-with-pyshell) |
-| `TR_VIT_DEBUG` | off | Dump token-0 datapath (X_norm / Q / attn / FFN) — pass via `INCDIR` |
+| `VIT_FULL_RUN` | **on for FPGA** | Full model: 196 patches, 12 blocks, seq 197, 1000 classes |
+| `SIM_QUICK_TEST` | **on for sim** | 1 patch, 1 block, seq 4, 4 classes + synthetic activations (guards against an accidental multi-hour RTL run) |
+| `DDR_UART_LOAD` | **on for FPGA** | Stream `weights_hex.txt` into DDR over the pyshell UART link |
+| `DDR_HOST_PRELOAD` | off | A host script pre-loads DDR; skip the UART transfer |
+| `DDR_LOAD_BYTES=N` | auto | Bytes streamed to DDR — quick-test loads layer 0 only (~820 KB), full run loads all 5.69 MB. Baked into the residency sentinel, so a size change forces a fresh reload |
+| `SIM_NO_SYNTH_ACTIVATIONS` | off | Use real embeddings instead of the quick-test synthetic activations |
+| `TR_VIT_DEBUG` | off | Per-stage block prints (in `tr_tensor.c`; pass via `INCDIR`) |
 
-Full run example (FPGA-style, very slow in RTL sim):
+Run mode is auto-selected only when **neither** `VIT_FULL_RUN` nor
+`SIM_QUICK_TEST` is set; setting one explicitly wins. `DDR_UART_LOAD` and
+`DDR_LOAD_BYTES` then follow from the target and run mode.
+
+Full run in RTL sim (correct but very slow — this is what the FPGA does by
+default):
 
 ```tcsh
 ddp23_make APP=vit_inference CDEFINES="-DVIT_FULL_RUN" \
   XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR+SIM_PRELOAD_DDR" TIMEOUT=...
 ```
+
+On the **FPGA**, no defines are needed — `ddp23_comp_app vit_inference` builds
+the full model with UART weight load automatically (see `docs/fpga_synthesis.md`
+for the program/load/run flow). To instead run the fast quick-test on FPGA, add
+`-DSIM_QUICK_TEST` to the app compile in `comp_app_pulpv3_opt3.cmd`.
 
 ---
 
