@@ -254,6 +254,18 @@ def fgetHexF(fileIdx, num_bytes) :
    
 #------------------------------------------------------------------------------------------
 
+def _render_load_bar(frac, done_bytes, total_bytes, width=40) :
+    # In-place single-line progress bar (carriage return, no external deps).
+    if   frac < 0.0 : frac = 0.0
+    elif frac > 1.0 : frac = 1.0
+    filled = int(width * frac)
+    bar = '#' * filled + '.' * (width - filled)
+    sys.stdout.write("\rDDR weight load [%s] %5.1f%%  (%.1f/%.1f MB)"
+                     % (bar, frac * 100.0, done_bytes / 1e6, total_bytes / 1e6))
+    sys.stdout.flush()
+
+#------------------------------------------------------------------------------------------
+
 def socStartFgetHexF(file_id, num_bytes , buf_addr) :
 
     # print("PYSHELL: Requested to deliver %d bytes from file %s" % (num_bytes,fileIdxList[file_id].name)) ;
@@ -319,13 +331,21 @@ def socStartFgetHexF(file_id, num_bytes , buf_addr) :
                 pySh.socFgetHexF_byte_count=pySh.socFgetHexF_byte_count+1
                 byteAddr = byteAddr+1             
                 
-                if (((pySh.socFgetHexF_byte_count%100)==0) and (pySh.socFgetHexF_byte_count!=0)) :
-                     print("PYSHELL: delivered %d bytes ....." % pySh.socFgetHexF_byte_count);
                 if (pySh.socFgetHexF_byte_count==num_bytes) :
                  break
-              
-    print("PYSHELL: SOC Load done delivering total %d bytes" % pySh.socFgetHexF_byte_count)
-    # stdioSerGate.toPulpQue.extend(bytearray([0xFF]))  # EOF/DONE - NOT NEEDED ?
+
+    # Redraw the single-line progress bar from the true file read position, so
+    # it reflects overall progress across all chunks (this fn is called once per
+    # 256 B chunk).  A newline is emitted only once the whole file is delivered.
+    try :
+        fsize = os.path.getsize(fileIdxList[file_id].file.name)
+        fpos  = fileIdxList[file_id].file.tell()
+        _render_load_bar(fpos / fsize if fsize else 1.0, fpos, fsize)
+        if fpos >= fsize :
+            sys.stdout.write("\n")
+            sys.stdout.flush()
+    except Exception :
+        pass
     pySh.socFgetHexF_load_done = 1 ;
     return -1
                                          
