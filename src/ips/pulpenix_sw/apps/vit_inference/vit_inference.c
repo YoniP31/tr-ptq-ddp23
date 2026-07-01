@@ -14,12 +14,12 @@
  *
  * Memory footprint (Phase 6 steady state, all statics + globals):
  *   x             : 197 × 192 B ≈ 38 KB  (global)
- *   scores        : 1000 × 4 B  =  4 KB  (global)
  *   tr_vit_block_ddr statics:
  *     K_buf/V_buf/X_norm : 3 × 38 KB = 114 KB
  *     K_h / V_h_T        : 2 × 13 KB =  26 KB
  *   A_buf (_ddr_load_tile) :           ~  3 KB
- *   Total ≈ 185 KB ≤ 192 KB TCDM ✓
+ *   Total ≈ 181 KB ≤ 192 KB TCDM ✓ (classification argmax is streamed, no
+ *   scores[] buffer — leaves headroom for the stack and float-printf .bss).
  */
 
 #include <ddp23_libs.h>
@@ -89,10 +89,6 @@ static TrVitBlockCfg make_layer_cfg(int i)
     cfg.ffn_down_shift = LAYER_FFN_DOWN_SHIFT[i];
     return cfg;
 }
-
-/* ── Classification scores buffer ────────────────────────────────────────── */
-
-static int32_t scores[VIT_N_CLASSES];   /* 4 KB */
 
 /* ── DDR helpers ─────────────────────────────────────────────────────────── */
 
@@ -282,6 +278,8 @@ int main(void)
     bm_printf("[HEAD] Computing %d score(s)...\n", _N_CLASSES_RUN);
     {
         static int8_t head_row_buf[4 * VIT_DIM];   /* 768 B */
+        int pred = 0;
+        int32_t best = 0;   /* initialised on the first class (cls+m == 0) */
         int cls;
         for (cls = 0; cls < _N_CLASSES_RUN; cls += 4) {
             int rm = (_N_CLASSES_RUN - cls < 4) ? _N_CLASSES_RUN - cls : 4;
@@ -292,15 +290,11 @@ int main(void)
                 int32_t acc = 0;
                 for (d = 0; d < VIT_DIM; d++)
                     acc += (int32_t)head_row_buf[m * VIT_DIM + d] * (int32_t)X(0, d);
-                scores[cls + m] = acc;
+                /* Argmax on the fly — avoids a full scores[VIT_N_CLASSES] buffer. */
+                if ((cls + m) == 0 || acc > best) { best = acc; pred = cls + m; }
             }
         }
 
-        int pred = 0;
-        int32_t best = scores[0];
-        for (cls = 1; cls < _N_CLASSES_RUN; cls++) {
-            if (scores[cls] > best) { best = scores[cls]; pred = cls; }
-        }
         bm_printf("[RESULT] Best of first %d classes: class %d  (score: %d)\n",
                   _N_CLASSES_RUN, pred, (int)best);
     }
