@@ -465,13 +465,19 @@ void tr_matmul_gelu_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
 // inside the existing _ddr_load_tile primitive.  No full weight matrix is ever
 // resident in TCDM simultaneously.
 //
-// W_K and W_V are each read once across all tokens (efficient: one DDR pass per
-// matrix regardless of seq_len).  W_Q and W_O are similarly read once per block.
-// W_gate and W_down are read once per token but are small relative to GELU compute.
+// W_K and W_V are each read once across all tokens (Phase 1, weight-stationary).
+// W_gate and W_down are read once per token-TILE (Phase 3, weight-stationary),
+// reusing the now-dead Phase-1 buffers as tile scratch so no extra TCDM is used.
+// W_Q and W_O are still streamed per token (Phase 2) — see TODO there.
 
 #define VIT_MAX_SEQ  197
 #define VIT_MAX_DIM  192
 #define VIT_MAX_HEAD  64   // max head_dim = dim / n_heads = 192/3
+
+// Phase-3 FFN token tile.  ffn_h[T*ffn_dim] must fit the reused K_buf
+// (VIT_MAX_SEQ*VIT_MAX_DIM = 37 824 B); 48*768 = 36 864 B ≤ that.  T=48 → the
+// FFN weights are read ceil(197/48)=5x per block instead of 197x.
+#define VIT_FFN_TOKEN_TILE  48
 
 void tr_vit_block_ddr(int8_t *x,
                       uint32_t ddr_W_Q, uint32_t ddr_W_K, uint32_t ddr_W_V,
@@ -600,25 +606,78 @@ void tr_vit_block_ddr(int8_t *x,
         }
     }
 
-    // ── Phase 3: pre-FFN RMSNorm + FFN, one token at a time.
-    // ffn_h and ffn_out are scalar per-token; no seq_len-sized allocation needed.
-    for (s = 0; s < seq_len; s++) {
-        int8_t x_norm_s[VIT_MAX_DIM];
-        int8_t ffn_h   [VIT_MAX_HEAD * 12]; // ffn_dim = 768 = 64*12
-        int8_t ffn_out [VIT_MAX_DIM];
+    // ── Phase 3: pre-FFN RMSNorm + FFN, token-tiled weight-stationary. ──────
+    // Stream W_gate / W_down once per token-tile (was once per token), cutting
+    // FFN DDR traffic ~seq_len/T×.  The Phase-1 buffers are dead here, so reuse
+    // them as tile scratch (no extra TCDM):
+    //   xn_tile      = X_norm : T × dim       pre-FFN normalised activations
+    //   ffn_h        = K_buf  : T × ffn_dim   gate output (GELU)
+    //   ffn_out_tile = V_buf  : T × dim       down output, added to residual
+    // The per-element math (accumulation order, GELU, quant) is identical to the
+    // old per-token path, so the result is bit-for-bit unchanged.
+    {
+        int8_t *xn_tile      = X_norm;
+        int8_t *ffn_h        = K_buf;
+        int8_t *ffn_out_tile = V_buf;
+        int t0, tt, tk;
 
-        tr_rmsnorm(x + s * dim, x_norm_s, dim);
-        tr_matmul_gelu_ddr(ddr_W_gate, x_norm_s, ffn_h,    ffn_dim, dim,
-                           cfg->ffn_gate_mult, cfg->ffn_gate_shift);
-        tr_matmul_ddr     (ddr_W_down, ffn_h,    ffn_out,  dim, ffn_dim,
-                           cfg->ffn_down_mult, cfg->ffn_down_shift);
+        for (t0 = 0; t0 < seq_len; t0 += VIT_FFN_TOKEN_TILE) {
+            tt = (seq_len - t0 < VIT_FFN_TOKEN_TILE) ? seq_len - t0 : VIT_FFN_TOKEN_TILE;
+
+            // Pre-FFN RMSNorm for the tile
+            for (tk = 0; tk < tt; tk++)
+                tr_rmsnorm(x + (t0 + tk) * dim, xn_tile + tk * dim, dim);
+
+            // Gate: ffn_h[tk][r] = GELU(W_gate[r] . xn_tile[tk]) — stream W_gate once
+            for (r = 0; r < ffn_dim; r += TR_M) {
+                rm = (ffn_dim - r < TR_M) ? ffn_dim - r : TR_M;
+                _ddr_load_tile(ddr_W_gate, r, dim, _ddr_tile_buf, rm);
+                for (tk = 0; tk < tt; tk++) {
+                    int32_t acc[TR_N] = {0, 0, 0, 0, 0, 0, 0, 0};
+                    int8_t  tmp[TR_N];
+                    const int8_t *xn = xn_tile + tk * dim;
+                    for (c = 0; c < dim; c++) {
+                        int32_t xc = (int32_t)xn[c];
+                        for (m = 0; m < rm; m++)
+                            acc[m] += (int32_t)_ddr_tile_buf[m * dim + c] * xc;
+                    }
+                    _xlr2_vpu(acc, CMD_GELU, (uint32_t)cfg->ffn_gate_mult,
+                              (uint32_t)cfg->ffn_gate_shift, tmp);
+                    for (m = 0; m < rm; m++)
+                        ffn_h[tk * ffn_dim + r + m] = tmp[m];
+                }
+            }
+
+            // Down: ffn_out[tk][r] = W_down[r] . ffn_h[tk] — stream W_down once
+            for (r = 0; r < dim; r += TR_M) {
+                rm = (dim - r < TR_M) ? dim - r : TR_M;
+                _ddr_load_tile(ddr_W_down, r, ffn_dim, _ddr_tile_buf, rm);
+                for (tk = 0; tk < tt; tk++) {
+                    int32_t acc[TR_M] = {0, 0, 0, 0};
+                    const int8_t *hh = ffn_h + tk * ffn_dim;
+                    for (c = 0; c < ffn_dim; c++) {
+                        int32_t hc = (int32_t)hh[c];
+                        for (m = 0; m < rm; m++)
+                            acc[m] += (int32_t)_ddr_tile_buf[m * ffn_dim + c] * hc;
+                    }
+                    for (m = 0; m < rm; m++)
+                        ffn_out_tile[tk * dim + r + m] =
+                            _quant(acc[m], cfg->ffn_down_mult, cfg->ffn_down_shift);
+                }
+            }
+
+            // Residual add
+            for (tk = 0; tk < tt; tk++)
+                tr_add(x + (t0 + tk) * dim, ffn_out_tile + tk * dim, dim);
+
 #ifdef TR_VIT_DEBUG
-        if (s == 0)
-            bm_printf("[TRDBG] tok0 ffn_h[:4]=%d %d %d %d  ffn_out[:4]=%d %d %d %d\n",
-                      (int)ffn_h[0],(int)ffn_h[1],(int)ffn_h[2],(int)ffn_h[3],
-                      (int)ffn_out[0],(int)ffn_out[1],(int)ffn_out[2],(int)ffn_out[3]);
+            if (t0 == 0)
+                bm_printf("[TRDBG] tok0 ffn_h[:4]=%d %d %d %d  ffn_out[:4]=%d %d %d %d\n",
+                          (int)ffn_h[0],(int)ffn_h[1],(int)ffn_h[2],(int)ffn_h[3],
+                          (int)ffn_out_tile[0],(int)ffn_out_tile[1],
+                          (int)ffn_out_tile[2],(int)ffn_out_tile[3]);
 #endif
-        tr_add(x + s * dim, ffn_out, dim);
+        }
     }
 }
 
