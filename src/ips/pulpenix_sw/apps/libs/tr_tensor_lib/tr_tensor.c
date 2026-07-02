@@ -167,6 +167,10 @@ static int _mm_prologue(const int8_t *x, int CT, int32_t req_mult, int req_shift
     return rt_block;
 }
 
+// Diagnostic: incremented whenever a CMD=0x04 fire fails to signal done within
+// the poll budget (i.e. the hardware sequencer hung).  Cleared by firmware.
+volatile uint32_t tr_mm_timeout_count = 0;
+
 // Program dims for a block of nrt row-tiles, fire CMD=0x04, read back results.
 static void _mm_fire_block(int nrt, int CT, int rt0, int8_t *y)
 {
@@ -174,7 +178,10 @@ static void _mm_fire_block(int nrt, int CT, int rt0, int8_t *y)
     *XLR2_MM_CTILES = (uint32_t)CT;
     *XLR2_DONE      = 0;
     *XLR2_TRIG      = 1;
-    while (!*XLR2_DONE);
+    // Bounded poll: a real fire completes in well under a few thousand cycles;
+    // this budget is orders of magnitude larger, so it only trips on a hang.
+    { volatile uint32_t to = 0;
+      while (!*XLR2_DONE) { if (++to >= 2000000u) { tr_mm_timeout_count++; break; } } }
 
     for (int lrt = 0; lrt < nrt; lrt++) {
         volatile int8_t *ol = MM_OUT_LINE(lrt);

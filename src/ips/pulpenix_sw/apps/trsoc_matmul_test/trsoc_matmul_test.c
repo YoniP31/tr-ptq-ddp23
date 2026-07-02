@@ -72,8 +72,12 @@ static int run_case(const char *name, int rows, int cols, int mult, int shift)
 
     for (int r = 0; r < rows; r++) Yhw[r] = 0x33;   // poison → catches non-writes
 
+    bm_printf("  [%s] firing HW (%dx%d)...\n", name, rows, cols);
+    uint32_t to_before = tr_mm_timeout_count;
     tr_matmul_hw((const signed char *)A, (const signed char *)Xv, Yhw,
                  rows, cols, mult, shift);
+    bm_printf("  [%s] HW returned (timeouts +%d)\n",
+              name, (int)(tr_mm_timeout_count - to_before));
 
     int fails = 0;
     for (int r = 0; r < rows; r++) {
@@ -93,7 +97,8 @@ static int run_case(const char *name, int rows, int cols, int mult, int shift)
 
 int main(void)
 {
-    bm_printf("\n=== TRSOC MATMUL_HW TEST START ===\n");
+    bm_printf("\n\n=== TRSOC MATMUL_HW TEST START ===\n");
+    bm_printf("[live] CPU running, entering tests\n");
 
     int f = 0;
     f += run_case("T1 8x16  single-block",   8,  16, 1, 0);
@@ -101,8 +106,9 @@ int main(void)
     f += run_case("T3 8x768 wide-contract",  8, 768, 1, 5);
     f += run_case("T4 32x192 requant",      32, 192, 3, 4);
 
-    if (!f) bm_printf("\n=== ALL MATMUL_HW TESTS PASSED ===\n");
-    else    bm_printf("\n=== MATMUL_HW TESTS FAILED: %d row(s) ===\n", f);
+    bm_printf("\n[live] total HW timeouts = %d\n", (int)tr_mm_timeout_count);
+    if (!f) bm_printf("=== ALL MATMUL_HW TESTS PASSED ===\n");
+    else    bm_printf("=== MATMUL_HW TESTS FAILED: %d row(s) ===\n", f);
 
     sim_finish();
     return 0;

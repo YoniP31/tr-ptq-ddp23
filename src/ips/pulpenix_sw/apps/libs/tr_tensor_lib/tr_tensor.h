@@ -32,6 +32,10 @@ void tr_matmul(const int8_t *A, const int8_t *x, int8_t *y,
 void tr_matmul_hw(const int8_t *A, const int8_t *x, int8_t *y,
                   int rows, int cols, int32_t req_mult, int req_shift);
 
+// Diagnostic counter: number of CMD=0x04 fires that hit the poll timeout
+// (hardware sequencer failed to signal done).  0 = every fire completed.
+extern volatile uint32_t tr_mm_timeout_count;
+
 // ── Fused matmul + nonlinear (hardware VPU) ──────────────────────────────────
 // Accumulate INT32 in software, then for each M=4 row tile pass the INT32 acc
 // as c_vec into XLR2 (dot=0 → passthrough) → requantize → VPU nonlinear.
