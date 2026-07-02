@@ -32,4 +32,5 @@ $PULP_ENV/src/ips/tr_ptq/rtl_soc/dot_product_engine/dot_product_engine.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/requantize_engine/requantize_engine_int.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_soc_ctrl/tr_soc_ctrl_int.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_matmul_ctrl.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_soc_top_int.sv

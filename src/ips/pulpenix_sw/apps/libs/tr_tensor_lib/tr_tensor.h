@@ -21,6 +21,17 @@ void tr_tensor_init(void);
 void tr_matmul(const int8_t *A, const int8_t *x, int8_t *y,
                int rows, int cols, int32_t req_mult, int req_shift);
 
+// ── Hardware streaming matmul (XBOX CMD=0x04) ────────────────────────────────
+// Offloads the full rows×cols matmul to the tr_soc_top_int streaming sequencer:
+// stages A/B tiles into XBOX SRAM, fires CMD=0x04 (INT32 accumulate over the
+// whole contraction in the MAC array), then reads back requantized rows.
+// Output row-tiles are processed in SRAM-sized blocks; x is staged once.
+// Numerically identical to tr_matmul: clamp((acc * mult) >> shift, -128, 127).
+// Requires rows % TR_M == 0, cols % TR_N == 0, and cols/TR_N <= 112; otherwise
+// it transparently falls back to the scalar tr_matmul.
+void tr_matmul_hw(const int8_t *A, const int8_t *x, int8_t *y,
+                  int rows, int cols, int32_t req_mult, int req_shift);
+
 // ── Fused matmul + nonlinear (hardware VPU) ──────────────────────────────────
 // Accumulate INT32 in software, then for each M=4 row tile pass the INT32 acc
 // as c_vec into XLR2 (dot=0 → passthrough) → requantize → VPU nonlinear.
@@ -101,6 +112,13 @@ void tr_vit_block(int8_t *x,
 // Tiled matmul streaming weight rows from DDR.
 void tr_matmul_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
                    int rows, int cols, int32_t mult, int shift);
+
+// Hardware streaming matmul with weights streamed from DDR (drop-in for
+// tr_matmul_ddr): stages weight/activation tiles into XBOX SRAM and offloads the
+// contraction to the CMD=0x04 sequencer.  Same alignment/fallback rules as
+// tr_matmul_hw.
+void tr_matmul_ddr_hw(uint32_t ddr_W, const int8_t *x, int8_t *y,
+                      int rows, int cols, int32_t req_mult, int req_shift);
 
 // Tiled matmul + GELU streaming weight rows from DDR.
 void tr_matmul_gelu_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,

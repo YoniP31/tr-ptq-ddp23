@@ -120,25 +120,34 @@ module xbox_xlr_trsoc #(
         VPU_CMD,
         VPU_WAIT,
         WRITE_OUT,
-        WRITE_DONE
+        WRITE_DONE,
+        // Streaming matmul (CMD=0x04)
+        MM_CFG_ROWS, MM_CFG_CTILES, MM_CFG_MULT, MM_CFG_SHIFT,
+        MM_KICK, MM_RUN, MM_DONE
     } state_t;
 
     state_t current_state, next_state;
 
-    // ─── Latched host_regs (CMD, REQ_MULT, REQ_SHIFT) ────────────
+    // ─── Latched host_regs (CMD, REQ_MULT, REQ_SHIFT, matmul dims) ─
     logic [7:0]  latched_cmd;
     logic [31:0] latched_req_mult;
     logic [5:0]  latched_req_shift;
+    logic [15:0] latched_mm_rows;    // host_regs[4]: matmul output row-tiles
+    logic [15:0] latched_mm_ctiles;  // host_regs[5]: matmul contraction tiles
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             latched_cmd       <= 8'h02; // default: GELU
             latched_req_mult  <= 32'd1;
             latched_req_shift <= 6'd0;
+            latched_mm_rows   <= 16'd1;
+            latched_mm_ctiles <= 16'd1;
         end else begin
             if (host_regs_valid_pulse[0]) latched_cmd       <= host_regs[0][7:0];
             if (host_regs_valid_pulse[2]) latched_req_mult  <= host_regs[2];
             if (host_regs_valid_pulse[3]) latched_req_shift <= host_regs[3][5:0];
+            if (host_regs_valid_pulse[4]) latched_mm_rows   <= host_regs[4][15:0];
+            if (host_regs_valid_pulse[5]) latched_mm_ctiles <= host_regs[5][15:0];
         end
     end
 
@@ -161,6 +170,21 @@ module xbox_xlr_trsoc #(
     logic        vpu_out_valid;
     logic signed [W-1:0] vpu_data_out [N];
 
+    // ─── Streaming matmul (CMD=0x04) adapter wires ───────────────
+    // Dedicated SRAM regions (do not overlap the single-tile lines 4-6):
+    localparam [7:0] MM_A_BASE   = 8'd16;  // MEM0: a-tiles, row_tile*num_ct + ctile
+    localparam [7:0] MM_B_BASE   = 8'd16;  // MEM1: b-tiles, ctile
+    localparam [7:0] MM_OUT_BASE = 8'd128; // MEM1: results, row_tile
+    localparam [2:0] MM_RD_LAT   = 3'd2;   // SRAM read latency (addr -> rdata)
+
+    logic [15:0]         mm_tile_row, mm_tile_col;
+    logic                mm_mem_rd, mm_mem_valid;
+    logic [W-1:0]        mm_a_tile [M][N];
+    logic [W-1:0]        mm_b_tile [N];
+    logic                mm_out_we;
+    logic [15:0]         mm_out_row;
+    logic signed [W-1:0] mm_out_data [M];
+
     tr_soc_top_int #(.M(M), .N(N), .W(W), .ACC_W(ACC_W)) u_trsoc (
         .clk          (clk),
         .rst_n        (rst_n),
@@ -170,13 +194,76 @@ module xbox_xlr_trsoc #(
         .mmio_rdata   (mmio_rdata),
         .dot_in_valid (dot_in_valid),
         .dot_in_ready (dot_in_ready),
+        // Single-tile path initialises the accumulator with c_vec each fire; the
+        // matmul path overrides clear_acc internally while mm_busy.
+        .clear_acc    (1'b1),
         .a_mat        (a_mat_s),
         .b_vec        (b_vec_s),
         .c_vec        (c_vec_s),
         .ext_sram_b   (sram_b_s),
         .vpu_out_valid(vpu_out_valid),
-        .vpu_data_out (vpu_data_out)
+        .vpu_data_out (vpu_data_out),
+        // streaming matmul memory interface
+        .mm_tile_row  (mm_tile_row),
+        .mm_tile_col  (mm_tile_col),
+        .mm_mem_rd    (mm_mem_rd),
+        .mm_mem_valid (mm_mem_valid),
+        .mm_a_tile    (mm_a_tile),
+        .mm_b_tile    (mm_b_tile),
+        .mm_out_we    (mm_out_we),
+        .mm_out_row   (mm_out_row),
+        .mm_out_data  (mm_out_data)
     );
+
+    // ─── Matmul read-service FSM ──────────────────────────────────
+    // Services mm_mem_rd with the same SRAM read latency as the single-tile
+    // path (issue -> ACCESS -> SAMPLE -> VALID).  A-tiles are addressed by a
+    // linear index (row_tile*num_ctiles + ctile) maintained as a running
+    // counter, so no multiplier is needed; B-tiles by ctile (re-read per row).
+    typedef enum logic [1:0] {MM_RD_IDLE, MM_RD_ACCESS, MM_RD_SAMPLE, MM_RD_VALID} mm_rd_state_t;
+    mm_rd_state_t mm_rd_state;
+    logic [W-1:0] mm_a_tile_r [M][N];
+    logic [W-1:0] mm_b_tile_r [N];
+    logic [7:0]   mm_a_lin_idx;   // linear A-tile index (row_tile*num_ct + ctile)
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            mm_rd_state  <= MM_RD_IDLE;
+            mm_a_lin_idx <= '0;
+            for (int m = 0; m < M; m++) for (int i = 0; i < N; i++) mm_a_tile_r[m][i] <= '0;
+            for (int i = 0; i < N; i++) mm_b_tile_r[i] <= '0;
+        end else begin
+            if (current_state == MM_KICK) mm_a_lin_idx <= '0;  // reset at matmul start
+
+            if (current_state != MM_RUN) begin
+                mm_rd_state <= MM_RD_IDLE;
+            end else begin
+                case (mm_rd_state)
+                    MM_RD_IDLE:   if (mm_mem_rd) mm_rd_state <= MM_RD_ACCESS;
+                    MM_RD_ACCESS: mm_rd_state <= MM_RD_SAMPLE;
+                    MM_RD_SAMPLE: begin
+                        for (int m = 0; m < M; m++)
+                            for (int k = 0; k < N; k++)
+                                mm_a_tile_r[m][k] <= from_mem[MEM0].rdata[m*2 + k/4][(k%4)*8 +: 8];
+                        for (int i = 0; i < N; i++)
+                            mm_b_tile_r[i] <= from_mem[MEM1].rdata[i/4][(i%4)*8 +: 8];
+                        mm_rd_state <= MM_RD_VALID;
+                    end
+                    MM_RD_VALID: begin
+                        mm_a_lin_idx <= mm_a_lin_idx + 8'd1;  // consumed -> next A tile
+                        mm_rd_state  <= MM_RD_IDLE;
+                    end
+                endcase
+            end
+        end
+    end
+
+    assign mm_mem_valid = (mm_rd_state == MM_RD_VALID);
+    always_comb begin
+        for (int m = 0; m < M; m++)
+            for (int i = 0; i < N; i++) mm_a_tile[m][i] = mm_a_tile_r[m][i];
+        for (int i = 0; i < N; i++) mm_b_tile[i] = mm_b_tile_r[i];
+    end
 
     // ─── Combinational: next-state + memory + MMIO control ───────
     always_comb begin
@@ -189,7 +276,8 @@ module xbox_xlr_trsoc #(
 
         case (current_state)
 
-            IDLE: if (trig_detected) next_state = READ_A;
+            IDLE: if (trig_detected)
+                next_state = (latched_cmd == 8'h04) ? MM_CFG_ROWS : READ_A;
 
             // --- Read a_mat from MEM0 line 4 ---
             READ_A: begin
@@ -280,6 +368,63 @@ module xbox_xlr_trsoc #(
                 to_mem[MEM1].wdata[1] = cycle_count;
                 to_mem[MEM1].be[1]    = 4'hf;
 `endif
+                to_mem[MEM1].wdata[7] = 32'd1;
+                to_mem[MEM1].be[7]    = 4'hf;
+                next_state = IDLE;
+            end
+
+            // ===== Streaming matmul (CMD=0x04) =====
+            // Forward dims + requant params into tr_soc_top_int, then kick.
+            MM_CFG_ROWS: begin
+                mmio_wen = 1; mmio_addr = 8'h10; mmio_wdata = {16'b0, latched_mm_rows};
+                next_state = MM_CFG_CTILES;
+            end
+            MM_CFG_CTILES: begin
+                mmio_wen = 1; mmio_addr = 8'h14; mmio_wdata = {16'b0, latched_mm_ctiles};
+                next_state = MM_CFG_MULT;
+            end
+            MM_CFG_MULT: begin
+                mmio_wen = 1; mmio_addr = 8'h08; mmio_wdata = latched_req_mult;
+                next_state = MM_CFG_SHIFT;
+            end
+            MM_CFG_SHIFT: begin
+                mmio_wen = 1; mmio_addr = 8'h0C; mmio_wdata = {26'b0, latched_req_shift};
+                next_state = MM_KICK;
+            end
+            MM_KICK: begin
+                mmio_wen = 1; mmio_addr = 8'h00; mmio_wdata = {24'b0, 8'h04};
+                next_state = MM_RUN;
+            end
+
+            // Service SRAM reads for the sequencer, capture results, poll STATUS.
+            MM_RUN: begin
+                mmio_addr = 8'h04;  // poll STATUS (read-only)
+
+                // A-tile (MEM0) + B-tile (MEM1) read on a sequencer request.
+                if (mm_rd_state == MM_RD_IDLE && mm_mem_rd) begin
+                    to_mem[MEM0].addr = MM_A_BASE + mm_a_lin_idx;
+                    to_mem[MEM0].rd   = 1'b1;
+                    to_mem[MEM1].addr = MM_B_BASE + mm_tile_col[7:0];
+                    to_mem[MEM1].rd   = 1'b1;
+                end
+
+                // Result-tile write (M mantissas) on a sequencer capture.  This
+                // only fires when feeding is done, so it never collides with a
+                // B-read on MEM1.
+                if (mm_out_we) begin
+                    to_mem[MEM1].addr     = MM_OUT_BASE + mm_out_row[7:0];
+                    to_mem[MEM1].wr       = 1'b1;
+                    to_mem[MEM1].wdata[0] = {mm_out_data[3], mm_out_data[2],
+                                              mm_out_data[1], mm_out_data[0]};
+                    to_mem[MEM1].be[0]    = 4'hf;
+                end
+
+                if (mmio_rdata[1]) next_state = MM_DONE;  // tr_soc_top_int done
+            end
+
+            MM_DONE: begin
+                to_mem[MEM1].addr     = LINE_STATUS;
+                to_mem[MEM1].wr       = 1'b1;
                 to_mem[MEM1].wdata[7] = 32'd1;
                 to_mem[MEM1].be[7]    = 4'hf;
                 next_state = IDLE;

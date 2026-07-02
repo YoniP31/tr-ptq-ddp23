@@ -40,6 +40,28 @@
 #define CMD_SOFTMAX  0x01u
 #define CMD_GELU     0x02u
 #define CMD_RMSNORM  0x03u
+#define CMD_MATMUL   0x04u
+
+// ── Streaming matmul (CMD=0x04) SRAM layout — mirrors xbox_xlr_trsoc.sv ───────
+// A-tiles : MEM0 line MM_A_BASE + (row_tile*num_ctiles + ctile), linear order.
+//           Each 32-byte line holds a TR_M×TR_N INT8 submatrix, row-major
+//           (byte 8*m+k = A[row_tile*4+m][ctile*8+k]).
+// B-tiles : MEM1 line MM_B_BASE + ctile.  Byte i = x[ctile*8 + i] (TR_N bytes).
+// Results : MEM1 line MM_OUT_BASE + row_tile.  Byte m = y[row_tile*4 + m].
+// host_regs[4] = num output row-tiles (rows/TR_M), [5] = num ctiles (cols/TR_N).
+#define MM_A_BASE_LINE    16   // MEM0
+#define MM_B_BASE_LINE    16   // MEM1
+#define MM_OUT_BASE_LINE  128  // MEM1
+#define MM_A_MAX_LINES    (256 - MM_A_BASE_LINE)     // MEM0 A-tile capacity
+#define MM_OUT_MAX_TILES  (256 - MM_OUT_BASE_LINE)   // MEM1 result-tile capacity
+#define MM_MAX_CTILES     (MM_OUT_BASE_LINE - MM_B_BASE_LINE) // B must not hit results
+
+#define MM_A_LINE(i)   ((volatile int8_t*) _TCM(0, MM_A_BASE_LINE   + (i),  0))
+#define MM_B_LINE(ct)  ((volatile int8_t*) _TCM(1, MM_B_BASE_LINE   + (ct), 0))
+#define MM_OUT_LINE(r) ((volatile int8_t*) _TCM(1, MM_OUT_BASE_LINE + (r),  0))
+
+#define XLR2_MM_ROWS   XLR2_REG(4)   // num output row-tiles
+#define XLR2_MM_CTILES XLR2_REG(5)   // num contraction tiles
 
 // ── Internal: fire XLR2 with c[TR_N] as the full N-wide VPU input ────────────
 // Lanes 0..M-1 : c[i] (INT32) → requantizer → vpu_sram_a[i]
@@ -72,7 +94,11 @@ static void _xlr2_vpu(const int32_t c[TR_N], uint32_t cmd,
 // ── Software saturating quantize ─────────────────────────────────────────────
 static inline int8_t _quant(int32_t acc, int32_t mult, int shift)
 {
-    int32_t q = (acc * mult) >> shift;
+    // Match requantize_engine_int exactly: round-half-up (bias = 1<<(S-1), 0 if
+    // S==0) then arithmetic right shift, then saturate.  This keeps the scalar
+    // path bit-identical to the XBOX hardware requantizer.
+    int32_t bias = (shift > 0) ? (1 << (shift - 1)) : 0;
+    int32_t q = (acc * mult + bias) >> shift;
     if (q >  127) q =  127;
     if (q < -128) q = -128;
     return (int8_t)q;
@@ -101,6 +127,84 @@ void tr_matmul(const int8_t *A, const int8_t *x, int8_t *y,
 
         for (m = 0; m < rm; m++)
             y[r + m] = _quant(acc[m], req_mult, req_shift);
+    }
+}
+
+// ── Hardware streaming matmul (XBOX CMD=0x04) ────────────────────────────────
+// The tr_soc_top_int sequencer accumulates the full contraction in the INT32
+// MAC array and requantizes once, so the CPU only stages tiles and reads rows.
+//
+// Because the XBOX SRAM (256 lines × 32 B per mem) is far smaller than a full
+// weight matrix, the output row-tiles are processed in blocks: for a contraction
+// of CT ctiles, MEM0 holds up to MM_A_MAX_LINES/CT row-tiles at once.  The
+// activation vector x is staged once (it is common to every row-tile) and reused
+// across all blocks.
+
+// Pack one A-tile (TR_M rows × TR_N cols) into SRAM line `line`.
+// src[m*row_stride + k] is element A[row m][col k] of the tile.
+static void _mm_pack_a_tile(int line, const int8_t *src, int row_stride)
+{
+    volatile int8_t *al = MM_A_LINE(line);
+    for (int m = 0; m < TR_M; m++)
+        for (int k = 0; k < TR_N; k++)
+            al[m * TR_N + k] = src[m * row_stride + k];
+}
+
+// Stage B = x (CT tiles), program requant + CMD, return the row-block size.
+static int _mm_prologue(const int8_t *x, int CT, int32_t req_mult, int req_shift)
+{
+    for (int ct = 0; ct < CT; ct++) {
+        volatile int8_t *bl = MM_B_LINE(ct);
+        for (int i = 0; i < TR_N; i++) bl[i] = x[ct * TR_N + i];
+    }
+    *XLR2_REQ_MULT  = (uint32_t)req_mult;
+    *XLR2_REQ_SHIFT = (uint32_t)req_shift;
+    *XLR2_CMD       = CMD_MATMUL;
+
+    int rt_block = MM_A_MAX_LINES / CT;                 // A-tile capacity (MEM0)
+    if (rt_block > MM_OUT_MAX_TILES) rt_block = MM_OUT_MAX_TILES;
+    if (rt_block < 1) rt_block = 1;
+    return rt_block;
+}
+
+// Program dims for a block of nrt row-tiles, fire CMD=0x04, read back results.
+static void _mm_fire_block(int nrt, int CT, int rt0, int8_t *y)
+{
+    *XLR2_MM_ROWS   = (uint32_t)nrt;
+    *XLR2_MM_CTILES = (uint32_t)CT;
+    *XLR2_DONE      = 0;
+    *XLR2_TRIG      = 1;
+    while (!*XLR2_DONE);
+
+    for (int lrt = 0; lrt < nrt; lrt++) {
+        volatile int8_t *ol = MM_OUT_LINE(lrt);
+        for (int m = 0; m < TR_M; m++)
+            y[(rt0 + lrt) * TR_M + m] = ol[m];
+    }
+}
+
+void tr_matmul_hw(const int8_t *A, const int8_t *x, int8_t *y,
+                  int rows, int cols, int32_t req_mult, int req_shift)
+{
+    // Hardware requires exact tiling and a contraction that leaves room for the
+    // result region in MEM1.  Anything else falls back to the scalar path.
+    if ((rows % TR_M) || (cols % TR_N) || (cols / TR_N) > MM_MAX_CTILES) {
+        tr_matmul(A, x, y, rows, cols, req_mult, req_shift);
+        return;
+    }
+    const int CT = cols / TR_N;
+    const int RT = rows / TR_M;
+    int rt_block = _mm_prologue(x, CT, req_mult, req_shift);
+
+    for (int rt0 = 0; rt0 < RT; rt0 += rt_block) {
+        int nrt = (RT - rt0 < rt_block) ? RT - rt0 : rt_block;
+        for (int lrt = 0; lrt < nrt; lrt++) {
+            // First row of this tile-row, column 0.
+            const int8_t *arow0 = A + (long)(rt0 + lrt) * TR_M * cols;
+            for (int ct = 0; ct < CT; ct++)
+                _mm_pack_a_tile(lrt * CT + ct, arow0 + ct * TR_N, cols);
+        }
+        _mm_fire_block(nrt, CT, rt0, y);
     }
 }
 
@@ -410,8 +514,9 @@ static void _ddr_load_tile(uint32_t ddr_W, int row_start, int cols,
                   words, 0);
 }
 
-void tr_matmul_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
-                   int rows, int cols, int32_t mult, int shift)
+// Scalar DDR-streaming matmul (weight rows streamed TR_M at a time).
+static void _matmul_ddr_sw(uint32_t ddr_W, const int8_t *x, int8_t *y,
+                           int rows, int cols, int32_t mult, int shift)
 {
     int r, c, m, rm;
     for (r = 0; r < rows; r += TR_M) {
@@ -428,9 +533,29 @@ void tr_matmul_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
     }
 }
 
+// Public entry.  When TR_USE_HW_MATMUL is defined at build time (pass
+// -DTR_USE_HW_MATMUL via INCDIR), the contraction is offloaded to the XBOX
+// CMD=0x04 streaming sequencer; otherwise it runs the scalar core.
+void tr_matmul_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
+                   int rows, int cols, int32_t mult, int shift)
+{
+#ifdef TR_USE_HW_MATMUL
+    tr_matmul_ddr_hw(ddr_W, x, y, rows, cols, mult, shift);
+#else
+    _matmul_ddr_sw(ddr_W, x, y, rows, cols, mult, shift);
+#endif
+}
+
 void tr_matmul_gelu_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
                         int rows, int cols, int32_t mult, int shift)
 {
+#ifdef TR_USE_HW_MATMUL
+    // Hardware: linear matmul (requantized to INT8) then standalone VPU GELU.
+    // Equivalent to the fused path since GELU sees the same requantized INT8.
+    tr_matmul_ddr_hw(ddr_W, x, y, rows, cols, mult, shift);
+    tr_gelu(y, y, rows);
+    return;
+#else
     int r, c, m, rm;
     for (r = 0; r < rows; r += TR_M) {
         int32_t acc[TR_N] = {0, 0, 0, 0, 0, 0, 0, 0};
@@ -444,6 +569,33 @@ void tr_matmul_gelu_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
         }
         _xlr2_vpu(acc, CMD_GELU, (uint32_t)mult, (uint32_t)shift, tmp);
         for (m = 0; m < rm; m++) y[r + m] = tmp[m];
+    }
+#endif
+}
+
+// Hardware streaming matmul with weights streamed from DDR (drop-in for
+// tr_matmul_ddr).  Each tile-row's TR_M weight rows are loaded from DDR into the
+// shared tile buffer, packed into XBOX SRAM, then the block is offloaded.
+void tr_matmul_ddr_hw(uint32_t ddr_W, const int8_t *x, int8_t *y,
+                      int rows, int cols, int32_t req_mult, int req_shift)
+{
+    if ((rows % TR_M) || (cols % TR_N) || (cols / TR_N) > MM_MAX_CTILES) {
+        _matmul_ddr_sw(ddr_W, x, y, rows, cols, req_mult, req_shift);
+        return;
+    }
+    const int CT = cols / TR_N;
+    const int RT = rows / TR_M;
+    int rt_block = _mm_prologue(x, CT, req_mult, req_shift);
+
+    for (int rt0 = 0; rt0 < RT; rt0 += rt_block) {
+        int nrt = (RT - rt0 < rt_block) ? RT - rt0 : rt_block;
+        for (int lrt = 0; lrt < nrt; lrt++) {
+            // Stream TR_M weight rows for this tile-row from DDR into the tile buf.
+            _ddr_load_tile(ddr_W, (rt0 + lrt) * TR_M, cols, _ddr_tile_buf, TR_M);
+            for (int ct = 0; ct < CT; ct++)
+                _mm_pack_a_tile(lrt * CT + ct, _ddr_tile_buf + ct * TR_N, cols);
+        }
+        _mm_fire_block(nrt, CT, rt0, y);
     }
 }
 
@@ -473,6 +625,7 @@ void tr_matmul_gelu_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
 #define VIT_MAX_SEQ  197
 #define VIT_MAX_DIM  192
 #define VIT_MAX_HEAD  64   // max head_dim = dim / n_heads = 192/3
+#define VIT_MAX_FFN  768   // max ffn_dim (hardware Phase-3 per-token scratch)
 
 // Phase-3 FFN token tile.  ffn_h[T*ffn_dim] must fit the reused K_buf
 // (VIT_MAX_SEQ*VIT_MAX_DIM = 37 824 B); 48*768 = 36 864 B ≤ that.  T=48 → the
@@ -512,6 +665,18 @@ void tr_vit_block_ddr(int8_t *x,
                   (int)X_norm[0],(int)X_norm[1],(int)X_norm[2],(int)X_norm[3]);
 #endif
 
+#ifdef TR_USE_HW_MATMUL
+        // Hardware: offload each token's K and V projection to the sequencer.
+        // (Per-token weight streaming — trades Phase-1 weight-stationarity for
+        // MAC-array compute; the projection contraction is the win.)
+        (void)r; (void)c; (void)m; (void)rm;
+        for (s = 0; s < seq_len; s++) {
+            tr_matmul_ddr_hw(ddr_W_K, X_norm + s * dim, K_buf + s * dim, dim, dim,
+                             cfg->proj_mult, cfg->proj_shift);
+            tr_matmul_ddr_hw(ddr_W_V, X_norm + s * dim, V_buf + s * dim, dim, dim,
+                             cfg->proj_mult, cfg->proj_shift);
+        }
+#else
         // K[s] = matmul(W_K, X_norm[s])  — stream W_K once for all s
         for (r = 0; r < dim; r += TR_M) {
             rm = (dim - r < TR_M) ? dim - r : TR_M;
@@ -543,6 +708,7 @@ void tr_vit_block_ddr(int8_t *x,
                     V_buf[s * dim + r + m] = _quant(acc[m], cfg->proj_mult, cfg->proj_shift);
             }
         }
+#endif // TR_USE_HW_MATMUL
     }
 
     // ── Phase 2: Q projections + flash attention + output projection, per token.
@@ -616,6 +782,23 @@ void tr_vit_block_ddr(int8_t *x,
     // The per-element math (accumulation order, GELU, quant) is identical to the
     // old per-token path, so the result is bit-for-bit unchanged.
     {
+#ifdef TR_USE_HW_MATMUL
+        // Hardware: per-token RMSNorm → gate matmul (HW) → GELU (HW VPU) →
+        // down matmul (HW) → residual.  Gate uses matmul+tr_gelu = the fused
+        // path's requant point, so the result matches the scalar branch.
+        static int8_t xn_s [VIT_MAX_DIM];
+        static int8_t ffn_s[VIT_MAX_FFN];
+        static int8_t out_s[VIT_MAX_DIM];
+        for (s = 0; s < seq_len; s++) {
+            tr_rmsnorm(x + s * dim, xn_s, dim);
+            tr_matmul_ddr_hw(ddr_W_gate, xn_s, ffn_s, ffn_dim, dim,
+                             cfg->ffn_gate_mult, cfg->ffn_gate_shift);
+            tr_gelu(ffn_s, ffn_s, ffn_dim);
+            tr_matmul_ddr_hw(ddr_W_down, ffn_s, out_s, dim, ffn_dim,
+                             cfg->ffn_down_mult, cfg->ffn_down_shift);
+            tr_add(x + s * dim, out_s, dim);
+        }
+#else
         int8_t *xn_tile      = X_norm;
         int8_t *ffn_h        = K_buf;
         int8_t *ffn_out_tile = V_buf;
@@ -678,6 +861,7 @@ void tr_vit_block_ddr(int8_t *x,
                           (int)ffn_out_tile[2],(int)ffn_out_tile[3]);
 #endif
         }
+#endif // TR_USE_HW_MATMUL
     }
 }
 
