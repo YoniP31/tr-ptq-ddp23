@@ -97,7 +97,11 @@ static int run_case(const char *name, int rows, int cols, int mult, int shift)
 
 int main(void)
 {
-    bm_printf("\n\n=== TRSOC MATMUL_HW TEST START ===\n");
+    // Drain power-up boot-noise from the UART FIFO before real output, so the
+    // diagnostic lines below aren't corrupted/dropped by the pyshell.
+    for (volatile uint32_t d = 0; d < 3000000u; d++) { }
+
+    bm_printf("\n\n\n=== TRSOC MATMUL_HW TEST START ===\n");
     bm_printf("[live] CPU running, entering tests\n");
 
     int f = 0;

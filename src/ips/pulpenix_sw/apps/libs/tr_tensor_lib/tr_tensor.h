@@ -124,6 +124,15 @@ void tr_matmul_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
 void tr_matmul_ddr_hw(uint32_t ddr_W, const int8_t *x, int8_t *y,
                       int rows, int cols, int32_t req_mult, int req_shift);
 
+// Weight-stationary hardware matmul over many tokens: Y[t] = W · X[t] for
+// t in [0,n_tokens).  Each weight row-block is staged into XBOX SRAM once and
+// fired against all tokens, so W is read from DDR once instead of per token —
+// the key to a net speedup.  X_all[t] = X_all + t*cols, Y_all[t] = Y_all + t*rows.
+// Same alignment/fallback rules as tr_matmul_hw.
+void tr_matmul_ws_hw(uint32_t ddr_W, const int8_t *X_all, int8_t *Y_all,
+                     int n_tokens, int rows, int cols,
+                     int32_t req_mult, int req_shift);
+
 // Tiled matmul + GELU streaming weight rows from DDR.
 void tr_matmul_gelu_ddr(uint32_t ddr_W, const int8_t *x, int8_t *y,
                         int rows, int cols, int32_t mult, int shift);

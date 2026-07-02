@@ -606,6 +606,80 @@ void tr_matmul_ddr_hw(uint32_t ddr_W, const int8_t *x, int8_t *y,
     }
 }
 
+// ── Weight-stationary hardware matmul (multi-token) ──────────────────────────
+// Computes Y[t] = W · X[t] for t in [0,n_tokens), keeping each weight row-block
+// resident in XBOX SRAM and firing every token against it before moving on.
+// This amortises the DDR weight read and the SRAM staging across all tokens —
+// the key to a net speedup over the scalar path (per-token streaming re-reads
+// the whole weight matrix n_tokens times).
+//
+//   X_all[t] at X_all + t*cols   (each activation vector is `cols` long)
+//   Y_all[t] at Y_all + t*rows   (each output row-vector is `rows` long)
+//
+// Alignment: cols/rows are multiples of TR_N/TR_M in every ViT matmul and the
+// buffers are 4-byte aligned, so tiles are staged with 32-bit writes.
+
+// Stage one A-tile (TR_M×TR_N) into SRAM line `line` via 32-bit writes.
+// src[m*row_stride .. +TR_N] must be 4-byte aligned (TR_N=8 → 2 words/row).
+static void _mm_pack_a_tile_w(int line, const int8_t *src, int row_stride)
+{
+    volatile uint32_t *aw = (volatile uint32_t *)MM_A_LINE(line);
+    for (int m = 0; m < TR_M; m++) {
+        const uint32_t *sw = (const uint32_t *)(src + m * row_stride);
+        aw[2 * m + 0] = sw[0];   // a[m][0..3]
+        aw[2 * m + 1] = sw[1];   // a[m][4..7]
+    }
+}
+
+// Stage B = x (CT tiles of TR_N bytes) into MEM1 via 32-bit writes.
+static void _mm_stage_b_w(const int8_t *x, int CT)
+{
+    for (int ct = 0; ct < CT; ct++) {
+        volatile uint32_t *bw = (volatile uint32_t *)MM_B_LINE(ct);
+        const uint32_t *xw = (const uint32_t *)(x + ct * TR_N);
+        bw[0] = xw[0];
+        bw[1] = xw[1];
+    }
+}
+
+void tr_matmul_ws_hw(uint32_t ddr_W, const int8_t *X_all, int8_t *Y_all,
+                     int n_tokens, int rows, int cols,
+                     int32_t req_mult, int req_shift)
+{
+    if ((rows % TR_M) || (cols % TR_N) || (cols / TR_N) > MM_MAX_CTILES) {
+        for (int t = 0; t < n_tokens; t++)
+            _matmul_ddr_sw(ddr_W, X_all + t * cols, Y_all + t * rows,
+                           rows, cols, req_mult, req_shift);
+        return;
+    }
+    const int CT = cols / TR_N;
+    const int RT = rows / TR_M;
+    int rt_block = MM_A_MAX_LINES / CT;
+    if (rt_block > MM_OUT_MAX_TILES) rt_block = MM_OUT_MAX_TILES;
+    if (rt_block < 1) rt_block = 1;
+
+    *XLR2_REQ_MULT  = (uint32_t)req_mult;
+    *XLR2_REQ_SHIFT = (uint32_t)req_shift;
+    *XLR2_CMD       = CMD_MATMUL;
+
+    for (int rt0 = 0; rt0 < RT; rt0 += rt_block) {
+        int nrt = (RT - rt0 < rt_block) ? RT - rt0 : rt_block;
+
+        // Stage this weight row-block from DDR into SRAM ONCE.
+        for (int lrt = 0; lrt < nrt; lrt++) {
+            _ddr_load_tile(ddr_W, (rt0 + lrt) * TR_M, cols, _ddr_tile_buf, TR_M);
+            for (int ct = 0; ct < CT; ct++)
+                _mm_pack_a_tile_w(lrt * CT + ct, _ddr_tile_buf + ct * TR_N, cols);
+        }
+
+        // Fire every token against the resident weights (only B is re-staged).
+        for (int t = 0; t < n_tokens; t++) {
+            _mm_stage_b_w(X_all + t * cols, CT);
+            _mm_fire_block(nrt, CT, rt0, Y_all + t * rows);
+        }
+    }
+}
+
 // ── tr_vit_block_ddr ──────────────────────────────────────────────────────────
 // Pre-norm ViT encoder block with all six weight matrices streamed from DDR.
 //
@@ -632,7 +706,6 @@ void tr_matmul_ddr_hw(uint32_t ddr_W, const int8_t *x, int8_t *y,
 #define VIT_MAX_SEQ  197
 #define VIT_MAX_DIM  192
 #define VIT_MAX_HEAD  64   // max head_dim = dim / n_heads = 192/3
-#define VIT_MAX_FFN  768   // max ffn_dim (hardware Phase-3 per-token scratch)
 
 // Phase-3 FFN token tile.  ffn_h[T*ffn_dim] must fit the reused K_buf
 // (VIT_MAX_SEQ*VIT_MAX_DIM = 37 824 B); 48*768 = 36 864 B ≤ that.  T=48 → the
@@ -673,16 +746,14 @@ void tr_vit_block_ddr(int8_t *x,
 #endif
 
 #ifdef TR_USE_HW_MATMUL
-        // Hardware: offload each token's K and V projection to the sequencer.
-        // (Per-token weight streaming — trades Phase-1 weight-stationarity for
-        // MAC-array compute; the projection contraction is the win.)
+        // Hardware, weight-stationary: each W_K / W_V row-block is staged into
+        // SRAM once and fired against all seq_len tokens (X_norm), so the weight
+        // matrix is read from DDR once — not once per token.
         (void)r; (void)c; (void)m; (void)rm;
-        for (s = 0; s < seq_len; s++) {
-            tr_matmul_ddr_hw(ddr_W_K, X_norm + s * dim, K_buf + s * dim, dim, dim,
-                             cfg->proj_mult, cfg->proj_shift);
-            tr_matmul_ddr_hw(ddr_W_V, X_norm + s * dim, V_buf + s * dim, dim, dim,
-                             cfg->proj_mult, cfg->proj_shift);
-        }
+        tr_matmul_ws_hw(ddr_W_K, X_norm, K_buf, seq_len, dim, dim,
+                        cfg->proj_mult, cfg->proj_shift);
+        tr_matmul_ws_hw(ddr_W_V, X_norm, V_buf, seq_len, dim, dim,
+                        cfg->proj_mult, cfg->proj_shift);
 #else
         // K[s] = matmul(W_K, X_norm[s])  — stream W_K once for all s
         for (r = 0; r < dim; r += TR_M) {
@@ -790,22 +861,29 @@ void tr_vit_block_ddr(int8_t *x,
     // old per-token path, so the result is bit-for-bit unchanged.
     {
 #ifdef TR_USE_HW_MATMUL
-        // Hardware: per-token RMSNorm → gate matmul (HW) → GELU (HW VPU) →
-        // down matmul (HW) → residual.  Gate uses matmul+tr_gelu = the fused
-        // path's requant point, so the result matches the scalar branch.
-        // Reuse the (now-dead) Phase-1/2 buffers as scratch — no extra BSS:
-        //   xn_s = X_norm (dim), ffn_s = K_buf (ffn_dim), out_s = V_buf (dim).
-        int8_t *xn_s  = X_norm;
-        int8_t *ffn_s = K_buf;
-        int8_t *out_s = V_buf;
-        for (s = 0; s < seq_len; s++) {
-            tr_rmsnorm(x + s * dim, xn_s, dim);
-            tr_matmul_ddr_hw(ddr_W_gate, xn_s, ffn_s, ffn_dim, dim,
-                             cfg->ffn_gate_mult, cfg->ffn_gate_shift);
-            tr_gelu(ffn_s, ffn_s, ffn_dim);
-            tr_matmul_ddr_hw(ddr_W_down, ffn_s, out_s, dim, ffn_dim,
-                             cfg->ffn_down_mult, cfg->ffn_down_shift);
-            tr_add(x + s * dim, out_s, dim);
+        // Hardware, weight-stationary, token-tiled (T = VIT_FFN_TOKEN_TILE):
+        // stage each W_gate / W_down row-block into SRAM once and fire all T
+        // tokens against it, so the FFN weights are read from DDR ~seq/T× per
+        // block instead of once per token.  ffn_h must fit the reused K_buf, so
+        // the sequence is tiled exactly like the scalar path.
+        // Gate = matmul(HW, gate scale) + tr_gelu(HW VPU) — the fused requant
+        // point, so results match the scalar branch.
+        int8_t *xn_tile = X_norm;   // T × dim
+        int8_t *ffn_h   = K_buf;    // T × ffn_dim
+        int8_t *ffn_out = V_buf;    // T × dim
+        int t0, tt, tk;
+        for (t0 = 0; t0 < seq_len; t0 += VIT_FFN_TOKEN_TILE) {
+            tt = (seq_len - t0 < VIT_FFN_TOKEN_TILE) ? seq_len - t0 : VIT_FFN_TOKEN_TILE;
+            for (tk = 0; tk < tt; tk++)
+                tr_rmsnorm(x + (t0 + tk) * dim, xn_tile + tk * dim, dim);
+            tr_matmul_ws_hw(ddr_W_gate, xn_tile, ffn_h, tt, ffn_dim, dim,
+                            cfg->ffn_gate_mult, cfg->ffn_gate_shift);
+            for (tk = 0; tk < tt; tk++)
+                tr_gelu(ffn_h + tk * ffn_dim, ffn_h + tk * ffn_dim, ffn_dim);
+            tr_matmul_ws_hw(ddr_W_down, ffn_h, ffn_out, tt, dim, ffn_dim,
+                            cfg->ffn_down_mult, cfg->ffn_down_shift);
+            for (tk = 0; tk < tt; tk++)
+                tr_add(x + (t0 + tk) * dim, ffn_out + tk * dim, dim);
         }
 #else
         int8_t *xn_tile      = X_norm;
