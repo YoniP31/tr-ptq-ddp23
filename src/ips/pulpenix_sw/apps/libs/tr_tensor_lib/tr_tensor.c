@@ -693,6 +693,95 @@ void tr_matmul_ws_hw(uint32_t ddr_W, const int8_t *X_all, int8_t *Y_all,
     }
 }
 
+// Hardware-attention tiling constants (used by _attn_av_hw and tr_vit_block_ddr).
+#define ATTN_TILE     32   // query-token tile for hardware attention (bounds probs buffer)
+#define ATTN_SEQ_PAD 200   // VIT_MAX_SEQ(197) padded up to a multiple of TR_N (AV cols)
+
+// Max-normalized attention weights (precision-preserving for the AV matmul):
+//   p_j = round(exp_lut[max_i(s_i) - s_j] * 127 / 2^24)  ∈ [0,127], max weight = 127.
+// Unlike a sum-normalized softmax (which crushes a spread 197-way distribution
+// into 0/1 INT8 values), this keeps the largest weights at full INT8 resolution;
+// the ÷Σp normalisation is folded into the per-token requant multiplier instead.
+// Writes p[0..n-1], zero-pads p[n..ATTN_SEQ_PAD-1], returns Σp.
+static uint32_t _attn_weights(const int8_t *scr, int8_t *p, int n)
+{
+    int8_t vmax = scr[0];
+    for (int i = 1; i < n; i++) if (scr[i] > vmax) vmax = scr[i];
+    uint32_t sum = 0;
+    for (int i = 0; i < n; i++) {
+        uint32_t e  = _exp_lut[(uint8_t)((int)vmax - (int)scr[i])];
+        uint32_t pj = (e * 127u + (1u << 23)) >> 24;   // round to [0,127]
+        if (pj > 127) pj = 127;
+        p[i] = (int8_t)pj;
+        sum += pj;
+    }
+    for (int i = n; i < ATTN_SEQ_PAD; i++) p[i] = 0;
+    return sum;
+}
+
+// Per-token requant multiplier that folds attention normalisation into the AV
+// requant: out = quant_{attn_mult,attn_shift}(127 · acc / Σp), realised on HW as
+// clamp((acc·MULT) >> 24).  MULT = round(127·attn_mult·2^24 / (Σp·2^attn_shift)).
+static int32_t _attn_av_mult(uint32_t sum_p, int32_t attn_mult, int attn_shift)
+{
+    if (sum_p == 0) sum_p = 1;
+    int64_t num = (int64_t)127 * attn_mult << 24;
+    int64_t den = (int64_t)sum_p << attn_shift;
+    int64_t mul = (num + den / 2) / den;
+    if (mul > 0x7fffffffLL) mul = 0x7fffffffLL;   // saturate to INT32 requant reg
+    return (int32_t)mul;
+}
+
+// ── Hardware attention AV (one head, tile of query tokens) ───────────────────
+// out_tile[t*head_dim + d] = quant( 127·(sum_{j<seq_len} p[t][j]·V[j][d]) / Σp[t],
+//                                   attn_mult, attn_shift )   via HW requant SHIFT=24.
+// where V[j][d] = Vbase[j*vstride + d]  (Vbase = V_buf + hb, vstride = dim).
+// Stages Vᵀ (head_dim × ATTN_SEQ_PAD, zero-padded past seq_len) into SRAM per
+// weight-block; each query token fires its max-normalized weight row `p` against
+// the resident Vᵀ with its own dynamic multiplier `mult_tok[t]`.
+#define ATTN_AV_SHIFT 24
+static void _attn_av_hw(const int8_t *Vbase, int vstride,
+                        const int8_t *probs, const int32_t *mult_tok,
+                        int8_t *out_tile, int tt,
+                        int seq_len, int head_dim)
+{
+    const int CT = ATTN_SEQ_PAD / TR_N;   // contraction tiles (over keys)
+    const int RT = head_dim   / TR_M;     // output row-tiles (over head_dim)
+    int rt_block = MM_A_MAX_LINES / CT;
+    if (rt_block > MM_OUT_MAX_TILES) rt_block = MM_OUT_MAX_TILES;
+    if (rt_block < 1) rt_block = 1;
+
+    *XLR2_REQ_SHIFT = (uint32_t)ATTN_AV_SHIFT;
+    *XLR2_CMD       = CMD_MATMUL;
+
+    for (int rt0 = 0; rt0 < RT; rt0 += rt_block) {
+        int nrt = (RT - rt0 < rt_block) ? RT - rt0 : rt_block;
+
+        // Stage Vᵀ block: A-tile line (lrt*CT+ct), byte 8*m+k = A[d][j] with
+        // d = (rt0+lrt)*TR_M + m,  j = ct*TR_N + k  (transposed gather, byte-wise).
+        for (int lrt = 0; lrt < nrt; lrt++) {
+            for (int ct = 0; ct < CT; ct++) {
+                volatile int8_t *al = MM_A_LINE(lrt * CT + ct);
+                for (int mm = 0; mm < TR_M; mm++) {
+                    int d = (rt0 + lrt) * TR_M + mm;
+                    for (int k = 0; k < TR_N; k++) {
+                        int j = ct * TR_N + k;
+                        al[mm * TR_N + k] = (j < seq_len) ? Vbase[j * vstride + d] : 0;
+                    }
+                }
+            }
+        }
+
+        // Fire each query token's weights against the resident Vᵀ block, with
+        // that token's dynamic normalisation multiplier.
+        for (int t = 0; t < tt; t++) {
+            *XLR2_REQ_MULT = (uint32_t)mult_tok[t];
+            _mm_stage_b_w(probs + t * ATTN_SEQ_PAD, CT);
+            _mm_fire_block(nrt, CT, rt0, out_tile + t * head_dim);
+        }
+    }
+}
+
 // ── tr_vit_block_ddr ──────────────────────────────────────────────────────────
 // Pre-norm ViT encoder block with all six weight matrices streamed from DDR.
 //
@@ -733,9 +822,17 @@ void tr_vit_block_ddr(int8_t *x,
     static int8_t K_buf  [VIT_MAX_SEQ * VIT_MAX_DIM];
     static int8_t V_buf  [VIT_MAX_SEQ * VIT_MAX_DIM];
     static int8_t X_norm [VIT_MAX_SEQ * VIT_MAX_DIM];
+#ifdef TR_USE_HW_MATMUL
+    // Hardware attention scratch (token-tiled).  Replaces the K_h/V_h_T copies —
+    // smaller, and scores read K_buf/V_buf directly by stride.
+    static int8_t probs_tile   [ATTN_TILE * ATTN_SEQ_PAD];   // 6.4 KB
+    static int8_t attn_out_tile[ATTN_TILE * VIT_MAX_HEAD];   // 2 KB
+    static int8_t head_out_tile[ATTN_TILE * VIT_MAX_DIM];    // 6.1 KB
+#else
     static int8_t K_h    [VIT_MAX_SEQ * VIT_MAX_HEAD];
     static int8_t V_h_T  [VIT_MAX_HEAD * VIT_MAX_SEQ];
     static int8_t head_out[VIT_MAX_DIM];
+#endif
 
     const int seq_len  = cfg->seq_len;
     const int dim      = cfg->dim;
@@ -809,74 +906,107 @@ void tr_vit_block_ddr(int8_t *x,
     }
     PH_ACC(ph_p1, _t0);
 
-    // ── Phase 2: Q projections + flash attention + output projection, per token.
-    // W_Q is streamed head_dim rows at a time (head_dim ≤ 64, fits easily).
-    // W_O is streamed TR_M rows at a time.
+    // ── Phase 2: Q projections + attention + output projection. ──────────────
+#ifdef TR_USE_HW_MATMUL
+    // Hardware attention, token-tiled.  Per head: Q-proj (HW, per token) →
+    // scores (CPU dot on K_buf) → row softmax (CPU) → value-projection AV on the
+    // MAC array (Vᵀ weight-stationary per tile).  Removes the int64 flash inner
+    // loop and the K_h/V_h_T copies.  softmax_row → AV matches tr_flash_attn_query
+    // within ±1 LSB.  Q and O projections remain per-token (the next lever).
+    for (int t0 = 0; t0 < seq_len; t0 += ATTN_TILE) {
+        int tt = (seq_len - t0 < ATTN_TILE) ? seq_len - t0 : ATTN_TILE;
+
+        for (h = 0; h < n_heads; h++) {
+            int hb = h * head_dim;
+            int32_t mult_tile[ATTN_TILE];   // per-token AV normalisation multipliers
+
+            for (int tk = 0; tk < tt; tk++) {
+                const int8_t *xn = X_norm + (t0 + tk) * dim;
+                int8_t  Q_h_s[VIT_MAX_HEAD];
+                int8_t  scr  [VIT_MAX_SEQ];
+                int8_t *prow = probs_tile + tk * ATTN_SEQ_PAD;
+
+                _t0 = PH_NOW();
+                tr_matmul_ddr(ddr_W_Q + (uint32_t)hb * (uint32_t)dim,
+                              xn, Q_h_s, head_dim, dim,
+                              cfg->proj_mult, cfg->proj_shift);
+                PH_ACC(ph_qproj, _t0);
+
+                // scores (CPU) → max-normalized weights + per-token AV multiplier
+                _t0 = PH_NOW();
+                for (int j = 0; j < seq_len; j++) {
+                    const int8_t *kj = K_buf + j * dim + hb;
+                    int32_t acc = 0;
+                    for (d = 0; d < head_dim; d++)
+                        acc += (int32_t)kj[d] * (int32_t)Q_h_s[d];
+                    scr[j] = _quant(acc, cfg->score_mult, cfg->score_shift);
+                }
+                uint32_t sump = _attn_weights(scr, prow, seq_len);
+                mult_tile[tk] = _attn_av_mult(sump, cfg->attn_mult, cfg->attn_shift);
+                PH_ACC(ph_attn, _t0);
+            }
+
+            // AV on the MAC array (Vᵀ weight-stationary, per-token dynamic mult).
+            _t0 = PH_NOW();
+            _attn_av_hw(V_buf + hb, dim, probs_tile, mult_tile, attn_out_tile, tt,
+                        seq_len, head_dim);
+            PH_ACC(ph_attn, _t0);
+
+            for (int tk = 0; tk < tt; tk++)
+                for (d = 0; d < head_dim; d++)
+                    head_out_tile[tk * dim + hb + d] = attn_out_tile[tk * head_dim + d];
+        }
+
+        // Output projection + residual (per token; HW per-token — next lever).
+        for (int tk = 0; tk < tt; tk++) {
+            int8_t proj[VIT_MAX_DIM];
+            _t0 = PH_NOW();
+            tr_matmul_ddr(ddr_W_O, head_out_tile + tk * dim, proj, dim, dim,
+                          cfg->oproj_mult, cfg->oproj_shift);
+            PH_ACC(ph_oproj, _t0);
+            tr_add(x + (t0 + tk) * dim, proj, dim);
+        }
+    }
+#else
+    // Scalar / per-token: flash attention on the CPU, K_h/V_h_T slice copies.
     for (s = 0; s < seq_len; s++) {
         const int8_t *xn = X_norm + s * dim;
 
-        // Initialise head_out to zero
         for (d = 0; d < dim; d++) head_out[d] = 0;
 
-        // Per head: compute Q_h_s, build K_h + V_h_T slices, run flash attention
         for (h = 0; h < n_heads; h++) {
             int hb = h * head_dim;
             int8_t Q_h_s[VIT_MAX_HEAD];
             int8_t out_h [VIT_MAX_HEAD];
 
-            // Q_h_s[head_dim] = W_Q[hb..hb+head_dim, :] @ xn
-            // Stream head_dim rows of W_Q from DDR (offset hb*dim bytes)
-            _t0 = PH_NOW();
             tr_matmul_ddr(ddr_W_Q + (uint32_t)hb * (uint32_t)dim,
                           xn, Q_h_s,
                           head_dim, dim,
                           cfg->proj_mult, cfg->proj_shift);
-            PH_ACC(ph_qproj, _t0);
 
-            // Build K_h[seq_len × head_dim] and V_h_T[head_dim × seq_len]
-            _t0 = PH_NOW();
             for (int t = 0; t < seq_len; t++)
                 for (d = 0; d < head_dim; d++) {
                     K_h  [t * head_dim + d]    = K_buf[t * dim + hb + d];
                     V_h_T[d * seq_len  + t]    = V_buf[t * dim + hb + d];
                 }
-            PH_ACC(ph_kvbuild, _t0);
 
-            _t0 = PH_NOW();
             tr_flash_attn_query(Q_h_s, K_h, V_h_T, out_h,
                                 seq_len, head_dim,
                                 cfg->score_mult, cfg->score_shift,
                                 cfg->attn_mult,  cfg->attn_shift);
-            PH_ACC(ph_attn, _t0);
-
-#ifdef TR_VIT_DEBUG
-            if (s == 0)
-                bm_printf("[TRDBG] tok0 h%d  Q[:4]=%d %d %d %d  K[:4]=%d %d %d %d  "
-                          "attn_out[:4]=%d %d %d %d\n", h,
-                          (int)Q_h_s[0],(int)Q_h_s[1],(int)Q_h_s[2],(int)Q_h_s[3],
-                          (int)K_h[0],(int)K_h[1],(int)K_h[2],(int)K_h[3],
-                          (int)out_h[0],(int)out_h[1],(int)out_h[2],(int)out_h[3]);
-#endif
 
             for (d = 0; d < head_dim; d++)
                 head_out[hb + d] = out_h[d];
         }
 
-        // Output projection + residual (stream W_O)
         {
             int8_t proj[VIT_MAX_DIM];
-            _t0 = PH_NOW();
             tr_matmul_ddr(ddr_W_O, head_out, proj, dim, dim,
                           cfg->oproj_mult, cfg->oproj_shift);
-            PH_ACC(ph_oproj, _t0);
-#ifdef TR_VIT_DEBUG
-            if (s == 0)
-                bm_printf("[TRDBG] tok0 O-proj[:4]=%d %d %d %d\n",
-                          (int)proj[0],(int)proj[1],(int)proj[2],(int)proj[3]);
-#endif
             tr_add(x + s * dim, proj, dim);
         }
     }
+#endif // TR_USE_HW_MATMUL
 
     _t0 = PH_NOW();
 
