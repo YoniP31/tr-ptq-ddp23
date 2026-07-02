@@ -21,10 +21,14 @@
 #include <ddp23_libs.h>
 #include <tr_tensor.h>
 
-#define MAXROWS 48
-#define MAXCOLS 768
+// Buffers sized to the largest *actual* case, not rows_max × cols_max:
+//   max rows*cols = 48*192 = 9216  (T2);  max cols = 768 (T3);  max rows = 48.
+// (Keeps .bss small enough for the tight FPGA memory map.)
+#define MAXROWS  48
+#define MAXCOLS  768
+#define MAXA   9216   // max rows*cols over all cases
 
-static signed char A[MAXROWS * MAXCOLS];
+static signed char A[MAXA];
 static signed char Xv[MAXCOLS];
 static signed char Yhw [MAXROWS];
 static signed char Yref[MAXROWS];
@@ -52,6 +56,11 @@ static void ref_matmul(int rows, int cols, int mult, int shift)
 
 static int run_case(const char *name, int rows, int cols, int mult, int shift)
 {
+    if (rows * cols > MAXA || cols > MAXCOLS || rows > MAXROWS) {
+        bm_printf("  [SKIP] %s: exceeds test buffers\n", name);
+        return 1;
+    }
+
     // Small deterministic values (weights -2..2, activations -1..1).
     for (int r = 0; r < rows; r++)
         for (int c = 0; c < cols; c++)
