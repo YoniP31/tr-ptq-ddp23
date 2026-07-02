@@ -786,9 +786,11 @@ void tr_vit_block_ddr(int8_t *x,
         // Hardware: per-token RMSNorm → gate matmul (HW) → GELU (HW VPU) →
         // down matmul (HW) → residual.  Gate uses matmul+tr_gelu = the fused
         // path's requant point, so the result matches the scalar branch.
-        static int8_t xn_s [VIT_MAX_DIM];
-        static int8_t ffn_s[VIT_MAX_FFN];
-        static int8_t out_s[VIT_MAX_DIM];
+        // Reuse the (now-dead) Phase-1/2 buffers as scratch — no extra BSS:
+        //   xn_s = X_norm (dim), ffn_s = K_buf (ffn_dim), out_s = V_buf (dim).
+        int8_t *xn_s  = X_norm;
+        int8_t *ffn_s = K_buf;
+        int8_t *out_s = V_buf;
         for (s = 0; s < seq_len; s++) {
             tr_rmsnorm(x + s * dim, xn_s, dim);
             tr_matmul_ddr_hw(ddr_W_gate, xn_s, ffn_s, ffn_dim, dim,
