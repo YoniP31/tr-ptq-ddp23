@@ -2,6 +2,19 @@
 #include <ddr_lib.h>
 #include <bm_printf.h>
 
+// Per-phase profiling of tr_vit_block_ddr.  Build with -DTR_PROFILE_PHASES to
+// print, per encoder block, the cycles spent in each sub-phase (rmsnorm+K/V,
+// Q-proj, K/V-slice build, flash attention, O-proj, FFN).  Uses the free-running
+// cycle counter (must already be enabled by the app).
+#ifdef TR_PROFILE_PHASES
+#include <cycle_count_access.h>
+#define PH_NOW()         get_cycle_count()
+#define PH_ACC(acc, t0)  do { (acc) += (uint32_t)(get_cycle_count() - (t0)); } while (0)
+#else
+#define PH_NOW()         (0u)
+#define PH_ACC(acc, t0)  do { (void)(t0); } while (0)
+#endif
+
 // Define TR_VIT_DEBUG at build time to dump the token-0 datapath
 // (X_norm / Q / attention / FFN) from tr_vit_block_ddr — useful for bringing up
 // new quantization scales or diagnosing a zeroed/garbled weight stream.
@@ -731,6 +744,12 @@ void tr_vit_block_ddr(int8_t *x,
     const int head_dim = dim / n_heads;
     int s, h, d, r, c, m, rm;
 
+    uint32_t ph_p1 = 0, ph_qproj = 0, ph_kvbuild = 0,
+             ph_attn = 0, ph_oproj = 0, ph_p3 = 0, _t0;
+    (void)_t0; (void)ph_p1; (void)ph_qproj; (void)ph_kvbuild;
+    (void)ph_attn; (void)ph_oproj; (void)ph_p3;
+    _t0 = PH_NOW();
+
     // ── Phase 1: pre-attention RMSNorm → X_norm; compute K, V for all tokens.
     // W_K and W_V each read once across all tokens: outer loop is weight row-tile,
     // inner loop is tokens.  This avoids seq_len DDR reads per weight matrix.
@@ -788,6 +807,7 @@ void tr_vit_block_ddr(int8_t *x,
         }
 #endif // TR_USE_HW_MATMUL
     }
+    PH_ACC(ph_p1, _t0);
 
     // ── Phase 2: Q projections + flash attention + output projection, per token.
     // W_Q is streamed head_dim rows at a time (head_dim ≤ 64, fits easily).
@@ -806,22 +826,28 @@ void tr_vit_block_ddr(int8_t *x,
 
             // Q_h_s[head_dim] = W_Q[hb..hb+head_dim, :] @ xn
             // Stream head_dim rows of W_Q from DDR (offset hb*dim bytes)
+            _t0 = PH_NOW();
             tr_matmul_ddr(ddr_W_Q + (uint32_t)hb * (uint32_t)dim,
                           xn, Q_h_s,
                           head_dim, dim,
                           cfg->proj_mult, cfg->proj_shift);
+            PH_ACC(ph_qproj, _t0);
 
             // Build K_h[seq_len × head_dim] and V_h_T[head_dim × seq_len]
+            _t0 = PH_NOW();
             for (int t = 0; t < seq_len; t++)
                 for (d = 0; d < head_dim; d++) {
                     K_h  [t * head_dim + d]    = K_buf[t * dim + hb + d];
                     V_h_T[d * seq_len  + t]    = V_buf[t * dim + hb + d];
                 }
+            PH_ACC(ph_kvbuild, _t0);
 
+            _t0 = PH_NOW();
             tr_flash_attn_query(Q_h_s, K_h, V_h_T, out_h,
                                 seq_len, head_dim,
                                 cfg->score_mult, cfg->score_shift,
                                 cfg->attn_mult,  cfg->attn_shift);
+            PH_ACC(ph_attn, _t0);
 
 #ifdef TR_VIT_DEBUG
             if (s == 0)
@@ -839,8 +865,10 @@ void tr_vit_block_ddr(int8_t *x,
         // Output projection + residual (stream W_O)
         {
             int8_t proj[VIT_MAX_DIM];
+            _t0 = PH_NOW();
             tr_matmul_ddr(ddr_W_O, head_out, proj, dim, dim,
                           cfg->oproj_mult, cfg->oproj_shift);
+            PH_ACC(ph_oproj, _t0);
 #ifdef TR_VIT_DEBUG
             if (s == 0)
                 bm_printf("[TRDBG] tok0 O-proj[:4]=%d %d %d %d\n",
@@ -849,6 +877,8 @@ void tr_vit_block_ddr(int8_t *x,
             tr_add(x + s * dim, proj, dim);
         }
     }
+
+    _t0 = PH_NOW();
 
     // ── Phase 3: pre-FFN RMSNorm + FFN, token-tiled weight-stationary. ──────
     // Stream W_gate / W_down once per token-tile (was once per token), cutting
@@ -950,6 +980,15 @@ void tr_vit_block_ddr(int8_t *x,
         }
 #endif // TR_USE_HW_MATMUL
     }
+    PH_ACC(ph_p3, _t0);
+
+#ifdef TR_PROFILE_PHASES
+    // Per-block breakdown (cycles).  attn = CPU flash attention; kvbuild = the
+    // per-head K/V slice copies; the rest are the projection / FFN matmuls.
+    bm_printf("  [PH] p1=%d qproj=%d kvbuild=%d attn=%d oproj=%d p3=%d cyc\n",
+              (int)ph_p1, (int)ph_qproj, (int)ph_kvbuild,
+              (int)ph_attn, (int)ph_oproj, (int)ph_p3);
+#endif
 }
 
 // ── tr_flash_attn_query ───────────────────────────────────────────────────────
