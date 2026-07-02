@@ -79,11 +79,19 @@ unsigned int cpu_perf_get(unsigned int counterId) {
 
 
 void enable_cycle_count() {
-  csrw(0xCC0,1) ; // Enable Cycle counter CSR 
+  // 0xCC0/0xCC1 (PCER/PCMR_USER) are READ-ONLY — writing them is a no-op, which
+  // left the counter in its reset mode 0b11 (enabled + SATURATE).  Use the
+  // read/write machine registers instead:
+  //   PCER_MACHINE (0x7E0): select the cycle-counter event (bit 0)
+  //   PCMR_MACHINE (0x7E1): bit0 = global enable, bit1 = saturate.  Write 0b01
+  //     so the counter WRAPS instead of saturating, keeping 32-bit end-start
+  //     deltas valid across arbitrarily long runs.
+  csrw(0x7E0,1) ; // PCER_MACHINE: count cycles
+  csrw(0x7E1,1) ; // PCMR_MACHINE: enable, wrap (no saturate)
 }
 
 void reset_cycle_count() {
-   csrw(0x780,0) ; // Reset  Cycle counter CSR 
+   csrw(0x780,0) ; // Reset PCCR[0] (cycle counter).  Not required in wrap mode.
 }
 
 int get_cycle_count() {     

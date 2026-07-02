@@ -283,12 +283,10 @@ int main(void)
 #endif
 
     /* ── Step 2–3: Patch extraction + embedding ──────────────────────────── */
-    /* Enable now (post-load) and reset before each phase: the counter saturates
-     * at 0xFFFFFFFF (does not wrap), and the one-time UART weight load above far
-     * exceeds 2^32 cycles (~7 min).  Per-phase reset keeps each window valid
-     * (each phase is well under ~7 min). */
+    /* Enable the cycle counter in WRAP mode (see enable_cycle_count): 32-bit
+     * end-start deltas are then valid for any phase shorter than 2^32 cycles
+     * (~7 min at 10 MHz), which every phase here is — no per-phase reset needed. */
     ENABLE_CYCLE_COUNT;
-    RESET_CYCLE_COUNT;
     GET_CYCLE_COUNT_START(_c0);
     bm_printf("[PATCH] Embedding %d patch(es)...\n", _N_PATCHES_RUN);
     {
@@ -368,7 +366,6 @@ int main(void)
                   i, i, _SEQ_LEN_RUN);
         TrVitBlockCfg cfg = make_layer_cfg(i);
         cfg.seq_len = _SEQ_LEN_RUN;   /* shrink for SIM_QUICK_TEST */
-        RESET_CYCLE_COUNT;
         GET_CYCLE_COUNT_START(_c0);
         tr_vit_block_ddr(x,
                          DDR_ADDR_W_Q(i),    DDR_ADDR_W_K(i),
@@ -385,7 +382,6 @@ int main(void)
 
     /* ── Step 7: Classification head on CLS token ───────────────────────── */
     bm_printf("[HEAD] Computing %d score(s)...\n", _N_CLASSES_RUN);
-    RESET_CYCLE_COUNT;
     GET_CYCLE_COUNT_START(_c0);
     {
         static int8_t head_row_buf[4 * VIT_DIM];   /* 768 B */
