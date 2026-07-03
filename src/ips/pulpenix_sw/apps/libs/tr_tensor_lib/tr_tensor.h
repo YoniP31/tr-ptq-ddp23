@@ -3,6 +3,15 @@
 
 #include <stdint.h>
 
+// ─── Hardware acceleration is the DEFAULT ────────────────────────────────────
+// Accelerating the transformer on the XBOX MAC array is the whole point of this
+// project, so the hardware path (matmul, attention, GELU/RMSNorm on the
+// accelerator) is enabled by default.  Build with -DTR_SCALAR_FALLBACK to force
+// the pure-software reference path (useful for A/B accuracy checks).
+#if !defined(TR_SCALAR_FALLBACK) && !defined(TR_USE_HW_MATMUL)
+#  define TR_USE_HW_MATMUL
+#endif
+
 // Hardware tile dimensions (tr_soc_top_int / XLR2)
 #define TR_M 4   // output lanes per XLR2 call
 #define TR_N 8   // VPU vector width / column tile size

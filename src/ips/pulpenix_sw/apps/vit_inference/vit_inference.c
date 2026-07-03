@@ -87,6 +87,16 @@
 #define DDR_WEIGHTS_SENTINEL_MAGIC  0x56495444u   /* 'VITD' */
 
 /*
+ * Real-image input.  The host tool gen_image.py quantises an image into
+ * VIT_N_PATCHES * VIT_PATCH_PIXELS INT8 patch values (image_hex.txt), streamed
+ * to DDR just past the weight blob (+sentinel).  Each patch is then fed to the
+ * on-device INT8 patch-embedding matmul, exactly as the tool's reference.
+ * Re-streamed every run (unlike the cached weights) since the image changes.
+ */
+#define VIT_IMAGE_BYTES  (196u * 768u)                                  /* 150528 */
+#define DDR_ADDR_IMAGE   (DDR_WEIGHT_BASE + VIT_WEIGHT_TOTAL_BYTES + 4096u)
+
+/*
  * How many bytes of the weight blob to stream into DDR (see DDR_LOAD_BYTES in
  * the flag reference above).  Auto-sized by run mode: the quick-test runs only
  * 1 encoder block, so it needs nothing past the end of layer 0 (~820 KB, a
@@ -207,6 +217,7 @@ int main(void)
      * load or address mapping reads all-zero, which would otherwise turn the
      * whole model into an undetected no-op.
      */
+    int have_image = 0;   /* set once the real image is streamed to DDR */
     {
         int8_t wq0[VIT_DIM];
         int nz = 0;
@@ -243,6 +254,25 @@ int main(void)
         }
 #else
         bm_printf("[DDR] Weights preloaded (skipping UART transfer).\n");
+#endif /* DDR_UART_LOAD */
+
+#ifdef DDR_UART_LOAD
+        /* Stream the real image (INT8 patches from gen_image.py) to DDR — every
+         * run, since the image changes.  Missing file → fall back to the zero
+         * placeholder patches (degenerate functional test). */
+        {
+            int ifid = bm_fopen_r("app_src_dir/image_hex.txt");
+            if (ifid >= 0) {
+                ddr_store_from_hex_file(ifid, (int)VIT_IMAGE_BYTES,
+                                        DDR_ADDR_IMAGE, /*do_print=*/0);
+                bm_fclose(ifid);
+                have_image = 1;
+                bm_printf("[IMG] Real image loaded to DDR (%u B INT8 patches).\n",
+                          (unsigned)VIT_IMAGE_BYTES);
+            } else {
+                bm_printf("[IMG] no image_hex.txt — using zero placeholder patches.\n");
+            }
+        }
 #endif /* DDR_UART_LOAD */
 
         /* Sanity check: a broken load / address mapping reads W_Q[0] back as
@@ -296,9 +326,13 @@ int main(void)
             for (pw = 0; pw < VIT_N_PATCH_ROWS && n_done < _N_PATCHES_RUN; pw++) {
                 int tok = ph * VIT_N_PATCH_ROWS + pw + 1;  /* tokens 1..196 */
 
-                /* Zero patch = placeholder. Phase 7: stream real image from DDR. */
-                for (d = 0; d < VIT_PATCH_PIXELS; d++)
-                    patch[d] = 0;
+                /* Real image patch from DDR (INT8), else zero placeholder.
+                 * Patch index n_done matches gen_image.py's row-major order. */
+                if (have_image)
+                    _ddr_read(patch, DDR_ADDR_IMAGE + (uint32_t)n_done * VIT_PATCH_PIXELS,
+                              VIT_PATCH_PIXELS / 4);
+                else
+                    for (d = 0; d < VIT_PATCH_PIXELS; d++) patch[d] = 0;
 
                 tr_matmul_ddr(DDR_ADDR_W_PATCH, patch, &X(tok, 0),
                               VIT_DIM, VIT_PATCH_PIXELS,

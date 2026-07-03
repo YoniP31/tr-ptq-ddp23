@@ -189,19 +189,21 @@ static void _mm_fire_block(int nrt, int CT, int rt0, int8_t *y)
 {
     *XLR2_MM_ROWS   = (uint32_t)nrt;
     *XLR2_MM_CTILES = (uint32_t)CT;
-    *XLR2_DONE      = 0;
+
+    // Clear the done flag and WAIT for the clear to land in SRAM before firing.
+    // Without this, back-to-back fires race: the done=0 write is still in flight
+    // when the poll below starts, so it reads the PREVIOUS fire's done=1, treats
+    // this fire as instantly complete, and reads stale/garbage results.  (The
+    // single-tile matmul path fires sparsely enough that it never exposed this.)
+    *XLR2_DONE = 0;
+    { volatile uint32_t g = 0;
+      while (*XLR2_DONE) { if (++g >= 2000000u) break; } }
+
     *XLR2_TRIG      = 1;
     // Bounded poll: a real fire completes in well under a few thousand cycles;
     // this budget is orders of magnitude larger, so it only trips on a hang.
     { volatile uint32_t to = 0;
       while (!*XLR2_DONE) { if (++to >= 2000000u) { tr_mm_timeout_count++; break; } } }
-
-    // Settle after `done`: the result-SRAM writes and the wrapper's MM_DONE→IDLE
-    // transition need a few cycles to drain.  With back-to-back fires (thousands
-    // per block in the attention/FFN paths) reading results or issuing the next
-    // trigger too soon races the handshake and corrupts.  The single-tile matmul
-    // path spaces its fires far enough apart that it never hit this.
-    for (volatile int settle = 0; settle < 32; settle++) { }
 
     for (int lrt = 0; lrt < nrt; lrt++) {
         volatile int8_t *ol = MM_OUT_LINE(lrt);
