@@ -952,6 +952,23 @@ void tr_vit_block_ddr(int8_t *x,
                         seq_len, head_dim);
             PH_ACC(ph_attn, _t0);
 
+#ifdef TR_ATTN_DEBUG
+            // Compare hardware AV vs a software recompute (same probs, V, mult):
+            // isolates a hardware-fire bug (hw!=sw) from an algorithm bug (hw==sw).
+            if (t0 == 0 && h == 0) {
+                for (int dd = 0; dd < 4; dd++) {
+                    int32_t acc = 0;
+                    for (int j = 0; j < seq_len; j++)
+                        acc += (int32_t)probs_tile[j] * (int32_t)V_buf[j * dim + hb + dd];
+                    int64_t sw = ((int64_t)acc * mult_tile[0] + (1LL << (ATTN_AV_SHIFT - 1)))
+                                     >> ATTN_AV_SHIFT;
+                    if (sw > 127) sw = 127; if (sw < -128) sw = -128;
+                    bm_printf("[ATTNDBG] d%d hw=%d sw=%d  acc=%d mult=%d\n",
+                              dd, (int)attn_out_tile[dd], (int)sw, (int)acc, (int)mult_tile[0]);
+                }
+            }
+#endif
+
             for (int tk = 0; tk < tt; tk++)
                 for (d = 0; d < head_dim; d++)
                     head_out_tile[tk * dim + hb + d] = attn_out_tile[tk * head_dim + d];
