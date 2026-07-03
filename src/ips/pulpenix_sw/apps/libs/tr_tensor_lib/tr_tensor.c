@@ -196,6 +196,13 @@ static void _mm_fire_block(int nrt, int CT, int rt0, int8_t *y)
     { volatile uint32_t to = 0;
       while (!*XLR2_DONE) { if (++to >= 2000000u) { tr_mm_timeout_count++; break; } } }
 
+    // Settle after `done`: the result-SRAM writes and the wrapper's MM_DONE→IDLE
+    // transition need a few cycles to drain.  With back-to-back fires (thousands
+    // per block in the attention/FFN paths) reading results or issuing the next
+    // trigger too soon races the handshake and corrupts.  The single-tile matmul
+    // path spaces its fires far enough apart that it never hit this.
+    for (volatile int settle = 0; settle < 32; settle++) { }
+
     for (int lrt = 0; lrt < nrt; lrt++) {
         volatile int8_t *ol = MM_OUT_LINE(lrt);
         for (int m = 0; m < TR_M; m++)
