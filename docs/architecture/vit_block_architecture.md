@@ -1,4 +1,4 @@
-# ViT Block Architecture — DDP23 PulpeNix
+# ViT Block Architecture — DDP23 PulpEnix
 
 > Covers the software model, C firmware, and the full hardware stack:
 > `xbox_xlr_trsoc` (XLR2), `xbox_xlr_dma` (XLR3), `xbox_mfarm`, `xbox_xfarm`, and `xbox`.

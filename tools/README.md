@@ -60,7 +60,7 @@ tools/scripts/vit_tiny/prepare_vit_weights.sh          # steps 3–4 (weights al
 tools/scripts/vit_tiny/prepare_vit_weights.sh --full   # steps 1–4 (re-export + re-calibrate; needs PyTorch)
 ```
 
-See [`../docs/vit_inference.md`](../docs/vit_inference.md) for how the firmware
+See [`../docs/apps/vit_inference.md`](../docs/apps/vit_inference.md) for how the firmware
 consumes these and the DDR addressing details.
 
 ---

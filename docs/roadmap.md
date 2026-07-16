@@ -50,10 +50,18 @@ The architecture is hierarchical and model-agnostic: hardware provides primitive
 | 4 | Single ViT block — matmul + GELU + softmax | ✅ Done |
 | 4b | Flash attention (online softmax, no N×N matrix) | ✅ Done |
 | 4c | Pre-norm RMSNorm in ViT block | ✅ Done |
-| 5 | Multi-block inference + real ViT input | 🔲 Next |
-| 6 | DDR weight loading + FPGA bring-up | 🔲 Planned |
-| 7 | Full ViT-Tiny inference with calibrated quantization | 🔲 Planned |
-| 8 | Optimizations (see §8) | 🔲 Future |
+| 5 | Multi-block inference + real ViT input | ✅ Done |
+| 6 | DDR weight loading + FPGA bring-up | ✅ Done |
+| 7 | Full ViT-Tiny inference on FPGA (real image, on-accelerator) | ✅ Done |
+| 8 | Hardware matmul + on-accelerator attention (streaming CMD=0x04, weight-stationary, materialized AV) | ✅ Done |
+| 9 | INT8 calibration quality (activation/residual rescaling for RMSNorm range, per-channel scales) | 🔲 Next |
+| 10 | Further optimizations (see §8) | 🔲 Future |
+
+> Full inference runs end-to-end on the accelerator with a real image; the
+> classification is input-dependent but not yet accurate — the INT8 model's
+> activations fall below the hardware RMSNorm valid range and saturate, a
+> **calibration** limitation (Phase 9), not a datapath bug. See
+> [known_issues.md](known_issues.md) and [architecture/hardware_matmul.md](architecture/hardware_matmul.md).
 
 ---
 
@@ -116,7 +124,7 @@ Config: seq_len=4, dim=16, n_heads=2, ffn_dim=32. Quantization scales calibrated
 
 ---
 
-## Phase 5 — Multi-Block + Real ViT Input 🔲 *next*
+## Phase 5 — Multi-Block + Real ViT Input ✅
 
 **Goal:** Chain multiple ViT blocks and feed real image patch tokens as input.
 
@@ -146,7 +154,7 @@ Config: seq_len=4, dim=16, n_heads=2, ffn_dim=32. Quantization scales calibrated
 
 ---
 
-## Phase 6 — DDR Weight Loading + FPGA Bring-up 🔲
+## Phase 6 — DDR Weight Loading + FPGA Bring-up ✅
 
 **Goal:** Load real ViT-Tiny INT8 weights from DDR and run one block on physical FPGA.
 
@@ -175,7 +183,7 @@ Config: seq_len=4, dim=16, n_heads=2, ffn_dim=32. Quantization scales calibrated
 
 ---
 
-## Phase 7 — Full ViT-Tiny Inference 🔲
+## Phase 7 — Full ViT-Tiny Inference ✅
 
 **Goal:** Load real ViT-Tiny weights (5.7M INT8 params) from DDR and classify a test image.
 
@@ -190,7 +198,7 @@ This is the **main paper result**: first full transformer forward pass on PULPen
 
 ---
 
-## Phase 8 — Optimizations & Architecture Choices 🔲
+## Phase 8 — Optimizations & Architecture Choices 🔲  *next*
 
 These are independent improvements that can be taken in any order after Phase 7 runs.
 Each has a concrete implementation path and a measurable impact.

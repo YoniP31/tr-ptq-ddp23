@@ -73,28 +73,40 @@ HW cycles (trigger->done): 43
 --- SWIGLU TEST FINISH ---
 ```
 
-### Run with DDR interface
+### Run an app on the FPGA
 
-```csh
-# Real DDR simulated (slow)
-ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC"
+With the board programmed (see [FPGA synthesis](docs/fpga_synthesis.md)), from the
+Windows `runspace`:
 
-# Pseudo DDR (fast)
-ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR"
+```powershell
+ddp23_comp_app  helloworld     # cross-compile
+ddp23_load_app  helloworld     # stream over UART
+ddp23_execute                  # run + console
 ```
+
+The full build/run reference (sim + FPGA, every flag, data prep) is
+**[docs/build_and_run.md](docs/build_and_run.md)**.
 
 ### Adding your own app
 
 1. Create a folder under `src/ips/pulpenix_sw/apps/<your_app>/`
 2. Add a `<your_app>.c` source file
-3. Run `ddp23_make APP=<your_app>`
+3. Run `ddp23_make APP=<your_app>` (sim) — see [docs/apps/](docs/apps/README.md) for existing apps
 
 ---
 
 ## Documentation
 
-- [First-time setup](docs/setup.md) — environment, toolchain installation, clone and configure
-- [ViT block architecture](docs/vit_block_architecture.md) — detailed description of the vit_block forward pass, XBOX hardware stack (mfarm, xfarm, XLR2, XLR3), signal flow, and address maps
-- [ViT inference](docs/vit_inference.md) — the full ViT-Tiny inference app: pipeline, DDR weight streaming, build/run flags, quick-test mode, and troubleshooting
-- [FPGA synthesis & bring-up](docs/fpga_synthesis.md) — synthesize the design on the Cyclone IV FPGA via the integrated `fpga/` flow (Windows): what gets synthesized, the VQM, single-sourced RTL/apps, program/load/run
-- [Roadmap](docs/roadmap.md) — phased development plan, optimizations, and architecture decisions
+**User guides** (how to use it)
+- [First-time setup](docs/setup.md) — environment, toolchain, clone & configure
+- [Build & run](docs/build_and_run.md) — the one reference for building/running any app, in sim and on the FPGA, with all flags
+- [Apps](docs/apps/README.md) — what every app does, how to run it (sim + FPGA), and its flags; deep-dive: [vit_inference](docs/apps/vit_inference.md)
+- [FPGA synthesis & bring-up](docs/fpga_synthesis.md) — synthesize on the Cyclone IV and program the board
+
+**Technical docs** (how it works)
+- [ViT block architecture](docs/vit_block_architecture.md) — forward pass + XBOX hardware stack (mfarm, xfarm, XLR2, XLR3), signal flow, address maps
+- [Hardware matmul & attention](docs/architecture/hardware_matmul.md) — the CMD=0x04 streaming matmul sequencer and the on-accelerator attention
+- [Roadmap](docs/roadmap.md) — phased development plan and architecture decisions
+
+**Reference**
+- [Known issues & gotchas](docs/known_issues.md) — caveats, sharp edges, and "why is it broken" answers

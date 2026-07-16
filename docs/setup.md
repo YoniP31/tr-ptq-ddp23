@@ -160,19 +160,20 @@ If you see this output, your setup is complete.
 
 ## 6. Optional — personalise the hello-world app
 
-The C source file is at:
-
-```
-$MY_DDP23_APPS/helloworld/helloworld.c
-```
-
-Edit it (e.g. change the greeting to your name), then re-run:
+Edit `$MY_DDP23_APPS/helloworld/helloworld.c` (e.g. change the greeting), then
+re-run from `$PULP_ENV/../sim`:
 
 ```csh
 ddp23_make APP=helloworld
 ```
 
-Your changes will appear in the simulation output.
+---
+
+## Next steps
+
+- [Build & run](build_and_run.md) — how to build/run any app, in sim and on the FPGA, with all flags.
+- [Apps](apps/README.md) — what each app does.
+- [FPGA synthesis & bring-up](fpga_synthesis.md) — when you have the board.
 
 ---
 
