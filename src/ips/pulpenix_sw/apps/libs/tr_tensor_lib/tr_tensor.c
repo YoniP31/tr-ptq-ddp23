@@ -15,6 +15,30 @@
 #define PH_ACC(acc, t0)  do { (void)(t0); } while (0)
 #endif
 
+// TR_DEEP_DEBUG: dump full INT8 vectors at each pipeline stage (input ->
+// RMSNorm -> K/V/Q projection) for ONE token, block 0 only, so they can be
+// diff'd element-by-element against the RTL-verified reference model
+// (tools/infra/tr_math_hw.py) instead of the [:4]-sample TR_VIT_DEBUG gives.
+// Scoped to stages that don't need other tokens' data (no attention output
+// yet) -- see docs/known_issues.md for why (attention needs all-token K/V,
+// too much to dump in one pass; this narrows the search before going there).
+// TR_DEBUG_TOKEN selects which token (default 1 = first real image patch;
+// token 0 = CLS, doesn't depend on the image).
+#ifdef TR_DEEP_DEBUG
+#ifndef TR_DEBUG_TOKEN
+#define TR_DEBUG_TOKEN 1
+#endif
+static void _dbg_dump(const char *label, const int8_t *v, int n)
+{
+    bm_printf("[DEEPDBG] %s (%d):", label, n);
+    for (int i = 0; i < n; i++) {
+        if (i % 16 == 0) bm_printf("\n  ");
+        bm_printf(" %d", (int)v[i]);
+    }
+    bm_printf("\n");
+}
+#endif
+
 // Define TR_VIT_DEBUG at build time to dump the token-0 datapath
 // (X_norm / Q / attention / FFN) from tr_vit_block_ddr — useful for bringing up
 // new quantization scales or diagnosing a zeroed/garbled weight stream.
@@ -856,6 +880,15 @@ void tr_vit_block_ddr(int8_t *x,
     (void)ph_attn; (void)ph_oproj; (void)ph_p3;
     _t0 = PH_NOW();
 
+#ifdef TR_DEEP_DEBUG
+    // Only dump block 0 -- later blocks would just add noise at this stage.
+    static int _dbg_block_idx = 0;
+    int _dbg_active = (_dbg_block_idx == 0);
+    _dbg_block_idx++;
+    if (_dbg_active)
+        bm_printf("[DEEPDBG] === block 0, token %d, dim=%d ===\n", TR_DEBUG_TOKEN, dim);
+#endif
+
     // ── Phase 1: pre-attention RMSNorm → X_norm; compute K, V for all tokens.
     // W_K and W_V each read once across all tokens: outer loop is weight row-tile,
     // inner loop is tokens.  This avoids seq_len DDR reads per weight matrix.
@@ -863,6 +896,13 @@ void tr_vit_block_ddr(int8_t *x,
         // Compute X_norm[s] = rmsnorm(x[s]) for all tokens
         for (s = 0; s < seq_len; s++)
             tr_rmsnorm(x + s * dim, X_norm + s * dim, dim);
+
+#ifdef TR_DEEP_DEBUG
+        if (_dbg_active) {
+            _dbg_dump("x_in[token]  (pre-RMSNorm)", x + TR_DEBUG_TOKEN * dim, dim);
+            _dbg_dump("X_norm[token] (post-RMSNorm)", X_norm + TR_DEBUG_TOKEN * dim, dim);
+        }
+#endif
 
 #ifdef TR_VIT_DEBUG
         bm_printf("[TRDBG] x[0][:4]=%d %d %d %d  X_norm[0][:4]=%d %d %d %d\n",
@@ -914,6 +954,13 @@ void tr_vit_block_ddr(int8_t *x,
 #endif // TR_USE_HW_MATMUL
     }
     PH_ACC(ph_p1, _t0);
+
+#ifdef TR_DEEP_DEBUG
+    if (_dbg_active) {
+        _dbg_dump("K_buf[token] (post K-proj)", K_buf + TR_DEBUG_TOKEN * dim, dim);
+        _dbg_dump("V_buf[token] (post V-proj)", V_buf + TR_DEBUG_TOKEN * dim, dim);
+    }
+#endif
 
     // ── Phase 2: Q projections + attention + output projection. ──────────────
 #ifdef TR_USE_HW_MATMUL
@@ -1009,6 +1056,20 @@ void tr_vit_block_ddr(int8_t *x,
                           xn, Q_h_s,
                           head_dim, dim,
                           cfg->proj_mult, cfg->proj_shift);
+
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && s == TR_DEBUG_TOKEN && h == 0) {
+                _dbg_dump("Q_h_s[token] head0 (post Q-proj)", Q_h_s, head_dim);
+                // Stop here: the rest of Phase 2 (195 more tokens' worth of
+                // per-token DDR-streamed matmul + O(seq_len) attention) and all
+                // of Phase 3 are unneeded for this dump and, under
+                // TR_SCALAR_FALLBACK, would take an impractical number of
+                // simulated cycles (the real-hardware equivalent was ~47s at
+                // 10MHz -- i.e. hundreds of millions of cycles -- per block).
+                bm_printf("[DEEPDBG] === stopping after token %d dump ===\n", TR_DEBUG_TOKEN);
+                return;
+            }
+#endif
 
             for (int t = 0; t < seq_len; t++)
                 for (d = 0; d < head_dim; d++) {

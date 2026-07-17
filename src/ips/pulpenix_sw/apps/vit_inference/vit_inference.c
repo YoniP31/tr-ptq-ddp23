@@ -273,6 +273,14 @@ int main(void)
                 bm_printf("[IMG] no image_hex.txt — using zero placeholder patches.\n");
             }
         }
+#elif defined(SIM_PRELOAD_DDR)
+        /* Sim: the image was $readmemh'd into DDR alongside the weights at
+         * time 0 (see tools/scripts/vit_tiny/gen_ddr_sim_mem.py --image),
+         * placed at DDR_ADDR_IMAGE — nothing to stream, just trust it's there.
+         * Requires SIM_PRELOAD_DDR passed via BOTH XRUN_FLAGS (RTL $readmemh)
+         * and INCDIR (this check) — see docs/apps/vit_inference.md. */
+        have_image = 1;
+        bm_printf("[IMG] Using $readmemh-preloaded image at DDR_ADDR_IMAGE.\n");
 #endif /* DDR_UART_LOAD */
 
         /* Sanity check: a broken load / address mapping reads W_Q[0] back as
