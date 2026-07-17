@@ -1,22 +1,23 @@
 """
 infra/quant.py — INT8 quantization primitives matching tr_tensor.c exactly.
 
-Every function here mirrors a specific C function so that Python reference
-outputs agree with hardware simulation results (modulo ±1 rounding on GELU).
+quant() and gelu_int8() delegate to infra/tr_math_hw.py (the compiled,
+RTL-verified hardware model) rather than hand-porting the math a second time —
+that duplication is exactly what let the old gelu_int8 silently drift from
+real hardware (wrong shape AND wrong fixed-point scale; see
+docs/known_issues.md). softmax_row/saturating_add model the firmware's
+CPU-side (not VPU-hardware) ops and stay hand-written here since there is no
+separate hardware datapath for them to drift from.
 """
 
 import math
 import numpy as np
+from infra.tr_math_hw import quant, gelu_hw as gelu_int8  # noqa: F401  (re-exported)
 
 # ── EXP_LUT ──────────────────────────────────────────────────────────────────
 # Matches _exp_lut[] in tr_tensor.c.
 # EXP_LUT[k] = round(exp(-k) * 2^24).  Entries >= 18 are 0.
 EXP_LUT = [round(math.exp(-i) * (1 << 24)) for i in range(256)]
-
-
-def quant(acc, mult: int, shift: int) -> np.ndarray:
-    """Mirrors _quant(): (acc * mult) >> shift, clipped to [-128, 127]."""
-    return np.clip((np.asarray(acc, np.int64) * mult) >> shift, -128, 127).astype(np.int8)
 
 
 def matmul_q(A, x, mult: int, shift: int) -> np.ndarray:
@@ -38,17 +39,6 @@ def softmax_row(x) -> np.ndarray:
         return np.zeros(len(x), dtype=np.int8)
     out = np.array([(int(e) * 127 + total // 2) // total for e in exps], np.int32)
     return np.clip(out, 0, 127).astype(np.int8)
-
-
-def gelu_int8(x) -> np.ndarray:
-    """
-    Approximates the XLR2 VPU GELU on INT8 input (implicit scale 1/64).
-    Input x is INT8 (already requantized); output is INT8.
-    """
-    x = np.asarray(x, np.int8)
-    xf = x.astype(np.float32) / 64.0
-    out = xf * 0.5 * (1.0 + np.vectorize(math.erf)(xf / math.sqrt(2.0)))
-    return np.clip(np.round(out * 64.0), -128, 127).astype(np.int8)
 
 
 def matmul_gelu_q(A, x, mult: int, shift: int) -> np.ndarray:

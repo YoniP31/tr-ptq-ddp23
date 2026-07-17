@@ -140,6 +140,20 @@ def preprocess(img_uint8: np.ndarray) -> np.ndarray:
     return (img_uint8.astype(np.float32) / 255.0 - _IMAGENET_MEAN) / _IMAGENET_STD
 
 
+def patch_input_scale(n_samples: int = 64, seed: int = 0) -> float:
+    """
+    Patch-embedding input activation scale: percentile-99.9 of |preprocessed
+    pixels| over fixed-seed random images, divided by 127.  This is the same
+    quantity calibrate_vit_tiny.py derives for the 'patch_embed' hook (its
+    scale_x), so an INT8 patch quantised with this scale is consistent with the
+    calibrated (patch_mult, patch_shift).  Deterministic — call once and reuse.
+    """
+    rng = np.random.default_rng(seed)
+    flat = [preprocess(rng.integers(0, 256, (224, 224, 3), np.uint8)).ravel()
+            for _ in range(n_samples)]
+    return float(np.percentile(np.abs(np.concatenate(flat)), 99.9)) / 127.0
+
+
 def extract_patches(img_norm: np.ndarray, cfg: VitTinyCfg = VIT_TINY_CFG) -> np.ndarray:
     """
     Rasterise (H, W, 3) float image into (n_patches, patch_size^2*3) patches.
@@ -268,21 +282,36 @@ class VitTinyScales:
 def forward_int8(img_uint8: np.ndarray,
                  weights: VitTinyWeights,
                  scales: VitTinyScales,
-                 cfg: VitTinyCfg = VIT_TINY_CFG) -> np.ndarray:
+                 cfg: VitTinyCfg = VIT_TINY_CFG,
+                 patch_scale_x: Optional[float] = None,
+                 stats: Optional[dict] = None) -> np.ndarray:
     """
-    INT8 ViT-Tiny forward pass matching tr_vit_block() firmware behaviour.
+    INT8 ViT-Tiny forward pass matching tr_vit_block_ddr() firmware behaviour
+    (the firmware's on-device patch-embed and encoder blocks — see
+    docs/architecture/hardware_matmul.md).
     img_uint8 : (224, 224, 3) uint8
+    patch_scale_x : patch-input activation scale; computed once via
+        patch_input_scale() and cached by the caller if omitted (expensive to
+        recompute per image in a calibration loop).
+    stats : optional dict; if given, collects per-layer RMSNorm Σx² samples
+        (keys 'pre_attn'/'pre_ffn') for collapse-fraction analysis.
     Returns   : (n_classes,) float32 logits (head runs in float)
     """
     from models.vit_block import VitBlockCfg, VitBlockWeights, forward
+    from infra.quant import quant as _quant
+
+    if patch_scale_x is None:
+        patch_scale_x = patch_input_scale()
 
     img = preprocess(img_uint8)
     patches = extract_patches(img, cfg)   # (196, 768) float
 
-    # Patch embedding → INT8
-    patch_acc = patches @ weights.W_patch.T    # (196, 192) float
-    x_p = np.clip(np.round(patch_acc * scales.patch_mult / (1 << scales.patch_shift)),
-                  -128, 127).astype(np.int8)   # (196, 192) int8
+    # Patch embedding: quantise patches to INT8 (same scale gen_image.py uses
+    # for the firmware's DDR image stream), then INT8xINT8 matmul + requant —
+    # matching the on-device tr_matmul_ddr(DDR_ADDR_W_PATCH, ...) call.
+    patch_i8 = np.clip(np.round(patches / patch_scale_x), -127, 127).astype(np.int8)
+    acc = patch_i8.astype(np.int32) @ weights.W_patch.T.astype(np.int32)
+    x_p = _quant(acc, scales.patch_mult, scales.patch_shift)   # (196, 192) int8
 
     # CLS token + positional embeddings (in INT8, saturating add)
     cls_int8 = weights.cls_token.astype(np.int8)
@@ -307,7 +336,10 @@ def forward_int8(img_uint8: np.ndarray,
             W_V=weights.W_V[i],   W_O=weights.W_O[i],
             W_gate=weights.W_gate[i], W_down=weights.W_down[i],
         )
-        x = forward(x, blk_w, blk_cfg)
+        layer_stats = {} if stats is not None else None
+        x = forward(x, blk_w, blk_cfg, stats=layer_stats)
+        if stats is not None:
+            stats[i] = layer_stats
 
     # Classification head (float, using CLS token)
     logits = x[0].astype(np.float32) @ weights.W_head.T

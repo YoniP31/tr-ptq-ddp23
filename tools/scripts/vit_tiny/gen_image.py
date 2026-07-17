@@ -38,8 +38,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "data"))
 
 from models.vit_tiny import (VitTinyWeights, VitTinyScales, forward_float,
-                             preprocess, extract_patches)
-from models.vit_block import VitBlockCfg, VitBlockWeights, forward as blk_forward
+                             forward_int8, preprocess, extract_patches,
+                             patch_input_scale)
 from scales import SCALES
 
 W_DIR   = os.path.join(ROOT, "tools", "data", "vit_tiny")
@@ -55,14 +55,6 @@ def _load_weights(sub):
         W_V=[ld(f"layer_{i}_W_V") for i in range(12)], W_O=[ld(f"layer_{i}_W_O") for i in range(12)],
         W_gate=[ld(f"layer_{i}_W_gate") for i in range(12)], W_down=[ld(f"layer_{i}_W_down") for i in range(12)],
         W_patch=ld("patch_W"), pos_embed=ld("pos_embed"), cls_token=ld("cls_token"), W_head=ld("head_W"))
-
-
-def _patch_input_scale():
-    """Recompute scale_x exactly as calibrate_vit_tiny.py: percentile 99.9 of
-    |preprocessed pixels| over fixed-seed random images."""
-    rng = np.random.default_rng(0)
-    flat = [preprocess(rng.integers(0, 256, (224, 224, 3), np.uint8)).ravel() for _ in range(64)]
-    return float(np.percentile(np.abs(np.concatenate(flat)), 99.9)) / 127.0
 
 
 def _test_image():
@@ -98,24 +90,6 @@ def _scales_from_table():
         ffn_down_mult=[L(i, 'fc2')[0] for i in range(12)], ffn_down_shift=[L(i, 'fc2')[1] for i in range(12)])
 
 
-def _ref_int8(patch_i8, w8, sc):
-    """Reference INT8 forward from the SAME int8 patches the firmware uses.
-    (Numpy flash-attention reference — approximates the firmware within int8
-    implementation differences; used as a sanity class, not a bit-exact match.)"""
-    acc = patch_i8.astype(np.int32) @ w8.W_patch.T.astype(np.int32)          # int8 matmul
-    xp = np.clip(np.round(acc * sc.patch_mult / (1 << sc.patch_shift)), -128, 127).astype(np.int8)
-    x = np.vstack([w8.cls_token.astype(np.int8)[None], xp]).astype(np.int32) + w8.pos_embed.astype(np.int8)
-    x = np.clip(x, -128, 127).astype(np.int8)
-    for i in range(12):
-        bc = VitBlockCfg(197, 192, 3, 768,
-                         sc.proj_mult[i], sc.proj_shift[i], sc.score_mult[i], sc.score_shift[i],
-                         sc.attn_mult[i], sc.attn_shift[i], sc.oproj_mult[i], sc.oproj_shift[i],
-                         sc.ffn_gate_mult[i], sc.ffn_gate_shift[i], sc.ffn_down_mult[i], sc.ffn_down_shift[i])
-        bw = VitBlockWeights(w8.W_Q[i], w8.W_K[i], w8.W_V[i], w8.W_O[i], w8.W_gate[i], w8.W_down[i])
-        x = blk_forward(x, bw, bc)
-    return x[0].astype(np.float32) @ w8.W_head.T
-
-
 def _write_hex(path, data_i8):
     b = (data_i8.astype(np.int16) & 0xFF).astype(np.uint8).ravel()
     with open(path, "w") as f:
@@ -135,7 +109,7 @@ def main():
 
     wf, w8 = _load_weights("weights_float"), _load_weights("weights_int8")
     sc = _scales_from_table()
-    scale_x = _patch_input_scale()
+    scale_x = patch_input_scale()
 
     img = _load_image(args.image) if args.image else _test_image()
     src = args.image if args.image else "generated test pattern"
@@ -151,7 +125,7 @@ def main():
     print(f"[gen_image] |patch_i8| range: [{patch_i8.min()}, {patch_i8.max()}]")
     print(f"[gen_image] wrote image_hex.txt ({N_PATCH*PATCH_PIX} bytes) to app + data dirs")
     print(f"[gen_image] float  top5     : {top5(forward_float(img, wf))}")
-    print(f"[gen_image] int8   top5     : {top5(_ref_int8(patch_i8, w8, sc))}")
+    print(f"[gen_image] int8   top5     : {top5(forward_int8(img, w8, sc, patch_scale_x=scale_x))}")
     print(f"[gen_image] → firmware class should track the int8 top-1 (input-dependent).")
 
 

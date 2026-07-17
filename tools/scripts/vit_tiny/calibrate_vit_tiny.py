@@ -70,13 +70,47 @@ def _percentile_max(arrays: list, p: float = 99.9) -> float:
     return float(np.percentile(np.abs(all_flat), p))
 
 
+def derive_requant_typical(median_int32: float, target_median_abs: float) -> tuple[int, int]:
+    """
+    Derive (mult, shift) so the MEDIAN accumulator value maps to
+    ~target_median_abs, instead of derive_requant()'s "P99.9 maps to 127".
+
+    Why: derive_requant() is tail-safe (it sizes the scale so the rare P99.9
+    outlier just avoids clipping), which is correct for ops that feed a matmul
+    (proj, ffn_gate) — but for ops whose output is written into the residual
+    stream x (patch embed, O-proj, FFN-down), a tail-safe scale leaves the
+    TYPICAL value tiny, and x directly feeds the hardware RMSNorm, which
+    collapses to ~0 below Σx² ≈ 3000 per 8-group (tools/models/rmsnorm.py).
+    Measured: with pure tail-safe scaling, 55-95% of early-layer RMSNorm groups
+    fell below that floor (docs/known_issues.md).
+
+    Implementation: derive_requant(M) sizes the scale as 127/M. Solving
+    127/M' = target_median_abs/median_int32 for M' lets us reuse it directly
+    (same headroom/overflow-guard logic), targeting the median instead of max.
+    Deliberately trades tail saturation for keeping the typical magnitude in
+    RMSNorm's valid range.
+    """
+    if median_int32 < 1e-9:
+        return 1, 0
+    virtual_max = median_int32 * (127.0 / target_median_abs)
+    return derive_requant(virtual_max)
+
+
 # ── Calibration ───────────────────────────────────────────────────────────────
 
-def calibrate(n_calib: int = 64) -> dict:
+def calibrate(n_calib: int = 64, residual_target_median: float = 24.0) -> dict:
     """
     Run n_calib random images through the timm model; derive per-layer scales.
+
+    residual_target_median: target median |value| for ops writing into the
+        residual stream (patch embed, O-proj, FFN-down) — see
+        derive_requant_typical(). ~24 keeps per-8-group Σx² comfortably above
+        the hardware RMSNorm's ~3000 valid-range floor (8 * 24^2 ≈ 4600) while
+        still allowing outlier channels to saturate. Tune with
+        eval_calibration.py if the collapse fraction is still high.
     Returns a dict mapping scale-name → (mult, shift).
     """
+    RESIDUAL_TARGET_MEDIAN = residual_target_median
     import torch
     import timm
 
@@ -132,10 +166,15 @@ def calibrate(n_calib: int = 64) -> dict:
     # ── Derive scales for each layer ──────────────────────────────────────────
     scales: dict = {}
 
-    def process_linear(key_out: str, hook_key: str, split: Optional[str] = None) -> None:
+    def process_linear(key_out: str, hook_key: str, split: Optional[str] = None,
+                       residual: bool = False) -> None:
         """
         Compute (mult, shift) for one requantizer point from hook data.
         split: if set ('Q','K','V'), take that third of the fused QKV weight/output.
+        residual: this op's output is written into the residual stream x (feeds
+            the next hardware RMSNorm) — use derive_requant_typical (median-
+            targeted) instead of derive_requant (P99.9-targeted). See
+            derive_requant_typical's docstring.
         """
         data = hook_data[hook_key]
         w_full = data[0]["w"]  # (dim_out, dim_in) float32
@@ -173,13 +212,22 @@ def calibrate(n_calib: int = 64) -> dict:
             return
 
         max_int32 = max_y / (scale_W * scale_x)
-        scales[key_out] = derive_requant(max_int32)
-        print(f"  {key_out:30s}: max_y={max_y:.3f}  max_acc={max_int32:.1f}  "
-              f"→ mult={scales[key_out][0]}  shift={scales[key_out][1]}")
+        if residual:
+            median_y    = _percentile_max(y_s, p=50.0)
+            median_int32 = median_y / (scale_W * scale_x)
+            scales[key_out] = derive_requant_typical(median_int32, RESIDUAL_TARGET_MEDIAN)
+            print(f"  {key_out:30s}: median_y={median_y:.3f}  median_acc={median_int32:.1f}  "
+                  f"[residual→median={RESIDUAL_TARGET_MEDIAN}]  "
+                  f"→ mult={scales[key_out][0]}  shift={scales[key_out][1]}")
+        else:
+            scales[key_out] = derive_requant(max_int32)
+            print(f"  {key_out:30s}: max_y={max_y:.3f}  max_acc={max_int32:.1f}  "
+                  f"→ mult={scales[key_out][0]}  shift={scales[key_out][1]}")
 
-    # Patch embedding
+    # Patch embedding — writes the initial residual stream, so target the
+    # median (see process_linear's `residual` docstring).
     print("[calibrate] Patch embedding:")
-    process_linear("patch_embed", "patch_embed")
+    process_linear("patch_embed", "patch_embed", residual=True)
 
     # Per-layer linear scales
     print("[calibrate] Per-layer scales:")
@@ -194,10 +242,11 @@ def calibrate(n_calib: int = 64) -> dict:
         # Attention output: softmax(scores_float) @ V_float
         _derive_attn_scales(i, hook_data, n_heads, head_dim, seq_len, scales)
 
-        # Output projection, FFN gate (before GELU), FFN down
-        process_linear(f"L{i}_oproj",   f"L{i}_oproj")
+        # Output projection and FFN-down write the residual stream → median-
+        # targeted. FFN gate feeds GELU (not the residual) → tail-safe as before.
+        process_linear(f"L{i}_oproj",   f"L{i}_oproj",  residual=True)
         process_linear(f"L{i}_fc1",     f"L{i}_fc1")     # ffn_gate (pre-GELU)
-        process_linear(f"L{i}_fc2",     f"L{i}_fc2")     # ffn_down
+        process_linear(f"L{i}_fc2",     f"L{i}_fc2",     residual=True)  # ffn_down
 
     return scales
 
@@ -340,9 +389,13 @@ def main():
     parser = argparse.ArgumentParser(description="Calibrate ViT-Tiny INT8 scales")
     parser.add_argument("--n-calib", type=int, default=64,
                         help="Number of random calibration images (default: 64)")
+    parser.add_argument("--residual-target-median", type=float, default=24.0,
+                        help="Target median |value| for residual-writing ops "
+                             "(patch embed, O-proj, FFN-down) — see calibrate()")
     args = parser.parse_args()
 
-    scales = calibrate(n_calib=args.n_calib)
+    scales = calibrate(n_calib=args.n_calib,
+                       residual_target_median=args.residual_target_median)
     emit_header(scales)
 
 

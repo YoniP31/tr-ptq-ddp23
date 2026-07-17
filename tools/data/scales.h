@@ -12,7 +12,7 @@
 #define VIT_N_CLASSES      1000
 
 // Patch embedding requantizer
-#define PATCH_MULT         169
+#define PATCH_MULT         176
 #define PATCH_SHIFT        17
 
 // Per-layer requantizer params (index = layer 0..11)
@@ -22,11 +22,11 @@ static const int32_t LAYER_SCORE_MULT[12]  = {190, 142, 153, 249, 189, 225, 243,
 static const int32_t LAYER_SCORE_SHIFT[12] = {17, 17, 17, 17, 16, 16, 16, 16, 15, 16, 16, 15};
 static const int32_t LAYER_ATTN_MULT[12]  = {129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129};
 static const int32_t LAYER_ATTN_SHIFT[12] = {14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14};
-static const int32_t LAYER_OPROJ_MULT[12]  = {167, 233, 250, 204, 159, 137, 211, 132, 255, 231, 151, 136};
-static const int32_t LAYER_OPROJ_SHIFT[12] = {15, 16, 16, 16, 16, 16, 16, 16, 19, 17, 17, 18};
+static const int32_t LAYER_OPROJ_MULT[12]  = {156, 168, 255, 184, 166, 208, 194, 139, 215, 243, 156, 148};
+static const int32_t LAYER_OPROJ_SHIFT[12] = {14, 15, 16, 16, 16, 16, 16, 16, 17, 16, 16, 16};
 static const int32_t LAYER_FFN_GATE_MULT[12]  = {218, 220, 250, 242, 172, 145, 219, 158, 225, 229, 158, 157};
 static const int32_t LAYER_FFN_GATE_SHIFT[12] = {15, 15, 16, 16, 16, 16, 17, 16, 16, 15, 15, 16};
-static const int32_t LAYER_FFN_DOWN_MULT[12]  = {201, 181, 132, 200, 229, 148, 129, 137, 170, 129, 200, 196};
-static const int32_t LAYER_FFN_DOWN_SHIFT[12] = {15, 15, 14, 15, 16, 15, 15, 15, 14, 14, 15, 16};
+static const int32_t LAYER_FFN_DOWN_MULT[12]  = {160, 131, 171, 143, 153, 138, 236, 245, 169, 151, 227, 240};
+static const int32_t LAYER_FFN_DOWN_SHIFT[12] = {14, 14, 14, 14, 15, 15, 15, 13, 14, 14, 15, 15};
 
 #endif // SCALES_H

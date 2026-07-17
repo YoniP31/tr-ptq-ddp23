@@ -24,9 +24,18 @@ from models.flash_attn import FlashAttnCfg, flash_attn_query
 from models.rmsnorm import rmsnorm_hw
 
 
-def _rmsnorm_vec(v: np.ndarray) -> np.ndarray:
-    """Apply hardware RMSNorm per N=8 group over a dim-element vector."""
-    return np.concatenate([rmsnorm_hw(v[i:i+8]) for i in range(0, len(v), 8)])
+def _rmsnorm_vec(v: np.ndarray, stats: dict = None, tag: str = None) -> np.ndarray:
+    """Apply hardware RMSNorm per N=8 group over a dim-element vector.
+    If stats is given, appends each group's Σx² under stats[tag] (list) —
+    used to measure how much of the input falls below the HW RMSNorm's
+    ~3000 valid-range floor (see models/rmsnorm.py)."""
+    groups = []
+    for i in range(0, len(v), 8):
+        grp = v[i:i+8]
+        if stats is not None:
+            stats.setdefault(tag, []).append(int(np.sum(grp.astype(np.int32) ** 2)))
+        groups.append(rmsnorm_hw(grp))
+    return np.concatenate(groups)
 
 
 @dataclass
@@ -70,10 +79,13 @@ class VitBlockWeights:
         )
 
 
-def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg) -> np.ndarray:
+def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg,
+           stats: dict = None) -> np.ndarray:
     """
     Run one ViT encoder block.
     x_in: (seq_len, dim) int8
+    stats: optional dict; if given, collects RMSNorm Σx² samples under
+        stats['pre_attn'] / stats['pre_ffn'] (see _rmsnorm_vec).
     Returns: (seq_len, dim) int8
     """
     c = cfg
@@ -81,7 +93,7 @@ def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg) -> np.
     x = x_in.copy()
 
     # Pre-attention RMSNorm + Q, K, V projections
-    X_norm = np.stack([_rmsnorm_vec(x[s]) for s in range(c.seq_len)])
+    X_norm = np.stack([_rmsnorm_vec(x[s], stats, 'pre_attn') for s in range(c.seq_len)])
     Q = np.stack([matmul_q(w.W_Q, X_norm[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
     K = np.stack([matmul_q(w.W_K, X_norm[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
     V = np.stack([matmul_q(w.W_V, X_norm[s], c.proj_mult, c.proj_shift) for s in range(c.seq_len)])
@@ -107,7 +119,7 @@ def forward(x_in: np.ndarray, weights: VitBlockWeights, cfg: VitBlockCfg) -> np.
 
     # Pre-FFN RMSNorm + FFN + residual
     for s in range(c.seq_len):
-        x_norm_s = _rmsnorm_vec(x[s])
+        x_norm_s = _rmsnorm_vec(x[s], stats, 'pre_ffn')
         ffn_h    = matmul_gelu_q(w.W_gate, x_norm_s, c.ffn_gate_mult, c.ffn_gate_shift)
         ffn_out  = matmul_q(w.W_down, ffn_h,          c.ffn_down_mult, c.ffn_down_shift)
         x[s]     = saturating_add(x[s], ffn_out)
