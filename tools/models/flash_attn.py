@@ -43,10 +43,9 @@ class FlashAttnCfg:
 
 
 def _dot_quant(k_j, q, mult, shift):
-    """INT8 score: _quant(dot(k_j, q), mult, shift). Matches C _quant() exactly."""
+    """INT8 score: quant(dot(k_j, q), mult, shift), via the RTL-verified quantizer."""
     acc = int(np.dot(k_j.astype(np.int32), q.astype(np.int32)))
-    v = (acc * mult) >> shift
-    return max(-128, min(127, v))
+    return int(quant(acc, mult, shift))
 
 
 def flash_attn_query(Q_vec, K, V_T, cfg):
@@ -94,7 +93,7 @@ def flash_attn_query(Q_vec, K, V_T, cfg):
     # Normalise: scale o by 127/l so the weighted sum is in the same range as
     # softmax_row output (0..127), then apply attn requantisation.
     acc = (o * 127 + l // 2) // l              # round(o * 127 / l), int64
-    return np.clip((acc * c.attn_mult) >> c.attn_shift, -128, 127).astype(np.int8)
+    return quant(acc, c.attn_mult, c.attn_shift).astype(np.int8)
 
 
 def flash_attn_head(Q, K, V_T, cfg):
