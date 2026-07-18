@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "data"))
 from models.vit_tiny import (VitTinyWeights, VitTinyScales, VIT_TINY_CFG,
                              preprocess, extract_patches, patch_input_scale)
 from infra.tr_math_hw import rmsnorm_hw_batch
-from infra.quant import matmul_q, saturating_add
+from infra.quant import matmul_q, matmul_gelu_q, saturating_add
 from models.flash_attn import FlashAttnCfg, flash_attn_query
 from models.vit_block import VitBlockCfg, VitBlockWeights, forward as vit_block_forward
 from scales import SCALES
@@ -137,6 +137,12 @@ def main():
     oproj = matmul_q(w8.W_O[0], head_out, sc.oproj_mult[0], sc.oproj_shift[0])
     x_pre_ffn = saturating_add(x_in, oproj)
 
+    # FFN stage, same primitives as vit_block.forward() -- bisects gate/GELU
+    # vs. down-proj if x_out still mismatches downstream of x_pre_ffn.
+    xn_pre_ffn = rmsnorm_hw_batch(x_pre_ffn)
+    ffn_h = matmul_gelu_q(w8.W_gate[0], xn_pre_ffn, sc.ffn_gate_mult[0], sc.ffn_gate_shift[0])
+    ffn_out = matmul_q(w8.W_down[0], ffn_h, sc.ffn_down_mult[0], sc.ffn_down_shift[0])
+
     # Full block 0 forward (attention over all tokens + O-proj + FFN), matching
     # the firmware's tr_vit_block_ddr end-to-end (no early return) — this is
     # the architectural regression check: bit-exact x_out[token] means every
@@ -165,6 +171,9 @@ def main():
     _dump("Q_h_s[token] head0 (post Q-proj)", Q_h0)
     _dump("head_out[token] (post attention, all heads)", head_out)
     _dump("x[token] (post O-proj+residual, pre-FFN)", x_pre_ffn)
+    _dump("xn_pre_ffn[token] (post pre-FFN RMSNorm)", xn_pre_ffn)
+    _dump("ffn_h[token] (post gate GELU)", ffn_h)
+    _dump("ffn_out[token] (post down-proj, pre-residual)", ffn_out)
     _dump("x_out[token] (post block: attn+oproj+ffn)", x_out)
 
 

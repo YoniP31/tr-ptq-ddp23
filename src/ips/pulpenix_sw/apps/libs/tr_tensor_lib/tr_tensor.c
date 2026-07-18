@@ -1146,6 +1146,12 @@ void tr_vit_block_ddr(int8_t *x,
             for (tk = 0; tk < tt; tk++)
                 tr_rmsnorm(x + (t0 + tk) * dim, xn_tile + tk * dim, dim);
 
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+                _dbg_dump("xn_pre_ffn[token] (post pre-FFN RMSNorm)",
+                          xn_tile + (TR_DEBUG_TOKEN - t0) * dim, dim);
+#endif
+
             // Gate: ffn_h[tk][r] = GELU(W_gate[r] . xn_tile[tk]) — stream W_gate once
             for (r = 0; r < ffn_dim; r += TR_M) {
                 rm = (ffn_dim - r < TR_M) ? ffn_dim - r : TR_M;
@@ -1166,6 +1172,12 @@ void tr_vit_block_ddr(int8_t *x,
                 }
             }
 
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+                _dbg_dump("ffn_h[token] (post gate GELU)",
+                          ffn_h + (TR_DEBUG_TOKEN - t0) * ffn_dim, ffn_dim);
+#endif
+
             // Down: ffn_out[tk][r] = W_down[r] . ffn_h[tk] — stream W_down once
             for (r = 0; r < dim; r += TR_M) {
                 rm = (dim - r < TR_M) ? dim - r : TR_M;
@@ -1183,6 +1195,12 @@ void tr_vit_block_ddr(int8_t *x,
                             _quant(acc[m], cfg->ffn_down_mult, cfg->ffn_down_shift);
                 }
             }
+
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+                _dbg_dump("ffn_out[token] (post down-proj, pre-residual)",
+                          ffn_out_tile + (TR_DEBUG_TOKEN - t0) * dim, dim);
+#endif
 
             // Residual add
             for (tk = 0; tk < tt; tk++)
