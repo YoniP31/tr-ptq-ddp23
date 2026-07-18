@@ -985,6 +985,12 @@ void tr_vit_block_ddr(int8_t *x,
                         cfg->proj_mult, cfg->proj_shift);
         PH_ACC(ph_qproj, _t0);
 
+#ifdef TR_DEEP_DEBUG
+        if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+            _dbg_dump("Q_all_heads[token] (post Q-proj, HW weight-stationary)",
+                      qo_tile + (TR_DEBUG_TOKEN - t0) * dim, dim);
+#endif
+
         for (h = 0; h < n_heads; h++) {
             int hb = h * head_dim;
             int32_t mult_tile[ATTN_TILE];   // per-token AV normalisation multipliers
@@ -1036,6 +1042,12 @@ void tr_vit_block_ddr(int8_t *x,
                     head_out_tile[tk * dim + hb + d] = attn_out_tile[tk * head_dim + d];
         }
 
+#ifdef TR_DEEP_DEBUG
+        if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+            _dbg_dump("head_out_tile[token] (post attention, all heads, HW)",
+                      head_out_tile + (TR_DEBUG_TOKEN - t0) * dim, dim);
+#endif
+
         // Output projection, weight-stationary: same trick as Q-proj above --
         // one DDR stream of W_O for the whole tile instead of tt per-token
         // streams (was the #2 hotspot, ~31% of block time). qo_tile is safe
@@ -1044,8 +1056,21 @@ void tr_vit_block_ddr(int8_t *x,
         tr_matmul_ws_hw(ddr_W_O, head_out_tile, qo_tile, tt, dim, dim,
                         cfg->oproj_mult, cfg->oproj_shift);
         PH_ACC(ph_oproj, _t0);
+
+#ifdef TR_DEEP_DEBUG
+        if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+            _dbg_dump("oproj_out[token] (post O-proj, HW, pre-residual)",
+                      qo_tile + (TR_DEBUG_TOKEN - t0) * dim, dim);
+#endif
+
         for (int tk = 0; tk < tt; tk++)
             tr_add(x + (t0 + tk) * dim, qo_tile + tk * dim, dim);
+
+#ifdef TR_DEEP_DEBUG
+        if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+            _dbg_dump("x[token] (post O-proj+residual, pre-FFN, HW)",
+                      x + TR_DEBUG_TOKEN * dim, dim);
+#endif
     }
 #else
     // Scalar / per-token: flash attention on the CPU, K_h/V_h_T slice copies.
@@ -1131,12 +1156,27 @@ void tr_vit_block_ddr(int8_t *x,
             tt = (seq_len - t0 < VIT_FFN_TOKEN_TILE) ? seq_len - t0 : VIT_FFN_TOKEN_TILE;
             for (tk = 0; tk < tt; tk++)
                 tr_rmsnorm(x + (t0 + tk) * dim, xn_tile + tk * dim, dim);
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+                _dbg_dump("xn_pre_ffn[token] (post pre-FFN RMSNorm, HW)",
+                          xn_tile + (TR_DEBUG_TOKEN - t0) * dim, dim);
+#endif
             tr_matmul_ws_hw(ddr_W_gate, xn_tile, ffn_h, tt, ffn_dim, dim,
                             cfg->ffn_gate_mult, cfg->ffn_gate_shift);
             for (tk = 0; tk < tt; tk++)
                 tr_gelu(ffn_h + tk * ffn_dim, ffn_h + tk * ffn_dim, ffn_dim);
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+                _dbg_dump("ffn_h[token] (post gate GELU, HW)",
+                          ffn_h + (TR_DEBUG_TOKEN - t0) * ffn_dim, ffn_dim);
+#endif
             tr_matmul_ws_hw(ddr_W_down, ffn_h, ffn_out, tt, dim, ffn_dim,
                             cfg->ffn_down_mult, cfg->ffn_down_shift);
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+                _dbg_dump("ffn_out[token] (post down-proj, HW, pre-residual)",
+                          ffn_out + (TR_DEBUG_TOKEN - t0) * dim, dim);
+#endif
             for (tk = 0; tk < tt; tk++)
                 tr_add(x + (t0 + tk) * dim, ffn_out + tk * dim, dim);
         }
