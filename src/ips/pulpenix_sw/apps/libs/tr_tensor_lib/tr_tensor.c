@@ -1063,8 +1063,14 @@ void tr_vit_block_ddr(int8_t *x,
                       qo_tile + (TR_DEBUG_TOKEN - t0) * dim, dim);
 #endif
 
-        for (int tk = 0; tk < tt; tk++)
+        for (int tk = 0; tk < tt; tk++) {
             tr_add(x + (t0 + tk) * dim, qo_tile + tk * dim, dim);
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && t0 + tk == TR_DEBUG_TOKEN)
+                _dbg_dump("x_immediate[token] (right after THIS token's tr_add)",
+                          x + TR_DEBUG_TOKEN * dim, dim);
+#endif
+        }
 
 #ifdef TR_DEEP_DEBUG
         if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
