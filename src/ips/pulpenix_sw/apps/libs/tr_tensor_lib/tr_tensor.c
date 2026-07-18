@@ -1077,12 +1077,22 @@ void tr_vit_block_ddr(int8_t *x,
                 head_out[hb + d] = out_h[d];
         }
 
+#ifdef TR_DEEP_DEBUG
+        if (_dbg_active && s == TR_DEBUG_TOKEN)
+            _dbg_dump("head_out[token] (post attention, all heads)", head_out, dim);
+#endif
+
         {
             int8_t proj[VIT_MAX_DIM];
             tr_matmul_ddr(ddr_W_O, head_out, proj, dim, dim,
                           cfg->oproj_mult, cfg->oproj_shift);
             tr_add(x + s * dim, proj, dim);
         }
+
+#ifdef TR_DEEP_DEBUG
+        if (_dbg_active && s == TR_DEBUG_TOKEN)
+            _dbg_dump("x[token] (post O-proj+residual, pre-FFN)", x + s * dim, dim);
+#endif
     }
 #endif // TR_USE_HW_MATMUL
 

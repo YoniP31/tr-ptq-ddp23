@@ -13,6 +13,8 @@ values the firmware should print for block 0, one token:
   V_buf[token]        post V-projection (W_V[0])
   Q_h_s[token] head0  post Q-projection, head 0 only (matches the firmware's
                       scalar-fallback dump, which is per-head)
+  head_out[token]     post attention, all heads concatenated (pre O-proj)
+  x[token] (pre-FFN)  post O-projection + residual, pre-FFN-RMSNorm
   x_out[token]        post full block 0 (attention + O-proj + FFN + both
                       residuals) -- the architectural regression check
 
@@ -34,7 +36,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "data"))
 from models.vit_tiny import (VitTinyWeights, VitTinyScales, VIT_TINY_CFG,
                              preprocess, extract_patches, patch_input_scale)
 from infra.tr_math_hw import rmsnorm_hw_batch
-from infra.quant import matmul_q
+from infra.quant import matmul_q, saturating_add
+from models.flash_attn import FlashAttnCfg, flash_attn_query
 from models.vit_block import VitBlockCfg, VitBlockWeights, forward as vit_block_forward
 from scales import SCALES
 
@@ -111,6 +114,29 @@ def main():
     V_tok = matmul_q(w8.W_V[0], X_norm, sc.proj_mult[0], sc.proj_shift[0])
     Q_h0 = matmul_q(w8.W_Q[0][0:head_dim, :], X_norm, sc.proj_mult[0], sc.proj_shift[0])
 
+    # Manually replicate the scalar-fallback path (matches tr_tensor.c's
+    # TR_USE_HW_MATMUL #else branch) through attention + O-proj + residual, so
+    # we can dump the same intermediate stages the firmware's [DEEPDBG] prints
+    # (bisects a mismatch between attention/O-proj vs. the FFN stage).
+    X_norm_all = np.stack([rmsnorm_hw_batch(x[s]) for s in range(cfg.seq_len)])
+    K_all = np.stack([matmul_q(w8.W_K[0], X_norm_all[s], sc.proj_mult[0], sc.proj_shift[0])
+                       for s in range(cfg.seq_len)])
+    V_all = np.stack([matmul_q(w8.W_V[0], X_norm_all[s], sc.proj_mult[0], sc.proj_shift[0])
+                       for s in range(cfg.seq_len)])
+    Q_tok_all_heads = matmul_q(w8.W_Q[0], X_norm_all[tok], sc.proj_mult[0], sc.proj_shift[0])
+
+    fa_cfg = FlashAttnCfg(seq_len=cfg.seq_len, head_dim=head_dim,
+                          score_mult=sc.score_mult[0], score_shift=sc.score_shift[0],
+                          attn_mult=sc.attn_mult[0], attn_shift=sc.attn_shift[0])
+    head_out = np.zeros(cfg.dim, dtype=np.int8)
+    for h in range(cfg.n_heads):
+        hb, he = h * head_dim, (h + 1) * head_dim
+        K_h, V_h_T = K_all[:, hb:he], V_all[:, hb:he].T
+        head_out[hb:he] = flash_attn_query(Q_tok_all_heads[hb:he], K_h, V_h_T, fa_cfg)
+
+    oproj = matmul_q(w8.W_O[0], head_out, sc.oproj_mult[0], sc.oproj_shift[0])
+    x_pre_ffn = saturating_add(x_in, oproj)
+
     # Full block 0 forward (attention over all tokens + O-proj + FFN), matching
     # the firmware's tr_vit_block_ddr end-to-end (no early return) — this is
     # the architectural regression check: bit-exact x_out[token] means every
@@ -137,6 +163,8 @@ def main():
     _dump("K_buf[token] (post K-proj)", K_tok)
     _dump("V_buf[token] (post V-proj)", V_tok)
     _dump("Q_h_s[token] head0 (post Q-proj)", Q_h0)
+    _dump("head_out[token] (post attention, all heads)", head_out)
+    _dump("x[token] (post O-proj+residual, pre-FFN)", x_pre_ffn)
     _dump("x_out[token] (post block: attn+oproj+ffn)", x_out)
 
 
