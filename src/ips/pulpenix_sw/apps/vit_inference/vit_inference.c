@@ -320,6 +320,13 @@ int main(void)
 #define _SEQ_LEN_RUN     VIT_SEQ_LEN
 #endif
 
+#ifdef TR_DEEP_DEBUG
+/* Deep-debug only ever inspects block 0 (see tr_vit_block_ddr's _dbg_active) —
+ * running blocks 1..11 afterwards is pure wasted time (~49.5s/block on FPGA). */
+#undef _N_BLOCKS_RUN
+#define _N_BLOCKS_RUN 1
+#endif
+
     /* ── Step 2–3: Patch extraction + embedding ──────────────────────────── */
     /* Enable the cycle counter in WRAP mode (see enable_cycle_count): 32-bit
      * end-start deltas are then valid for any phase shorter than 2^32 cycles

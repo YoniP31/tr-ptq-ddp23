@@ -1058,17 +1058,8 @@ void tr_vit_block_ddr(int8_t *x,
                           cfg->proj_mult, cfg->proj_shift);
 
 #ifdef TR_DEEP_DEBUG
-            if (_dbg_active && s == TR_DEBUG_TOKEN && h == 0) {
+            if (_dbg_active && s == TR_DEBUG_TOKEN && h == 0)
                 _dbg_dump("Q_h_s[token] head0 (post Q-proj)", Q_h_s, head_dim);
-                // Stop here: the rest of Phase 2 (195 more tokens' worth of
-                // per-token DDR-streamed matmul + O(seq_len) attention) and all
-                // of Phase 3 are unneeded for this dump and, under
-                // TR_SCALAR_FALLBACK, would take an impractical number of
-                // simulated cycles (the real-hardware equivalent was ~47s at
-                // 10MHz -- i.e. hundreds of millions of cycles -- per block).
-                bm_printf("[DEEPDBG] === stopping after token %d dump ===\n", TR_DEBUG_TOKEN);
-                return;
-            }
 #endif
 
             for (int t = 0; t < seq_len; t++)
@@ -1198,6 +1189,14 @@ void tr_vit_block_ddr(int8_t *x,
 #endif // TR_USE_HW_MATMUL
     }
     PH_ACC(ph_p3, _t0);
+
+#ifdef TR_DEEP_DEBUG
+    if (_dbg_active) {
+        _dbg_dump("x_out[token] (post block: attn+oproj+ffn)",
+                  x + TR_DEBUG_TOKEN * dim, dim);
+        bm_printf("[DEEPDBG] === stopping after block 0 ===\n");
+    }
+#endif
 
 #ifdef TR_PROFILE_PHASES
     // Per-block breakdown (cycles).  attn = CPU flash attention; kvbuild = the

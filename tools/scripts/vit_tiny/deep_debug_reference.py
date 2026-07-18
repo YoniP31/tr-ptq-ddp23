@@ -13,6 +13,8 @@ values the firmware should print for block 0, one token:
   V_buf[token]        post V-projection (W_V[0])
   Q_h_s[token] head0  post Q-projection, head 0 only (matches the firmware's
                       scalar-fallback dump, which is per-head)
+  x_out[token]        post full block 0 (attention + O-proj + FFN + both
+                      residuals) -- the architectural regression check
 
 Compare this script's output against the firmware's [DEEPDBG] lines from a
 sim run built with -DTR_DEEP_DEBUG -DTR_SCALAR_FALLBACK (see
@@ -33,6 +35,7 @@ from models.vit_tiny import (VitTinyWeights, VitTinyScales, VIT_TINY_CFG,
                              preprocess, extract_patches, patch_input_scale)
 from infra.tr_math_hw import rmsnorm_hw_batch
 from infra.quant import matmul_q
+from models.vit_block import VitBlockCfg, VitBlockWeights, forward as vit_block_forward
 from scales import SCALES
 
 W_DIR = os.path.join(ROOT, "tools", "data", "vit_tiny")
@@ -108,12 +111,33 @@ def main():
     V_tok = matmul_q(w8.W_V[0], X_norm, sc.proj_mult[0], sc.proj_shift[0])
     Q_h0 = matmul_q(w8.W_Q[0][0:head_dim, :], X_norm, sc.proj_mult[0], sc.proj_shift[0])
 
+    # Full block 0 forward (attention over all tokens + O-proj + FFN), matching
+    # the firmware's tr_vit_block_ddr end-to-end (no early return) — this is
+    # the architectural regression check: bit-exact x_out[token] means every
+    # stage (RMSNorm, Q/K/V-proj, flash attention, O-proj, GELU FFN, residuals)
+    # integrates correctly against the RTL-verified primitives.
+    block_cfg = VitBlockCfg(
+        seq_len=cfg.seq_len, dim=cfg.dim, n_heads=cfg.n_heads, ffn_dim=cfg.ffn_dim,
+        proj_mult=sc.proj_mult[0], proj_shift=sc.proj_shift[0],
+        score_mult=sc.score_mult[0], score_shift=sc.score_shift[0],
+        attn_mult=sc.attn_mult[0], attn_shift=sc.attn_shift[0],
+        oproj_mult=sc.oproj_mult[0], oproj_shift=sc.oproj_shift[0],
+        ffn_gate_mult=sc.ffn_gate_mult[0], ffn_gate_shift=sc.ffn_gate_shift[0],
+        ffn_down_mult=sc.ffn_down_mult[0], ffn_down_shift=sc.ffn_down_shift[0],
+    )
+    block_weights = VitBlockWeights(
+        W_Q=w8.W_Q[0], W_K=w8.W_K[0], W_V=w8.W_V[0], W_O=w8.W_O[0],
+        W_gate=w8.W_gate[0], W_down=w8.W_down[0],
+    )
+    x_out = vit_block_forward(x, block_weights, block_cfg)[tok]
+
     print(f"=== deep_debug_reference: block 0, token {tok}, dim={cfg.dim} ===")
     _dump("x_in[token]  (pre-RMSNorm)", x_in)
     _dump("X_norm[token] (post-RMSNorm)", X_norm)
     _dump("K_buf[token] (post K-proj)", K_tok)
     _dump("V_buf[token] (post V-proj)", V_tok)
     _dump("Q_h_s[token] head0 (post Q-proj)", Q_h0)
+    _dump("x_out[token] (post block: attn+oproj+ffn)", x_out)
 
 
 if __name__ == "__main__":
