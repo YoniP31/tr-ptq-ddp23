@@ -861,6 +861,9 @@ void tr_vit_block_ddr(int8_t *x,
     static int8_t probs_tile   [ATTN_TILE * ATTN_SEQ_PAD];   // 6.4 KB
     static int8_t attn_out_tile[ATTN_TILE * VIT_MAX_HEAD];   // 2 KB
     static int8_t head_out_tile[ATTN_TILE * VIT_MAX_DIM];    // 6.1 KB
+    // Q-proj output (all heads, weight-stationary), then reused for O-proj
+    // output once the per-head loop is done with it (never live at once).
+    static int8_t qo_tile      [ATTN_TILE * VIT_MAX_DIM];    // 6.1 KB
 #else
     static int8_t K_h    [VIT_MAX_SEQ * VIT_MAX_HEAD];
     static int8_t V_h_T  [VIT_MAX_HEAD * VIT_MAX_SEQ];
@@ -964,29 +967,32 @@ void tr_vit_block_ddr(int8_t *x,
 
     // ── Phase 2: Q projections + attention + output projection. ──────────────
 #ifdef TR_USE_HW_MATMUL
-    // Hardware attention, token-tiled.  Per head: Q-proj (HW, per token) →
-    // scores (CPU dot on K_buf) → row softmax (CPU) → value-projection AV on the
+    // Hardware attention, token-tiled.  Q-proj and O-proj are weight-stationary
+    // (one DDR stream of the whole tile, like K/V-proj in Phase 1) → scores
+    // (CPU dot on K_buf) → row softmax (CPU) → value-projection AV on the
     // MAC array (Vᵀ weight-stationary per tile).  Removes the int64 flash inner
     // loop and the K_h/V_h_T copies.  softmax_row → AV matches tr_flash_attn_query
-    // within ±1 LSB.  Q and O projections remain per-token (the next lever).
+    // within ±1 LSB.
     for (int t0 = 0; t0 < seq_len; t0 += ATTN_TILE) {
         int tt = (seq_len - t0 < ATTN_TILE) ? seq_len - t0 : ATTN_TILE;
+
+        // Q-proj, weight-stationary: streams W_Q from DDR ONCE for the whole
+        // tile (all tt tokens, all heads at once via dim=192), instead of the
+        // old tt-per-head-per-tile re-streams of the same weight slice. Was
+        // the single biggest hotspot (~31% of block time).
+        _t0 = PH_NOW();
+        tr_matmul_ws_hw(ddr_W_Q, X_norm + t0 * dim, qo_tile, tt, dim, dim,
+                        cfg->proj_mult, cfg->proj_shift);
+        PH_ACC(ph_qproj, _t0);
 
         for (h = 0; h < n_heads; h++) {
             int hb = h * head_dim;
             int32_t mult_tile[ATTN_TILE];   // per-token AV normalisation multipliers
 
             for (int tk = 0; tk < tt; tk++) {
-                const int8_t *xn = X_norm + (t0 + tk) * dim;
-                int8_t  Q_h_s[VIT_MAX_HEAD];
+                const int8_t *Q_h_s = qo_tile + tk * dim + hb;
                 int8_t  scr  [VIT_MAX_SEQ];
                 int8_t *prow = probs_tile + tk * ATTN_SEQ_PAD;
-
-                _t0 = PH_NOW();
-                tr_matmul_ddr(ddr_W_Q + (uint32_t)hb * (uint32_t)dim,
-                              xn, Q_h_s, head_dim, dim,
-                              cfg->proj_mult, cfg->proj_shift);
-                PH_ACC(ph_qproj, _t0);
 
                 // scores (CPU) → max-normalized weights + per-token AV multiplier
                 _t0 = PH_NOW();
@@ -1030,15 +1036,16 @@ void tr_vit_block_ddr(int8_t *x,
                     head_out_tile[tk * dim + hb + d] = attn_out_tile[tk * head_dim + d];
         }
 
-        // Output projection + residual (per token; HW per-token — next lever).
-        for (int tk = 0; tk < tt; tk++) {
-            int8_t proj[VIT_MAX_DIM];
-            _t0 = PH_NOW();
-            tr_matmul_ddr(ddr_W_O, head_out_tile + tk * dim, proj, dim, dim,
-                          cfg->oproj_mult, cfg->oproj_shift);
-            PH_ACC(ph_oproj, _t0);
-            tr_add(x + (t0 + tk) * dim, proj, dim);
-        }
+        // Output projection, weight-stationary: same trick as Q-proj above --
+        // one DDR stream of W_O for the whole tile instead of tt per-token
+        // streams (was the #2 hotspot, ~31% of block time). qo_tile is safe
+        // to reuse here: the per-head loop above is done reading it.
+        _t0 = PH_NOW();
+        tr_matmul_ws_hw(ddr_W_O, head_out_tile, qo_tile, tt, dim, dim,
+                        cfg->oproj_mult, cfg->oproj_shift);
+        PH_ACC(ph_oproj, _t0);
+        for (int tk = 0; tk < tt; tk++)
+            tr_add(x + (t0 + tk) * dim, qo_tile + tk * dim, dim);
     }
 #else
     // Scalar / per-token: flash attention on the CPU, K_h/V_h_T slice copies.
