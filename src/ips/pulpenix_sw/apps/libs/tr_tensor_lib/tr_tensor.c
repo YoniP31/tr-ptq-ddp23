@@ -1206,6 +1206,12 @@ void tr_vit_block_ddr(int8_t *x,
             for (tk = 0; tk < tt; tk++)
                 tr_add(x + (t0 + tk) * dim, ffn_out_tile + tk * dim, dim);
 
+#ifdef TR_DEEP_DEBUG
+            if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
+                _dbg_dump("x_out_immediate[token] (right after residual add, same tile)",
+                          x + TR_DEBUG_TOKEN * dim, dim);
+#endif
+
 #ifdef TR_VIT_DEBUG
             if (t0 == 0)
                 bm_printf("[TRDBG] tok0 ffn_h[:4]=%d %d %d %d  ffn_out[:4]=%d %d %d %d\n",
