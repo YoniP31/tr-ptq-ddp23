@@ -126,7 +126,7 @@ def main():
     print(f"[gen_image] wrote image_hex.txt ({N_PATCH*PATCH_PIX} bytes) to app + data dirs")
     print(f"[gen_image] float  top5     : {top5(forward_float(img, wf))}")
     print(f"[gen_image] int8   top5     : {top5(forward_int8(img, w8, sc, patch_scale_x=scale_x))}")
-    print(f"[gen_image] → firmware class should track the int8 top-1 (input-dependent).")
+    print(f"[gen_image] -> firmware class should track the int8 top-1 (input-dependent).")
 
 
 if __name__ == "__main__":

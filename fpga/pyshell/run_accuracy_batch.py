@@ -43,6 +43,14 @@ RESULT_RE = re.compile(
     r"\[RESULT\] Best of first \d+ classes: class (\d+) \(score: (-?\d+)\)"
 )
 
+# Force UTF-8 for every subprocess this script launches. On Windows, a child
+# process's stdout encoding falls back to the system codepage (cp1252) when
+# it isn't attached to a real console (e.g. piped via subprocess.run(...,
+# text=True), as both gen_image() and run_inference() do below) -- any
+# non-ASCII character in a print() anywhere down that chain (gen_image.py,
+# pulp_pyshell.py, or anything they import) then raises UnicodeEncodeError.
+_SUBPROCESS_ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+
 
 def load_labels(labels_path, images_dir, n):
     rows = []
@@ -59,7 +67,7 @@ def gen_image(image_path):
     existing host-side quantization tool -- not reimplemented here."""
     proc = subprocess.run(
         ["python", GEN_IMAGE_PY, "--image", image_path],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", env=_SUBPROCESS_ENV,
     )
     if proc.returncode != 0:
         raise RuntimeError(f"gen_image.py failed for {image_path}:\n{proc.stderr}")
@@ -71,10 +79,11 @@ def run_inference(timeout_seconds, log_path):
     so timeout should be set comfortably above the observed inference time."""
     proc = subprocess.run(
         ["python", PULP_PYSHELL_PY, str(timeout_seconds)],
-        capture_output=True, text=True, cwd=os.getcwd(),
+        capture_output=True, text=True, encoding="utf-8", cwd=os.getcwd(),
+        env=_SUBPROCESS_ENV,
     )
     output = proc.stdout + "\n" + proc.stderr
-    with open(log_path, "w") as f:
+    with open(log_path, "w", encoding="utf-8") as f:
         f.write(output)
     return output
 
@@ -105,7 +114,7 @@ def main():
           f"estimated {len(rows) * args.timeout / 60:.1f} min max\n")
 
     n_correct = 0
-    with open(args.out, "w", newline="") as out_f:
+    with open(args.out, "w", newline="", encoding="utf-8") as out_f:
         writer = csv.writer(out_f)
         writer.writerow(["image", "ground_truth_class", "ground_truth_name",
                           "predicted_class", "predicted_name", "score", "correct"])
