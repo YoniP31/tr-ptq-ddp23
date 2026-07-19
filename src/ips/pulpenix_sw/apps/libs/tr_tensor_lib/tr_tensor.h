@@ -108,6 +108,12 @@ void tr_sw_layernorm(const int8_t *x, int8_t *out, int n,
 // OP_SCALE_* arrays (the bias-owning op's own output scale).
 void tr_sw_add_bias(int8_t *y, const float *bias, int n, float scale);
 
+// Same as tr_sw_add_bias, but streams the (n,) float32 bias from a DDR byte
+// address in small chunks instead of requiring it preloaded into TCDM --
+// use this when the bias array would otherwise need to stay resident
+// alongside other per-block buffers (see tr_vit_block_ddr's TCDM budget).
+void tr_sw_add_bias_ddr(int8_t *y, uint32_t ddr_bias_addr, int n, float scale);
+
 // ── ViT encoder block (reusable, multi-layer) ────────────────────────────────
 
 // Dimensions and quantization scales for one ViT encoder block.

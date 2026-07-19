@@ -1,7 +1,6 @@
 #include "tr_tensor.h"
 #include <ddr_lib.h>
 #include <bm_printf.h>
-#include <math.h>
 
 // Per-phase profiling of tr_vit_block_ddr.  Build with -DTR_PROFILE_PHASES to
 // print, per encoder block, the cycles spent in each sub-phase (rmsnorm+K/V,
@@ -816,6 +815,22 @@ static void _attn_av_hw(const int8_t *Vbase, int vstride,
     }
 }
 
+// Self-contained inverse square root (Quake III fast-inverse-sqrt + two
+// Newton-Raphson refinement steps) -- this bare-metal riscv32 toolchain does
+// not link libm, so sqrtf/1.0f/sqrtf(x) is unavailable (undefined reference
+// at link time). Pure float arithmetic + one bit-reinterpret, no library call.
+static float _rsqrtf(float x)
+{
+    union { float f; uint32_t i; } conv;
+    float xhalf = 0.5f * x;
+    conv.f = x;
+    conv.i = 0x5f3759dfu - (conv.i >> 1);
+    float y = conv.f;
+    y = y * (1.5f - xhalf * y * y);
+    y = y * (1.5f - xhalf * y * y);
+    return y;
+}
+
 // ── Software LayerNorm + bias-add ────────────────────────────────────────────
 // Computed on the RISC-V core, NOT the XBOX HW sequencer -- the hardware only
 // has an RMSNorm-per-8-group primitive (tr_rmsnorm, no mean-subtraction, no
@@ -846,7 +861,7 @@ void tr_sw_layernorm(const int8_t *x, int8_t *out, int n,
     }
     var /= (float)n;
 
-    float inv_std = 1.0f / sqrtf(var + 1e-6f);
+    float inv_std = _rsqrtf(var + 1e-6f);
     for (i = 0; i < n; i++) {
         float y = ((float)x[i] - mean) * inv_std * weight[i] + bias[i];
         float q = y / out_scale;
@@ -876,6 +891,32 @@ static inline void _ddr_read_f32(float *dst, uint32_t ddr_addr, int n)
 {
     load_from_ddr((volatile unsigned int *)dst, (volatile unsigned int)ddr_addr,
                   n, 0);
+}
+
+// Same as tr_sw_add_bias, but streams the bias from DDR in small chunks
+// instead of requiring the caller to keep the whole (n,) float array
+// resident in TCDM -- keeps the per-block bias data footprint small (a few
+// hundred bytes of stack instead of several KB of static .bss; see
+// tr_vit_block_ddr's TCDM budget comment).
+void tr_sw_add_bias_ddr(int8_t *y, uint32_t ddr_bias_addr, int n, float scale)
+{
+    float chunk[32];
+    int done = 0;
+    while (done < n) {
+        int c = (n - done < 32) ? (n - done) : 32;
+        load_from_ddr((volatile unsigned int *)chunk,
+                      (volatile unsigned int)(ddr_bias_addr + (uint32_t)done * 4u),
+                      c, 0);
+        for (int i = 0; i < c; i++) {
+            float v = (float)y[done + i] * scale + chunk[i];
+            float q = v / scale;
+            int32_t qi = (int32_t)(q >= 0.0f ? q + 0.5f : q - 0.5f);
+            if (qi > 127) qi = 127;
+            if (qi < -128) qi = -128;
+            y[done + i] = (int8_t)qi;
+        }
+        done += c;
+    }
 }
 
 // ── tr_vit_block_ddr ──────────────────────────────────────────────────────────
@@ -932,13 +973,15 @@ void tr_vit_block_ddr(int8_t *x,
     static int8_t V_h_T  [VIT_MAX_HEAD * VIT_MAX_SEQ];
     static int8_t head_out[VIT_MAX_DIM];
 #endif
-    // Software LayerNorm affine params + linear-layer biases, streamed from
-    // DDR once per block (small: ~7 KB total). See TrVitBlockCfg's ddr_norm1_w
-    // etc and tr_sw_layernorm/tr_sw_add_bias above.
-    static float norm1_w[VIT_MAX_DIM], norm1_b[VIT_MAX_DIM];
-    static float norm2_w[VIT_MAX_DIM], norm2_b[VIT_MAX_DIM];
-    static float b_Q[VIT_MAX_DIM], b_K[VIT_MAX_DIM], b_V[VIT_MAX_DIM], b_O[VIT_MAX_DIM];
-    static float b_gate[4 * 192], b_down[VIT_MAX_DIM];   // ffn_dim <= 768 = 4*192
+    // Software LayerNorm affine params: norm1 (Phase 1) and norm2 (Phase 3)
+    // never need to be resident at the same time, so they share one pair of
+    // buffers, reloaded at the top of Phase 3 (see below). Linear-layer
+    // biases are streamed from DDR on demand via tr_sw_add_bias_ddr instead
+    // of kept resident -- keeps this function's added TCDM footprint to
+    // ~1.5 KB instead of ~10 KB (see docs/known_issues.md: an earlier version
+    // that kept everything resident overflowed the 192 KB TCDM budget into
+    // the stack region on a real build).
+    static float norm_w[VIT_MAX_DIM], norm_b[VIT_MAX_DIM];
 
     const int seq_len  = cfg->seq_len;
     const int dim      = cfg->dim;
@@ -947,16 +990,8 @@ void tr_vit_block_ddr(int8_t *x,
     const int head_dim = dim / n_heads;
     int s, h, d, r, c, m, rm;
 
-    _ddr_read_f32(norm1_w, cfg->ddr_norm1_w, dim);
-    _ddr_read_f32(norm1_b, cfg->ddr_norm1_b, dim);
-    _ddr_read_f32(norm2_w, cfg->ddr_norm2_w, dim);
-    _ddr_read_f32(norm2_b, cfg->ddr_norm2_b, dim);
-    _ddr_read_f32(b_Q, cfg->ddr_b_Q, dim);
-    _ddr_read_f32(b_K, cfg->ddr_b_K, dim);
-    _ddr_read_f32(b_V, cfg->ddr_b_V, dim);
-    _ddr_read_f32(b_O, cfg->ddr_b_O, dim);
-    _ddr_read_f32(b_gate, cfg->ddr_b_gate, ffn_dim);
-    _ddr_read_f32(b_down, cfg->ddr_b_down, dim);
+    _ddr_read_f32(norm_w, cfg->ddr_norm1_w, dim);
+    _ddr_read_f32(norm_b, cfg->ddr_norm1_b, dim);
 
     uint32_t ph_p1 = 0, ph_qproj = 0, ph_kvbuild = 0,
              ph_attn = 0, ph_oproj = 0, ph_p3 = 0, _t0;
@@ -981,7 +1016,7 @@ void tr_vit_block_ddr(int8_t *x,
         // Compute X_norm[s] = LayerNorm(x[s]) for all tokens
         for (s = 0; s < seq_len; s++)
             tr_sw_layernorm(x + s * dim, X_norm + s * dim, dim,
-                             norm1_w, norm1_b, cfg->ln1_scale);
+                             norm_w, norm_b, cfg->ln1_scale);
 
 #ifdef TR_DEEP_DEBUG
         if (_dbg_active) {
@@ -1006,8 +1041,8 @@ void tr_vit_block_ddr(int8_t *x,
         tr_matmul_ws_hw(ddr_W_V, X_norm, V_buf, seq_len, dim, dim,
                         cfg->proj_mult, cfg->proj_shift);
         for (s = 0; s < seq_len; s++) {
-            tr_sw_add_bias(K_buf + s * dim, b_K, dim, cfg->proj_scale);
-            tr_sw_add_bias(V_buf + s * dim, b_V, dim, cfg->proj_scale);
+            tr_sw_add_bias_ddr(K_buf + s * dim, cfg->ddr_b_K, dim, cfg->proj_scale);
+            tr_sw_add_bias_ddr(V_buf + s * dim, cfg->ddr_b_V, dim, cfg->proj_scale);
         }
 #else
         // K[s] = matmul(W_K, X_norm[s])  — stream W_K once for all s
@@ -1042,8 +1077,8 @@ void tr_vit_block_ddr(int8_t *x,
             }
         }
         for (s = 0; s < seq_len; s++) {
-            tr_sw_add_bias(K_buf + s * dim, b_K, dim, cfg->proj_scale);
-            tr_sw_add_bias(V_buf + s * dim, b_V, dim, cfg->proj_scale);
+            tr_sw_add_bias_ddr(K_buf + s * dim, cfg->ddr_b_K, dim, cfg->proj_scale);
+            tr_sw_add_bias_ddr(V_buf + s * dim, cfg->ddr_b_V, dim, cfg->proj_scale);
         }
 #endif // TR_USE_HW_MATMUL
     }
@@ -1075,7 +1110,7 @@ void tr_vit_block_ddr(int8_t *x,
         tr_matmul_ws_hw(ddr_W_Q, X_norm + t0 * dim, qo_tile, tt, dim, dim,
                         cfg->proj_mult, cfg->proj_shift);
         for (int tk = 0; tk < tt; tk++)
-            tr_sw_add_bias(qo_tile + tk * dim, b_Q, dim, cfg->proj_scale);
+            tr_sw_add_bias_ddr(qo_tile + tk * dim, cfg->ddr_b_Q, dim, cfg->proj_scale);
         PH_ACC(ph_qproj, _t0);
 
 #ifdef TR_DEEP_DEBUG
@@ -1149,7 +1184,7 @@ void tr_vit_block_ddr(int8_t *x,
         tr_matmul_ws_hw(ddr_W_O, head_out_tile, qo_tile, tt, dim, dim,
                         cfg->oproj_mult, cfg->oproj_shift);
         for (int tk = 0; tk < tt; tk++)
-            tr_sw_add_bias(qo_tile + tk * dim, b_O, dim, cfg->oproj_scale);
+            tr_sw_add_bias_ddr(qo_tile + tk * dim, cfg->ddr_b_O, dim, cfg->oproj_scale);
         PH_ACC(ph_oproj, _t0);
 
 #ifdef TR_DEEP_DEBUG
@@ -1189,7 +1224,7 @@ void tr_vit_block_ddr(int8_t *x,
                           xn, Q_h_s,
                           head_dim, dim,
                           cfg->proj_mult, cfg->proj_shift);
-            tr_sw_add_bias(Q_h_s, b_Q + hb, head_dim, cfg->proj_scale);
+            tr_sw_add_bias_ddr(Q_h_s, cfg->ddr_b_Q + (uint32_t)hb * 4u, head_dim, cfg->proj_scale);
 
 #ifdef TR_DEEP_DEBUG
             if (_dbg_active && s == TR_DEBUG_TOKEN && h == 0)
@@ -1220,7 +1255,7 @@ void tr_vit_block_ddr(int8_t *x,
             int8_t proj[VIT_MAX_DIM];
             tr_matmul_ddr(ddr_W_O, head_out, proj, dim, dim,
                           cfg->oproj_mult, cfg->oproj_shift);
-            tr_sw_add_bias(proj, b_O, dim, cfg->oproj_scale);
+            tr_sw_add_bias_ddr(proj, cfg->ddr_b_O, dim, cfg->oproj_scale);
             tr_add(x + s * dim, proj, dim);
         }
 
@@ -1243,6 +1278,11 @@ void tr_vit_block_ddr(int8_t *x,
     // The per-element math (accumulation order, GELU, quant) is identical to the
     // old per-token path, so the result is bit-for-bit unchanged.
     {
+        // norm_w/norm_b currently hold norm1 (Phase 1 is done with them) --
+        // reload as norm2 for this phase's LayerNorm (see the shared-buffer
+        // note where norm_w/norm_b are declared).
+        _ddr_read_f32(norm_w, cfg->ddr_norm2_w, dim);
+        _ddr_read_f32(norm_b, cfg->ddr_norm2_b, dim);
 #ifdef TR_USE_HW_MATMUL
         // Hardware, weight-stationary, token-tiled (T = VIT_FFN_TOKEN_TILE):
         // stage each W_gate / W_down row-block into SRAM once and fire all T
@@ -1259,7 +1299,7 @@ void tr_vit_block_ddr(int8_t *x,
             tt = (seq_len - t0 < VIT_FFN_TOKEN_TILE) ? seq_len - t0 : VIT_FFN_TOKEN_TILE;
             for (tk = 0; tk < tt; tk++)
                 tr_sw_layernorm(x + (t0 + tk) * dim, xn_tile + tk * dim, dim,
-                                 norm2_w, norm2_b, cfg->ln2_scale);
+                                 norm_w, norm_b, cfg->ln2_scale);
 #ifdef TR_DEEP_DEBUG
             if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
                 _dbg_dump("xn_pre_ffn[token] (post pre-FFN LayerNorm, HW)",
@@ -1268,7 +1308,7 @@ void tr_vit_block_ddr(int8_t *x,
             tr_matmul_ws_hw(ddr_W_gate, xn_tile, ffn_h, tt, ffn_dim, dim,
                             cfg->ffn_gate_mult, cfg->ffn_gate_shift);
             for (tk = 0; tk < tt; tk++) {
-                tr_sw_add_bias(ffn_h + tk * ffn_dim, b_gate, ffn_dim, cfg->ffn_gate_scale);
+                tr_sw_add_bias_ddr(ffn_h + tk * ffn_dim, cfg->ddr_b_gate, ffn_dim, cfg->ffn_gate_scale);
                 tr_gelu(ffn_h + tk * ffn_dim, ffn_h + tk * ffn_dim, ffn_dim);
             }
 #ifdef TR_DEEP_DEBUG
@@ -1279,7 +1319,7 @@ void tr_vit_block_ddr(int8_t *x,
             tr_matmul_ws_hw(ddr_W_down, ffn_h, ffn_out, tt, dim, ffn_dim,
                             cfg->ffn_down_mult, cfg->ffn_down_shift);
             for (tk = 0; tk < tt; tk++)
-                tr_sw_add_bias(ffn_out + tk * dim, b_down, dim, cfg->ffn_down_scale);
+                tr_sw_add_bias_ddr(ffn_out + tk * dim, cfg->ddr_b_down, dim, cfg->ffn_down_scale);
 #ifdef TR_DEEP_DEBUG
             if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
                 _dbg_dump("ffn_out[token] (post down-proj, HW, pre-residual)",
@@ -1300,7 +1340,7 @@ void tr_vit_block_ddr(int8_t *x,
             // Pre-FFN LayerNorm (software) for the tile
             for (tk = 0; tk < tt; tk++)
                 tr_sw_layernorm(x + (t0 + tk) * dim, xn_tile + tk * dim, dim,
-                                 norm2_w, norm2_b, cfg->ln2_scale);
+                                 norm_w, norm_b, cfg->ln2_scale);
 
 #ifdef TR_DEEP_DEBUG
             if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
@@ -1330,7 +1370,7 @@ void tr_vit_block_ddr(int8_t *x,
                 }
             }
             for (tk = 0; tk < tt; tk++) {
-                tr_sw_add_bias(ffn_h + tk * ffn_dim, b_gate, ffn_dim, cfg->ffn_gate_scale);
+                tr_sw_add_bias_ddr(ffn_h + tk * ffn_dim, cfg->ddr_b_gate, ffn_dim, cfg->ffn_gate_scale);
                 tr_gelu(ffn_h + tk * ffn_dim, ffn_h + tk * ffn_dim, ffn_dim);
             }
 
@@ -1358,7 +1398,7 @@ void tr_vit_block_ddr(int8_t *x,
                 }
             }
             for (tk = 0; tk < tt; tk++)
-                tr_sw_add_bias(ffn_out_tile + tk * dim, b_down, dim, cfg->ffn_down_scale);
+                tr_sw_add_bias_ddr(ffn_out_tile + tk * dim, cfg->ddr_b_down, dim, cfg->ffn_down_scale);
 
 #ifdef TR_DEEP_DEBUG
             if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)

@@ -355,10 +355,7 @@ int main(void)
     bm_printf("[PATCH] Embedding %d patch(es)...\n", _N_PATCHES_RUN);
     {
         int8_t patch[VIT_PATCH_PIXELS];    /* 768 B on stack */
-        static float patch_b[VIT_DIM];     /* 768 B, loaded once below */
         int n_done = 0;
-
-        _ddr_read((void *)patch_b, DDR_ADDR_PATCH_B, VIT_DIM);
 
         for (ph = 0; ph < VIT_N_PATCH_ROWS && n_done < _N_PATCHES_RUN; ph++) {
             for (pw = 0; pw < VIT_N_PATCH_ROWS && n_done < _N_PATCHES_RUN; pw++) {
@@ -376,8 +373,10 @@ int main(void)
                               VIT_DIM, VIT_PATCH_PIXELS,
                               PATCH_MULT, PATCH_SHIFT);
                 /* Bias-add (software, RISC-V core) -- previously omitted
-                 * entirely, see docs/known_issues.md. */
-                tr_sw_add_bias(&X(tok, 0), patch_b, VIT_DIM, OP_SCALE_PATCH_EMBED);
+                 * entirely, see docs/known_issues.md. Streamed from DDR
+                 * (not preloaded) to keep this app's added TCDM footprint
+                 * small -- see tr_vit_block_ddr's TCDM budget note. */
+                tr_sw_add_bias_ddr(&X(tok, 0), DDR_ADDR_PATCH_B, VIT_DIM, OP_SCALE_PATCH_EMBED);
                 n_done++;
             }
         }
