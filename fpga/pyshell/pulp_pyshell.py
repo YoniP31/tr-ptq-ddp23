@@ -40,7 +40,9 @@ class pyShell :
         self.masterAccessActive = False
         self.socFgetHexF_load_done = 0
         self.socFgetHexF_byte_count = 0
-        self.ddr_load_t0 = None   # wall-clock start of the current DDR file load
+        self.ddr_load_t0 = None          # wall-clock start of the current DDR file load
+        self.ddr_load_total_time = 0.0   # sum of all completed loads' durations this run
+        self.ddr_load_last_pct_logged = -1   # last whole-percent we emitted a newline-logged line for
 
 
       
@@ -260,7 +262,7 @@ def _fmt_hms(seconds) :
     return "%d:%02d:%02d" % (seconds // 3600, (seconds % 3600) // 60, seconds % 60)
 
 def _render_load_bar(frac, done_bytes, total_bytes, elapsed, width=40) :
-    # In-place single-line progress bar (carriage return, no external deps).
+    # In-place single-line progress bar (carriage return) for interactive use.
     if   frac < 0.0 : frac = 0.0
     elif frac > 1.0 : frac = 1.0
     filled = int(width * frac)
@@ -270,6 +272,19 @@ def _render_load_bar(frac, done_bytes, total_bytes, elapsed, width=40) :
                      % (bar, frac * 100.0, done_bytes / 1e6, total_bytes / 1e6,
                         _fmt_hms(elapsed), _fmt_hms(eta)))
     sys.stdout.flush()
+
+    # Also emit a plain newline-terminated line every 5% -- \r in-place updates
+    # collapse into one unreadable blob when captured non-interactively (e.g.
+    # subprocess.run(capture_output=True) writing straight to a log file, as
+    # run_accuracy_batch.py does), so this is the only progress visible there.
+    pct = int(frac * 100.0)
+    step = (pct // 5) * 5
+    if step != pySh.ddr_load_last_pct_logged :
+        pySh.ddr_load_last_pct_logged = step
+        print("[DDR LOAD] %5.1f%%  (%.1f/%.1f MB)  %s elapsed  ETA %s"
+              % (frac * 100.0, done_bytes / 1e6, total_bytes / 1e6,
+                 _fmt_hms(elapsed), _fmt_hms(eta)))
+        sys.stdout.flush()
 
 #------------------------------------------------------------------------------------------
 
@@ -354,7 +369,16 @@ def socStartFgetHexF(file_id, num_bytes , buf_addr) :
         if fpos >= fsize :
             sys.stdout.write("\n")
             sys.stdout.flush()
+            print("[DDR LOAD] 100.0%%  (%.1f MB) complete" % (fsize / 1e6))
+            sys.stdout.flush()
+            # This load's wall-clock time doesn't count against the overall
+            # TIME_LIMIT_SECONDS budget (see the main loop below) -- a full
+            # weight reload (~15-20 min) would otherwise exceed a timeout
+            # sized for inference alone and get killed mid-load, forcing a
+            # retry that never makes progress (see docs/known_issues.md).
+            pySh.ddr_load_total_time += time.time() - pySh.ddr_load_t0
             pySh.ddr_load_t0 = None   # reset for the next load
+            pySh.ddr_load_last_pct_logged = -1
     except Exception :
         pass
     pySh.socFgetHexF_load_done = 1 ;
@@ -480,9 +504,20 @@ start_time = time.time()
 
 while (True) :
 
-   if (time.time()-start_time) > TIME_LIMIT_SECONDS :
-     print("\n\n ERROR: Execution exceeded time-limit %.3f seconds" % TIME_LIMIT_SECONDS) 
-     print(" Check program or adjust time-limit\n\n")      
+   # DDR weight/image loads don't count against the timeout -- a full weight
+   # reload can take much longer than TIME_LIMIT_SECONDS is sized for
+   # (inference time), and killing it mid-load just forces an endless retry
+   # loop that never finishes loading. Exclude both completed loads
+   # (ddr_load_total_time) and any load currently in progress.
+   ddr_excluded = pySh.ddr_load_total_time
+   if pySh.ddr_load_t0 is not None :
+     ddr_excluded += time.time() - pySh.ddr_load_t0
+   elapsed_excl_ddr = (time.time()-start_time) - ddr_excluded
+
+   if elapsed_excl_ddr > TIME_LIMIT_SECONDS :
+     print("\n\n ERROR: Execution exceeded time-limit %.3f seconds (excluding %.1fs of DDR loads)"
+           % (TIME_LIMIT_SECONDS, ddr_excluded))
+     print(" Check program or adjust time-limit\n\n")
      exit()
 
    pySh.pyShIterate(1)
