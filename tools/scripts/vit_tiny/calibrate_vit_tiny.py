@@ -98,19 +98,32 @@ def derive_requant_typical(median_int32: float, target_median_abs: float) -> tup
 
 # ── Calibration ───────────────────────────────────────────────────────────────
 
-def calibrate(n_calib: int = 64, residual_target_median: float = 24.0) -> dict:
+def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
+             residual_target_percentile: float = 15.0) -> dict:
     """
     Run n_calib random images through the timm model; derive per-layer scales.
 
-    residual_target_median: target median |value| for ops writing into the
-        residual stream (patch embed, O-proj, FFN-down) — see
-        derive_requant_typical(). ~24 keeps per-8-group Σx² comfortably above
-        the hardware RMSNorm's ~3000 valid-range floor (8 * 24^2 ≈ 4600) while
-        still allowing outlier channels to saturate. Tune with
-        eval_calibration.py if the collapse fraction is still high.
+    residual_target_median: target |value| for ops writing into the residual
+        stream (patch embed, O-proj, FFN-down) — see derive_requant_typical().
+        ~24 keeps per-8-group Σx² comfortably above the hardware RMSNorm's
+        ~3000 valid-range floor (8 * 24^2 ≈ 4600) while still allowing outlier
+        channels to saturate.
+    residual_target_percentile: which percentile of |y| gets mapped to
+        residual_target_median. Originally hardcoded to the median (p=50) --
+        but targeting the median guarantees, by definition, that ~half of all
+        groups fall BELOW the target and therefore below RMSNorm's floor.
+        Measured with p=50: 62-88% collapse in the earliest layers
+        (eval_calibration.py). Targeting a lower percentile instead (more of
+        the distribution's mass placed above the target) trades away some
+        headroom for large channels in exchange for far fewer groups
+        collapsing to zero. Tune with eval_calibration.py's per-layer
+        collapse-fraction report if it's still too high (lower this further)
+        or top-1 agreement regresses from over-saturation (raise it back
+        toward 50).
     Returns a dict mapping scale-name → (mult, shift).
     """
-    RESIDUAL_TARGET_MEDIAN = residual_target_median
+    RESIDUAL_TARGET_MEDIAN     = residual_target_median
+    RESIDUAL_TARGET_PERCENTILE = residual_target_percentile
     import torch
     import timm
 
@@ -213,11 +226,12 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0) -> dict:
 
         max_int32 = max_y / (scale_W * scale_x)
         if residual:
-            median_y    = _percentile_max(y_s, p=50.0)
-            median_int32 = median_y / (scale_W * scale_x)
-            scales[key_out] = derive_requant_typical(median_int32, RESIDUAL_TARGET_MEDIAN)
-            print(f"  {key_out:30s}: median_y={median_y:.3f}  median_acc={median_int32:.1f}  "
-                  f"[residual→median={RESIDUAL_TARGET_MEDIAN}]  "
+            target_y      = _percentile_max(y_s, p=RESIDUAL_TARGET_PERCENTILE)
+            target_int32  = target_y / (scale_W * scale_x)
+            scales[key_out] = derive_requant_typical(target_int32, RESIDUAL_TARGET_MEDIAN)
+            print(f"  {key_out:30s}: p{RESIDUAL_TARGET_PERCENTILE:.0f}_y={target_y:.3f}  "
+                  f"p{RESIDUAL_TARGET_PERCENTILE:.0f}_acc={target_int32:.1f}  "
+                  f"[residual→p{RESIDUAL_TARGET_PERCENTILE:.0f}={RESIDUAL_TARGET_MEDIAN}]  "
                   f"→ mult={scales[key_out][0]}  shift={scales[key_out][1]}")
         else:
             scales[key_out] = derive_requant(max_int32)
@@ -390,12 +404,19 @@ def main():
     parser.add_argument("--n-calib", type=int, default=64,
                         help="Number of random calibration images (default: 64)")
     parser.add_argument("--residual-target-median", type=float, default=24.0,
-                        help="Target median |value| for residual-writing ops "
+                        help="Target |value| for residual-writing ops "
                              "(patch embed, O-proj, FFN-down) — see calibrate()")
+    parser.add_argument("--residual-target-percentile", type=float, default=15.0,
+                        help="Which percentile of the float output gets mapped to "
+                             "--residual-target-median (default 15; was hardcoded "
+                             "to the median/p50, which guarantees ~half of all "
+                             "RMSNorm groups fall below the valid-range floor) — "
+                             "see calibrate()")
     args = parser.parse_args()
 
     scales = calibrate(n_calib=args.n_calib,
-                       residual_target_median=args.residual_target_median)
+                       residual_target_median=args.residual_target_median,
+                       residual_target_percentile=args.residual_target_percentile)
     emit_header(scales)
 
 
