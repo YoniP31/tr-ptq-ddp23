@@ -40,7 +40,7 @@ GEN_IMAGE_PY = os.path.join(REPO_ROOT, "tools", "scripts", "vit_tiny", "gen_imag
 PULP_PYSHELL_PY = os.path.join(THIS_DIR, "pulp_pyshell.py")
 
 RESULT_RE = re.compile(
-    r"\[RESULT\] Best of first \d+ classes: class (\d+) \(score: (-?\d+)\)"
+    r"\[RESULT\] Best of first \d+ classes: class\s+(\d+)\s+\(score: (-?\d+)\)"
 )
 
 # Force UTF-8 for every subprocess this script launches. On Windows, a child
