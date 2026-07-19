@@ -12,8 +12,8 @@
 #define VIT_N_CLASSES      1000
 
 // Patch embedding requantizer
-#define PATCH_MULT         155
-#define PATCH_SHIFT        16
+#define PATCH_MULT         146
+#define PATCH_SHIFT        17
 
 // Per-layer requantizer params (index = layer 0..11)
 static const int32_t LAYER_PROJ_MULT[12]  = {190, 194, 226, 255, 157, 192, 129, 179, 154, 211, 157, 165};
@@ -22,11 +22,25 @@ static const int32_t LAYER_SCORE_MULT[12]  = {190, 142, 153, 249, 189, 225, 243,
 static const int32_t LAYER_SCORE_SHIFT[12] = {17, 17, 17, 17, 16, 16, 16, 16, 15, 16, 16, 15};
 static const int32_t LAYER_ATTN_MULT[12]  = {129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129};
 static const int32_t LAYER_ATTN_SHIFT[12] = {14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14};
-static const int32_t LAYER_OPROJ_MULT[12]  = {144, 146, 224, 160, 147, 185, 165, 250, 184, 205, 139, 133};
-static const int32_t LAYER_OPROJ_SHIFT[12] = {13, 14, 15, 15, 15, 15, 15, 16, 16, 15, 15, 15};
+static const int32_t LAYER_OPROJ_MULT[12]  = {145, 202, 217, 177, 138, 237, 183, 230, 221, 200, 131, 236};
+static const int32_t LAYER_OPROJ_SHIFT[12] = {15, 16, 16, 16, 16, 17, 16, 17, 19, 17, 17, 19};
 static const int32_t LAYER_FFN_GATE_MULT[12]  = {218, 220, 250, 242, 172, 145, 219, 158, 225, 229, 158, 157};
 static const int32_t LAYER_FFN_GATE_SHIFT[12] = {15, 15, 16, 16, 16, 16, 17, 16, 16, 15, 15, 16};
-static const int32_t LAYER_FFN_DOWN_MULT[12]  = {143, 231, 151, 251, 134, 243, 208, 216, 150, 134, 200, 213};
-static const int32_t LAYER_FFN_DOWN_SHIFT[12] = {13, 14, 13, 14, 14, 15, 14, 12, 13, 13, 14, 14};
+static const int32_t LAYER_FFN_DOWN_MULT[12]  = {174, 157, 229, 173, 199, 128, 223, 237, 147, 224, 173, 170};
+static const int32_t LAYER_FFN_DOWN_SHIFT[12] = {15, 15, 15, 15, 16, 15, 16, 16, 14, 15, 15, 16};
+
+// Float scale_y per requantizer point (value represented by one int8
+// unit) -- used by software bias-add on the RISC-V core (dequant ->
+// add -> requant around the XBOX HW matmul). Index = layer 0..11.
+#define OP_SCALE_PATCH_EMBED 2.67383620e-02f
+static const float OP_SCALE_PROJ[12] = {3.27358146e-02f, 3.49885978e-02f, 3.78225811e-02f, 3.01923067e-02f, 3.50600814e-02f, 4.15830864e-02f, 3.70749117e-02f, 3.45574171e-02f, 4.72704547e-02f, 3.84552007e-02f, 4.18583509e-02f, 4.76832955e-02f};
+static const float OP_SCALE_OPROJ[12] = {2.03255426e-02f, 2.91508283e-02f, 1.23733672e-02f, 8.54384313e-03f, 8.84529614e-03f, 1.51956648e-02f, 9.42270154e-03f, 9.79430004e-03f, 2.04541237e-02f, 1.04696279e-02f, 1.37642447e-02f, 3.61521231e-02f};
+static const float OP_SCALE_FC1[12] = {6.45990783e-02f, 5.85309424e-02f, 4.37030794e-02f, 4.32965831e-02f, 3.81703575e-02f, 4.44482320e-02f, 5.85548541e-02f, 3.32455566e-01f, 5.31880836e-02f, 5.87320660e-02f, 6.19084571e-02f, 6.15189398e-02f};
+static const float OP_SCALE_FC2[12] = {5.82235187e-02f, 3.38431168e-02f, 1.76278242e-02f, 1.59873504e-02f, 1.48989749e-02f, 1.21833991e-02f, 2.20694996e-02f, 1.05978529e-01f, 1.62496102e-02f, 2.03027447e-02f, 2.07940878e-02f, 5.14249182e-02f};
+
+// Float scale for each software-LayerNorm's requantized int8 output.
+static const float LN_SCALE_LN1[12] = {3.02640391e-02f, 2.60656041e-02f, 3.09191544e-02f, 3.19495865e-02f, 2.80153313e-02f, 3.19507801e-02f, 2.66989434e-02f, 3.09869396e-02f, 4.00119001e-02f, 3.95906301e-02f, 3.60796459e-02f, 3.96875137e-02f};
+static const float LN_SCALE_LN2[12] = {5.96902763e-02f, 6.53955903e-02f, 3.12629930e-02f, 3.94608675e-02f, 3.63359852e-02f, 3.58339528e-02f, 3.35156521e-02f, 3.99604759e-02f, 5.82698545e-02f, 5.49020437e-02f, 4.75481220e-02f, 5.03413004e-02f};
+#define LN_SCALE_FINAL_NORM 1.08051974e-01f
 
 #endif // SCALES_H

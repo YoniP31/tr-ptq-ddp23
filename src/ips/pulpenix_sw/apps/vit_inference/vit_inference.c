@@ -161,6 +161,25 @@ static TrVitBlockCfg make_layer_cfg(int i)
     cfg.ffn_gate_shift = LAYER_FFN_GATE_SHIFT[i];
     cfg.ffn_down_mult  = LAYER_FFN_DOWN_MULT[i];
     cfg.ffn_down_shift = LAYER_FFN_DOWN_SHIFT[i];
+
+    /* Software LayerNorm + bias-add DDR addresses/scales -- see
+     * tools/data/weight_layout.h and tools/data/scales.h. */
+    cfg.ddr_norm1_w = DDR_ADDR_NORM1_W(i);
+    cfg.ddr_norm1_b = DDR_ADDR_NORM1_B(i);
+    cfg.ddr_norm2_w = DDR_ADDR_NORM2_W(i);
+    cfg.ddr_norm2_b = DDR_ADDR_NORM2_B(i);
+    cfg.ddr_b_Q     = DDR_ADDR_B_Q(i);
+    cfg.ddr_b_K     = DDR_ADDR_B_K(i);
+    cfg.ddr_b_V     = DDR_ADDR_B_V(i);
+    cfg.ddr_b_O     = DDR_ADDR_B_O(i);
+    cfg.ddr_b_gate  = DDR_ADDR_B_GATE(i);
+    cfg.ddr_b_down  = DDR_ADDR_B_DOWN(i);
+    cfg.ln1_scale       = LN_SCALE_LN1[i];
+    cfg.ln2_scale       = LN_SCALE_LN2[i];
+    cfg.proj_scale      = OP_SCALE_PROJ[i];
+    cfg.oproj_scale     = OP_SCALE_OPROJ[i];
+    cfg.ffn_gate_scale  = OP_SCALE_FC1[i];
+    cfg.ffn_down_scale  = OP_SCALE_FC2[i];
     return cfg;
 }
 
@@ -336,7 +355,11 @@ int main(void)
     bm_printf("[PATCH] Embedding %d patch(es)...\n", _N_PATCHES_RUN);
     {
         int8_t patch[VIT_PATCH_PIXELS];    /* 768 B on stack */
+        static float patch_b[VIT_DIM];     /* 768 B, loaded once below */
         int n_done = 0;
+
+        _ddr_read((void *)patch_b, DDR_ADDR_PATCH_B, VIT_DIM);
+
         for (ph = 0; ph < VIT_N_PATCH_ROWS && n_done < _N_PATCHES_RUN; ph++) {
             for (pw = 0; pw < VIT_N_PATCH_ROWS && n_done < _N_PATCHES_RUN; pw++) {
                 int tok = ph * VIT_N_PATCH_ROWS + pw + 1;  /* tokens 1..196 */
@@ -352,6 +375,9 @@ int main(void)
                 tr_matmul_ddr(DDR_ADDR_W_PATCH, patch, &X(tok, 0),
                               VIT_DIM, VIT_PATCH_PIXELS,
                               PATCH_MULT, PATCH_SHIFT);
+                /* Bias-add (software, RISC-V core) -- previously omitted
+                 * entirely, see docs/known_issues.md. */
+                tr_sw_add_bias(&X(tok, 0), patch_b, VIT_DIM, OP_SCALE_PATCH_EMBED);
                 n_done++;
             }
         }
@@ -434,9 +460,30 @@ int main(void)
     GET_CYCLE_COUNT_START(_c0);
     {
         static int8_t head_row_buf[4 * VIT_DIM];   /* 768 B */
+        static int8_t cls_norm[VIT_DIM];           /* 192 B */
+        static float norm_w[VIT_DIM], norm_b[VIT_DIM];
         int pred = 0;
         int32_t best = 0;   /* initialised on the first class (cls+m == 0) */
         int cls;
+
+        /* Final LayerNorm before the head (software, RISC-V core) — the
+         * pretrained head's weights were trained expecting real-LayerNorm-
+         * normalized input (mean-subtract, variance-normalize, learned
+         * affine); the HW RMSNorm-per-8-group primitive has neither and was
+         * measured to collapse accuracy to 0% (docs/known_issues.md).
+         *
+         * W_head is used as-is (int8, not dequantized): scaling every
+         * class's accumulator by the same positive constant (the missing
+         * weight_scale) does not change the argmax. W_head's bias is not yet
+         * added here (a per-class additive term, unlike the uniform-scalar
+         * weight case) — a known simplification, see docs/known_issues.md. */
+        {
+            float norm_scale = LN_SCALE_FINAL_NORM;
+            _ddr_read((void *)norm_w, DDR_ADDR_NORM_WEIGHT, VIT_DIM);
+            _ddr_read((void *)norm_b, DDR_ADDR_NORM_BIAS, VIT_DIM);
+            tr_sw_layernorm(&X(0, 0), cls_norm, VIT_DIM, norm_w, norm_b, norm_scale);
+        }
+
         for (cls = 0; cls < _N_CLASSES_RUN; cls += 4) {
             int rm = (_N_CLASSES_RUN - cls < 4) ? _N_CLASSES_RUN - cls : 4;
             _ddr_read(head_row_buf,
@@ -445,7 +492,7 @@ int main(void)
             for (int m = 0; m < rm; m++) {
                 int32_t acc = 0;
                 for (d = 0; d < VIT_DIM; d++)
-                    acc += (int32_t)head_row_buf[m * VIT_DIM + d] * (int32_t)X(0, d);
+                    acc += (int32_t)head_row_buf[m * VIT_DIM + d] * (int32_t)cls_norm[d];
                 /* Argmax on the fly — avoids a full scores[VIT_N_CLASSES] buffer. */
                 if ((cls + m) == 0 || acc > best) { best = acc; pred = cls + m; }
             }

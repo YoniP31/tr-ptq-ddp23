@@ -30,10 +30,11 @@ be multiples of 16 bytes given dim=192, ffn_dim=768, seq_len=197):
 import os, sys
 import numpy as np
 
-ROOT     = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-INT8_DIR = os.path.join(ROOT, "tools", "data", "vit_tiny", "weights_int8")
-OUT_BIN  = os.path.join(ROOT, "tools", "data", "vit_tiny", "weights.bin")
-OUT_H    = os.path.join(ROOT, "tools", "data", "weight_layout.h")
+ROOT      = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+INT8_DIR  = os.path.join(ROOT, "tools", "data", "vit_tiny", "weights_int8")
+FLOAT_DIR = os.path.join(ROOT, "tools", "data", "vit_tiny", "weights_float")
+OUT_BIN   = os.path.join(ROOT, "tools", "data", "vit_tiny", "weights.bin")
+OUT_H     = os.path.join(ROOT, "tools", "data", "weight_layout.h")
 
 N_LAYERS  = 12
 DIM       = 192
@@ -57,6 +58,20 @@ def _load(name: str) -> np.ndarray:
         )
     arr = np.load(path)
     assert arr.dtype == np.int8, f"{name} dtype {arr.dtype} ≠ int8"
+    return arr
+
+
+def _load_float(name: str) -> np.ndarray:
+    """Load a float32 weight (LayerNorm affine params / biases) -- these are
+    NOT quantized (computed in software on the RISC-V core, not the XBOX HW
+    matmul sequencer -- see tools/models/vit_tiny.py's forward_int8)."""
+    path = os.path.join(FLOAT_DIR, f"{name}.npy")
+    if not os.path.exists(path):
+        raise FileNotFoundError(
+            f"Missing: {path}\n"
+            "Run tools/scripts/vit_tiny/export_vit_tiny.py first."
+        )
+    arr = np.load(path).astype(np.float32)
     return arr
 
 
@@ -84,6 +99,12 @@ def pack() -> None:
     emit("W_patch",    _load("patch_W"))                 # (192, 768)
     emit("W_head",     _load("head_W"))                  # (1000, 192)
 
+    # Final LayerNorm affine params + patch-embed bias -- float32, computed in
+    # software (RISC-V core), not the XBOX HW sequencer. See docs/known_issues.md.
+    emit("norm_weight", _load_float("norm_weight"))      # (192,) f32
+    emit("norm_bias",   _load_float("norm_bias"))        # (192,) f32
+    emit("patch_b",     _load_float("patch_b"))          # (192,) f32
+
     # ── Per-layer tensors ───────────────────────────────────────────────────
     layer_base = _align16(cursor)
     for i in range(N_LAYERS):
@@ -93,6 +114,19 @@ def pack() -> None:
         emit(f"W_O_{i}",    _load(f"layer_{i}_W_O"))
         emit(f"W_gate_{i}", _load(f"layer_{i}_W_gate")) # (768, 192)
         emit(f"W_down_{i}", _load(f"layer_{i}_W_down")) # (192, 768)
+
+        # Per-block LayerNorm affine params + linear biases -- float32,
+        # computed in software (RISC-V core). See docs/known_issues.md.
+        emit(f"norm1_w_{i}", _load_float(f"layer_{i}_norm1_weight"))  # (192,) f32
+        emit(f"norm1_b_{i}", _load_float(f"layer_{i}_norm1_bias"))    # (192,) f32
+        emit(f"norm2_w_{i}", _load_float(f"layer_{i}_norm2_weight"))  # (192,) f32
+        emit(f"norm2_b_{i}", _load_float(f"layer_{i}_norm2_bias"))    # (192,) f32
+        emit(f"b_Q_{i}",    _load_float(f"layer_{i}_b_Q"))    # (192,) f32
+        emit(f"b_K_{i}",    _load_float(f"layer_{i}_b_K"))    # (192,) f32
+        emit(f"b_V_{i}",    _load_float(f"layer_{i}_b_V"))    # (192,) f32
+        emit(f"b_O_{i}",    _load_float(f"layer_{i}_b_O"))    # (192,) f32
+        emit(f"b_gate_{i}", _load_float(f"layer_{i}_b_gate")) # (768,) f32
+        emit(f"b_down_{i}", _load_float(f"layer_{i}_b_down")) # (192,) f32
 
     total = _align16(cursor)
     print(f"[pack_weights] Total: {total} B ({total/1e6:.2f} MB)")
@@ -134,6 +168,13 @@ def pack() -> None:
         lines.append(f"#define DDR_BYTES_{up}  {sz}u")
         lines.append("")
 
+    lines.append("// Final LayerNorm affine params + patch-embed bias -- float32")
+    for name in ["norm_weight", "norm_bias", "patch_b"]:
+        off, sz = layout[name]
+        up = name.upper()
+        lines.append(f"#define DDR_ADDR_{up}  (DDR_WEIGHT_BASE + {off}u)  /* {sz} B f32 */")
+    lines.append("")
+
     lines += [
         "// -- Per-layer tensors (stride between consecutive layers) --------------",
         f"#define DDR_LAYER_STRIDE  {per_layer}u",
@@ -143,7 +184,9 @@ def pack() -> None:
     ]
 
     off0 = layout["W_Q_0"][0]
-    for tag in ["W_Q", "W_K", "W_V", "W_O", "W_gate", "W_down"]:
+    for tag in ["W_Q", "W_K", "W_V", "W_O", "W_gate", "W_down",
+                "norm1_w", "norm1_b", "norm2_w", "norm2_b",
+                "b_Q", "b_K", "b_V", "b_O", "b_gate", "b_down"]:
         rel = layout[f"{tag}_0"][0] - off0
         sz  = layout[f"{tag}_0"][1]
         lines.append(f"#define DDR_REL_{tag.upper()}  {rel}u  /* {sz} B */")
@@ -166,6 +209,19 @@ def pack() -> None:
         "#define DDR_ADDR_W_O(i)    (DDR_LAYER_BASE(i) + DDR_REL_W_O)",
         "#define DDR_ADDR_W_GATE(i) (DDR_LAYER_BASE(i) + DDR_REL_W_GATE)",
         "#define DDR_ADDR_W_DOWN(i) (DDR_LAYER_BASE(i) + DDR_REL_W_DOWN)",
+        "",
+        "// Per-block LayerNorm affine params + linear biases -- float32,",
+        "// computed in software (RISC-V core), not the XBOX HW sequencer.",
+        "#define DDR_ADDR_NORM1_W(i)  (DDR_LAYER_BASE(i) + DDR_REL_NORM1_W)",
+        "#define DDR_ADDR_NORM1_B(i)  (DDR_LAYER_BASE(i) + DDR_REL_NORM1_B)",
+        "#define DDR_ADDR_NORM2_W(i)  (DDR_LAYER_BASE(i) + DDR_REL_NORM2_W)",
+        "#define DDR_ADDR_NORM2_B(i)  (DDR_LAYER_BASE(i) + DDR_REL_NORM2_B)",
+        "#define DDR_ADDR_B_Q(i)      (DDR_LAYER_BASE(i) + DDR_REL_B_Q)",
+        "#define DDR_ADDR_B_K(i)      (DDR_LAYER_BASE(i) + DDR_REL_B_K)",
+        "#define DDR_ADDR_B_V(i)      (DDR_LAYER_BASE(i) + DDR_REL_B_V)",
+        "#define DDR_ADDR_B_O(i)      (DDR_LAYER_BASE(i) + DDR_REL_B_O)",
+        "#define DDR_ADDR_B_GATE(i)   (DDR_LAYER_BASE(i) + DDR_REL_B_GATE)",
+        "#define DDR_ADDR_B_DOWN(i)   (DDR_LAYER_BASE(i) + DDR_REL_B_DOWN)",
         "#define DDR_ADDR_W_PATCH   (DDR_WEIGHT_BASE + DDR_OFF_W_PATCH)",
         "#define DDR_ADDR_W_HEAD    (DDR_WEIGHT_BASE + DDR_OFF_W_HEAD)",
         "#define DDR_ADDR_POS_EMBED (DDR_WEIGHT_BASE + DDR_OFF_POS_EMBED)",

@@ -92,6 +92,22 @@ void tr_flash_attn_query(const int8_t *Q_vec,
 // Element-wise saturating add: x[i] += b[i], result clamped to [-128, 127]
 void tr_add(int8_t *x, const int8_t *b, int n);
 
+// ── Software LayerNorm + bias-add (RISC-V core, NOT the XBOX HW sequencer) ──
+// Real LayerNorm (mean-subtract, variance-normalize, learned per-channel
+// affine weight/bias) -- replaces the HW RMSNorm-per-8-group primitive, which
+// has no mean-subtraction or affine and was measured to collapse real-image
+// classification accuracy to 0% for this checkpoint's actual weights (which
+// use real LayerNorm at every norm point). See docs/known_issues.md.
+// x/out: (n,) int8. weight/bias: (n,) float32. out_scale: float scale the
+// int8 output is requantized to (see scales.h's LN_SCALE_* arrays).
+void tr_sw_layernorm(const int8_t *x, int8_t *out, int n,
+                     const float *weight, const float *bias, float out_scale);
+
+// Add a float bias to an int8 tensor via dequant(scale) -> add -> requant(scale).
+// y: (n,) int8, updated in place. bias: (n,) float32. scale: see scales.h's
+// OP_SCALE_* arrays (the bias-owning op's own output scale).
+void tr_sw_add_bias(int8_t *y, const float *bias, int n, float scale);
+
 // ── ViT encoder block (reusable, multi-layer) ────────────────────────────────
 
 // Dimensions and quantization scales for one ViT encoder block.
@@ -103,6 +119,21 @@ typedef struct {
     int32_t oproj_mult,    oproj_shift;
     int32_t ffn_gate_mult, ffn_gate_shift;
     int32_t ffn_down_mult, ffn_down_shift;
+
+    // ── Software LayerNorm + bias-add (RISC-V core, NOT the XBOX HW sequencer) ──
+    // Real LayerNorm (mean-subtract, variance-normalize, learned per-channel
+    // affine) replaces the HW RMSNorm-per-8-group primitive at both per-block
+    // norm points, and every linear layer's bias (previously omitted
+    // entirely) is added via dequant->add->requant around the HW matmul.
+    // See docs/known_issues.md. DDR addresses of the float32 norm/bias data
+    // (see tools/data/weight_layout.h's DDR_ADDR_NORM1_W(i) etc).
+    uint32_t ddr_norm1_w, ddr_norm1_b, ddr_norm2_w, ddr_norm2_b;
+    uint32_t ddr_b_Q, ddr_b_K, ddr_b_V, ddr_b_O, ddr_b_gate, ddr_b_down;
+    // Float scale for each software-LayerNorm's requantized int8 output, and
+    // float scale_y for each bias-add's dequant/requant (see scales.h's
+    // LN_SCALE_*/OP_SCALE_* arrays).
+    float   ln1_scale, ln2_scale;
+    float   proj_scale, oproj_scale, ffn_gate_scale, ffn_down_scale;
 } TrVitBlockCfg;
 
 // Run one complete pre-norm ViT encoder block in-place.

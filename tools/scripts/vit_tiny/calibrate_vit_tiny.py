@@ -120,7 +120,11 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
         collapse-fraction report if it's still too high (lower this further)
         or top-1 agreement regresses from over-saturation (raise it back
         toward 50).
-    Returns a dict mapping scale-name → (mult, shift).
+    Returns (scales, op_scales, ln_scales):
+      scales    : dict mapping scale-name -> (mult, shift), for the XBOX HW matmuls.
+      op_scales : dict mapping scale-name -> float scale_y, for software bias-add.
+      ln_scales : dict mapping scale-name -> float scale, for software LayerNorm
+                  output requantization ('L{i}_ln1', 'L{i}_ln2', 'final_norm').
     """
     RESIDUAL_TARGET_MEDIAN     = residual_target_median
     RESIDUAL_TARGET_PERCENTILE = residual_target_percentile
@@ -159,6 +163,10 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
         handles.append(b.mlp.fc1.register_forward_hook(make_hook(f"L{i}_fc1")))
         handles.append(b.mlp.fc2.register_forward_hook(make_hook(f"L{i}_fc2")))
 
+    # model.head's input is model.norm's output (the final LayerNorm) --
+    # capture it to derive the final-norm requantization scale below.
+    handles.append(model.head.register_forward_hook(make_hook("head")))
+
     # ── Run calibration images ────────────────────────────────────────────────
     data_cfg   = timm.data.resolve_model_data_config(model)
     transforms = timm.data.create_transform(**data_cfg, is_training=False)
@@ -178,9 +186,19 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
 
     # ── Derive scales for each layer ──────────────────────────────────────────
     scales: dict = {}
+    # Float scale_y for each requantizer point (the "float value per int8
+    # unit" its output actually represents) -- used by forward_int8 to add
+    # linear-layer biases via dequant -> add -> requant around the matmul HW
+    # (biases are computed in software, see tools/models/vit_tiny.py).
+    op_scales: dict = {}
+    # Float scale for the LayerNorm OUTPUT feeding qkv/fc1 (i.e. the scale
+    # forward_int8's software LayerNorm should requantize its own output to,
+    # so the downstream proj/fc1 matmul's calibrated mult/shift -- which was
+    # derived from timm's real LayerNorm output statistics -- stays valid).
+    ln_scales: dict = {}
 
     def process_linear(key_out: str, hook_key: str, split: Optional[str] = None,
-                       residual: bool = False) -> None:
+                       residual: bool = False, ln_key: Optional[str] = None) -> None:
         """
         Compute (mult, shift) for one requantizer point from hook data.
         split: if set ('Q','K','V'), take that third of the fused QKV weight/output.
@@ -188,6 +206,8 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
             the next hardware RMSNorm) — use derive_requant_typical (median-
             targeted) instead of derive_requant (P99.9-targeted). See
             derive_requant_typical's docstring.
+        ln_key: if set, also record this op's input scale (scale_x) into
+            ln_scales[ln_key] -- this op's input IS a LayerNorm's output.
         """
         data = hook_data[hook_key]
         w_full = data[0]["w"]  # (dim_out, dim_in) float32
@@ -220,8 +240,12 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
         scale_x  = max_x / 127.0
         max_y    = _percentile_max(y_s)
 
+        if ln_key is not None:
+            ln_scales[ln_key] = scale_x
+
         if scale_W * scale_x < 1e-12:
             scales[key_out] = (1, 0)
+            op_scales[key_out] = 1.0
             return
 
         max_int32 = max_y / (scale_W * scale_x)
@@ -229,12 +253,14 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
             target_y      = _percentile_max(y_s, p=RESIDUAL_TARGET_PERCENTILE)
             target_int32  = target_y / (scale_W * scale_x)
             scales[key_out] = derive_requant_typical(target_int32, RESIDUAL_TARGET_MEDIAN)
+            op_scales[key_out] = target_y / RESIDUAL_TARGET_MEDIAN
             print(f"  {key_out:30s}: p{RESIDUAL_TARGET_PERCENTILE:.0f}_y={target_y:.3f}  "
                   f"p{RESIDUAL_TARGET_PERCENTILE:.0f}_acc={target_int32:.1f}  "
                   f"[residual→p{RESIDUAL_TARGET_PERCENTILE:.0f}={RESIDUAL_TARGET_MEDIAN}]  "
                   f"→ mult={scales[key_out][0]}  shift={scales[key_out][1]}")
         else:
             scales[key_out] = derive_requant(max_int32)
+            op_scales[key_out] = max_y / 127.0
             print(f"  {key_out:30s}: max_y={max_y:.3f}  max_acc={max_int32:.1f}  "
                   f"→ mult={scales[key_out][0]}  shift={scales[key_out][1]}")
 
@@ -247,8 +273,11 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
     print("[calibrate] Per-layer scales:")
     for i in range(12):
         print(f"  --- Layer {i} ---")
-        # Q/K/V share the fused weight; use unified scale for proj (all 3)
-        process_linear(f"L{i}_proj", f"L{i}_qkv")     # unified proj scale
+        # Q/K/V share the fused weight; use unified scale for proj (all 3).
+        # ln_key: this op's input is norm1(x) -- record its scale so
+        # forward_int8's software LayerNorm requantizes to the same scale
+        # this calibration assumed.
+        process_linear(f"L{i}_proj", f"L{i}_qkv", ln_key=f"L{i}_ln1")
 
         # Attention scores: Q_float @ K_float dot products
         _derive_score_scales(i, hook_data, n_heads, head_dim, scales)
@@ -258,11 +287,16 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
 
         # Output projection and FFN-down write the residual stream → median-
         # targeted. FFN gate feeds GELU (not the residual) → tail-safe as before.
+        # fc1's input is norm2(x) -- same ln_key rationale as above.
         process_linear(f"L{i}_oproj",   f"L{i}_oproj",  residual=True)
-        process_linear(f"L{i}_fc1",     f"L{i}_fc1")     # ffn_gate (pre-GELU)
+        process_linear(f"L{i}_fc1",     f"L{i}_fc1",     ln_key=f"L{i}_ln2")  # ffn_gate (pre-GELU)
         process_linear(f"L{i}_fc2",     f"L{i}_fc2",     residual=True)  # ffn_down
 
-    return scales
+    # Final LayerNorm's output scale (model.head's input = model.norm's output).
+    head_x = [d["x"] for d in hook_data["head"]]
+    ln_scales["final_norm"] = _percentile_max(head_x) / 127.0
+
+    return scales, op_scales, ln_scales
 
 
 def _derive_score_scales(i: int, hook_data: dict, n_heads: int,
@@ -326,7 +360,7 @@ def _derive_attn_scales(i: int, hook_data: dict, n_heads: int,
 
 # ── Emit C header ─────────────────────────────────────────────────────────────
 
-def emit_header(scales: dict, n_layers: int = 12) -> None:
+def emit_header(scales: dict, op_scales: dict, ln_scales: dict, n_layers: int = 12) -> None:
     """Write tools/data/scales.h and tools/data/scales.py."""
     out_dir = os.path.join(ROOT, "tools", "data")
     os.makedirs(out_dir, exist_ok=True)
@@ -379,6 +413,29 @@ def emit_header(scales: dict, n_layers: int = 12) -> None:
         arr("FFN_DOWN",  fc2_keys),
         arr_shift("FFN_DOWN",  fc2_keys),
         "",
+        "// Float scale_y per requantizer point (value represented by one int8",
+        "// unit) -- used by software bias-add on the RISC-V core (dequant ->",
+        "// add -> requant around the XBOX HW matmul). Index = layer 0..11.",
+    ]
+
+    def farr(name: str, keys: list, d: dict) -> str:
+        vals = ", ".join(f"{d[k]:.8e}f" for k in keys)
+        return f"static const float {name}[{n_layers}] = {{{vals}}};"
+
+    lines.append(f"#define OP_SCALE_PATCH_EMBED {op_scales['patch_embed']:.8e}f")
+    lines.append(farr("OP_SCALE_PROJ",  proj_keys,  op_scales))
+    lines.append(farr("OP_SCALE_OPROJ", oproj_keys, op_scales))
+    lines.append(farr("OP_SCALE_FC1",   fc1_keys,   op_scales))
+    lines.append(farr("OP_SCALE_FC2",   fc2_keys,   op_scales))
+    lines.append("")
+    lines.append("// Float scale for each software-LayerNorm's requantized int8 output.")
+    ln1_keys = [f"L{i}_ln1" for i in range(n_layers)]
+    ln2_keys = [f"L{i}_ln2" for i in range(n_layers)]
+    lines.append(farr("LN_SCALE_LN1", ln1_keys, ln_scales))
+    lines.append(farr("LN_SCALE_LN2", ln2_keys, ln_scales))
+    lines.append(f"#define LN_SCALE_FINAL_NORM {ln_scales['final_norm']:.8e}f")
+    lines += [
+        "",
         "#endif // SCALES_H",
     ]
     header_path = os.path.join(out_dir, "scales.h")
@@ -393,6 +450,16 @@ def emit_header(scales: dict, n_layers: int = 12) -> None:
         f.write("SCALES = {\n")
         for k, (m, s) in scales.items():
             f.write(f"    {k!r}: ({m}, {s}),\n")
+        f.write("}\n\n")
+        f.write("# Float scale_y per requantizer point -- for software bias-add\n")
+        f.write("OP_SCALES = {\n")
+        for k, v in op_scales.items():
+            f.write(f"    {k!r}: {v!r},\n")
+        f.write("}\n\n")
+        f.write("# Float scale for each software-LayerNorm's requantized output\n")
+        f.write("LN_SCALES = {\n")
+        for k, v in ln_scales.items():
+            f.write(f"    {k!r}: {v!r},\n")
         f.write("}\n")
     print(f"[calibrate] Wrote {py_path}")
 
@@ -414,10 +481,11 @@ def main():
                              "see calibrate()")
     args = parser.parse_args()
 
-    scales = calibrate(n_calib=args.n_calib,
-                       residual_target_median=args.residual_target_median,
-                       residual_target_percentile=args.residual_target_percentile)
-    emit_header(scales)
+    scales, op_scales, ln_scales = calibrate(
+        n_calib=args.n_calib,
+        residual_target_median=args.residual_target_median,
+        residual_target_percentile=args.residual_target_percentile)
+    emit_header(scales, op_scales, ln_scales)
 
 
 if __name__ == "__main__":

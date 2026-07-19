@@ -71,6 +71,14 @@ def export(cfg: VitTinyCfg = VIT_TINY_CFG) -> None:
     save("cls_token", weights.cls_token, weights_int8.cls_token)
     save("head_W",    weights.W_head,    weights_int8.W_head)
 
+    # Final LayerNorm affine params + all linear biases -- float-only
+    # (computed in software around the HW matmuls, see forward_int8/
+    # docs/known_issues.md); not part of the int8 weight set.
+    np.save(os.path.join(float_dir, "norm_weight.npy"), weights.norm_weight)
+    np.save(os.path.join(float_dir, "norm_bias.npy"),   weights.norm_bias)
+    np.save(os.path.join(float_dir, "patch_b.npy"), weights.b_patch)
+    np.save(os.path.join(float_dir, "head_b.npy"),  weights.b_head)
+
     # Per-layer weights
     for i in range(cfg.n_layers):
         save(f"layer_{i}_W_Q",    weights.W_Q[i],    weights_int8.W_Q[i])
@@ -79,6 +87,18 @@ def export(cfg: VitTinyCfg = VIT_TINY_CFG) -> None:
         save(f"layer_{i}_W_O",    weights.W_O[i],    weights_int8.W_O[i])
         save(f"layer_{i}_W_gate", weights.W_gate[i], weights_int8.W_gate[i])
         save(f"layer_{i}_W_down", weights.W_down[i], weights_int8.W_down[i])
+
+        # Per-block LayerNorm affine params + linear biases (float-only)
+        np.save(os.path.join(float_dir, f"layer_{i}_norm1_weight.npy"), weights.norm1_weight[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_norm1_bias.npy"),   weights.norm1_bias[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_norm2_weight.npy"), weights.norm2_weight[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_norm2_bias.npy"),   weights.norm2_bias[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_b_Q.npy"),    weights.b_Q[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_b_K.npy"),    weights.b_K[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_b_V.npy"),    weights.b_V[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_b_O.npy"),    weights.b_O[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_b_gate.npy"), weights.b_gate[i])
+        np.save(os.path.join(float_dir, f"layer_{i}_b_down.npy"), weights.b_down[i])
 
     # Emit weight_scales.py consumed by calibrate_vit_tiny.py
     scales_path = os.path.join(out_base, "weight_scales.py")

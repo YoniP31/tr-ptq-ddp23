@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "data"))
 
 from models.vit_tiny import (VitTinyWeights, VitTinyScales, VIT_TINY_CFG,
                              forward_float, forward_int8, patch_input_scale)
-from scales import SCALES
+from scales import SCALES, OP_SCALES, LN_SCALES
 from calib_images import make_calib_set
 
 W_DIR = os.path.join(ROOT, "tools", "data", "vit_tiny")
@@ -43,11 +43,24 @@ RMSNORM_FLOOR = 3000   # see tools/models/rmsnorm.py
 def _load_weights(sub):
     d = os.path.join(W_DIR, sub)
     ld = lambda n: np.load(os.path.join(d, f"{n}.npy"))
+    ldf = lambda n: np.load(os.path.join(W_DIR, "weights_float", f"{n}.npy"))
     return VitTinyWeights(
         W_Q=[ld(f"layer_{i}_W_Q") for i in range(12)], W_K=[ld(f"layer_{i}_W_K") for i in range(12)],
         W_V=[ld(f"layer_{i}_W_V") for i in range(12)], W_O=[ld(f"layer_{i}_W_O") for i in range(12)],
         W_gate=[ld(f"layer_{i}_W_gate") for i in range(12)], W_down=[ld(f"layer_{i}_W_down") for i in range(12)],
-        W_patch=ld("patch_W"), pos_embed=ld("pos_embed"), cls_token=ld("cls_token"), W_head=ld("head_W"))
+        W_patch=ld("patch_W"), pos_embed=ld("pos_embed"), cls_token=ld("cls_token"), W_head=ld("head_W"),
+        norm_weight=ldf("norm_weight"), norm_bias=ldf("norm_bias"),
+        norm1_weight=[ldf(f"layer_{i}_norm1_weight") for i in range(12)],
+        norm1_bias=[ldf(f"layer_{i}_norm1_bias") for i in range(12)],
+        norm2_weight=[ldf(f"layer_{i}_norm2_weight") for i in range(12)],
+        norm2_bias=[ldf(f"layer_{i}_norm2_bias") for i in range(12)],
+        b_Q=[ldf(f"layer_{i}_b_Q") for i in range(12)],
+        b_K=[ldf(f"layer_{i}_b_K") for i in range(12)],
+        b_V=[ldf(f"layer_{i}_b_V") for i in range(12)],
+        b_O=[ldf(f"layer_{i}_b_O") for i in range(12)],
+        b_gate=[ldf(f"layer_{i}_b_gate") for i in range(12)],
+        b_down=[ldf(f"layer_{i}_b_down") for i in range(12)],
+        b_patch=ldf("patch_b"), b_head=ldf("head_b"))
 
 
 def _scales_from_table():
@@ -59,7 +72,15 @@ def _scales_from_table():
         attn_mult=[L(i, 'attn')[0] for i in range(12)], attn_shift=[L(i, 'attn')[1] for i in range(12)],
         oproj_mult=[L(i, 'oproj')[0] for i in range(12)], oproj_shift=[L(i, 'oproj')[1] for i in range(12)],
         ffn_gate_mult=[L(i, 'fc1')[0] for i in range(12)], ffn_gate_shift=[L(i, 'fc1')[1] for i in range(12)],
-        ffn_down_mult=[L(i, 'fc2')[0] for i in range(12)], ffn_down_shift=[L(i, 'fc2')[1] for i in range(12)])
+        ffn_down_mult=[L(i, 'fc2')[0] for i in range(12)], ffn_down_shift=[L(i, 'fc2')[1] for i in range(12)],
+        patch_scale=OP_SCALES['patch_embed'],
+        proj_scale=[OP_SCALES[f"L{i}_proj"] for i in range(12)],
+        oproj_scale=[OP_SCALES[f"L{i}_oproj"] for i in range(12)],
+        fc1_scale=[OP_SCALES[f"L{i}_fc1"] for i in range(12)],
+        fc2_scale=[OP_SCALES[f"L{i}_fc2"] for i in range(12)],
+        ln1_scale=[LN_SCALES[f"L{i}_ln1"] for i in range(12)],
+        ln2_scale=[LN_SCALES[f"L{i}_ln2"] for i in range(12)],
+        final_norm_scale=LN_SCALES['final_norm'])
 
 
 def _topk(logits, k=5):

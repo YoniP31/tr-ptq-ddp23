@@ -54,8 +54,8 @@ class VitTinyCfg:
 VIT_TINY_CFG = VitTinyCfg()
 
 # ImageNet preprocessing constants (matches timm defaults)
-_IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], np.float32)
-_IMAGENET_STD  = np.array([0.229, 0.224, 0.225], np.float32)
+_IMAGENET_MEAN = np.array([0.5, 0.5, 0.5], np.float32)
+_IMAGENET_STD  = np.array([0.5, 0.5, 0.5], np.float32)
 
 
 # ── Weight container ──────────────────────────────────────────────────────────
@@ -73,6 +73,25 @@ class VitTinyWeights:
     pos_embed: np.ndarray      # (seq_len, dim)
     cls_token: np.ndarray      # (dim,)
     W_head:    np.ndarray      # (n_classes, dim)
+    norm_weight: np.ndarray = None   # (dim,) final LayerNorm affine scale
+    norm_bias:   np.ndarray = None   # (dim,) final LayerNorm affine shift
+
+    # Per-block LayerNorm affine params (real LayerNorm, not the RMSNorm
+    # approximation -- see docs/known_issues.md). n_layers × (dim,) each.
+    norm1_weight: List[np.ndarray] = None   # pre-attention norm
+    norm1_bias:   List[np.ndarray] = None
+    norm2_weight: List[np.ndarray] = None   # pre-FFN norm
+    norm2_bias:   List[np.ndarray] = None
+
+    # Linear-layer biases, previously omitted entirely (see docs/known_issues.md).
+    b_Q:    List[np.ndarray] = None   # n_layers × (dim,)
+    b_K:    List[np.ndarray] = None
+    b_V:    List[np.ndarray] = None
+    b_O:    List[np.ndarray] = None
+    b_gate: List[np.ndarray] = None   # n_layers × (ffn_dim,)
+    b_down: List[np.ndarray] = None   # n_layers × (dim,)
+    b_patch: np.ndarray = None        # (dim,)
+    b_head:  np.ndarray = None        # (n_classes,)
 
     @staticmethod
     def load_from_timm(model, cfg: VitTinyCfg = VIT_TINY_CFG) -> "VitTinyWeights":
@@ -81,27 +100,42 @@ class VitTinyWeights:
             return x.detach().float().numpy()
 
         W_Q, W_K, W_V, W_O, W_gate, W_down = [], [], [], [], [], []
+        b_Q, b_K, b_V, b_O, b_gate, b_down = [], [], [], [], [], []
+        norm1_weight, norm1_bias, norm2_weight, norm2_bias = [], [], [], []
         for i in range(cfg.n_layers):
             b = model.blocks[i]
-            qkv = t(b.attn.qkv.weight)          # (3*dim, dim)
-            W_Q.append(qkv[:cfg.dim].copy())
-            W_K.append(qkv[cfg.dim:2*cfg.dim].copy())
-            W_V.append(qkv[2*cfg.dim:].copy())
-            W_O.append(t(b.attn.proj.weight))    # (dim, dim)
-            W_gate.append(t(b.mlp.fc1.weight))   # (ffn_dim, dim)
-            W_down.append(t(b.mlp.fc2.weight))   # (dim, ffn_dim)
+            qkv   = t(b.attn.qkv.weight)          # (3*dim, dim)
+            qkv_b = t(b.attn.qkv.bias)             # (3*dim,)
+            W_Q.append(qkv[:cfg.dim].copy());          b_Q.append(qkv_b[:cfg.dim].copy())
+            W_K.append(qkv[cfg.dim:2*cfg.dim].copy()); b_K.append(qkv_b[cfg.dim:2*cfg.dim].copy())
+            W_V.append(qkv[2*cfg.dim:].copy());        b_V.append(qkv_b[2*cfg.dim:].copy())
+            W_O.append(t(b.attn.proj.weight));    b_O.append(t(b.attn.proj.bias))
+            W_gate.append(t(b.mlp.fc1.weight));   b_gate.append(t(b.mlp.fc1.bias))
+            W_down.append(t(b.mlp.fc2.weight));   b_down.append(t(b.mlp.fc2.bias))
+            norm1_weight.append(t(b.norm1.weight)); norm1_bias.append(t(b.norm1.bias))
+            norm2_weight.append(t(b.norm2.weight)); norm2_bias.append(t(b.norm2.bias))
 
         # Patch embed conv: (dim, 3, patch, patch) → (dim, 768)
         W_patch = t(model.patch_embed.proj.weight).reshape(cfg.dim, -1)
+        b_patch = t(model.patch_embed.proj.bias)     # (dim,)
         pos_embed = t(model.pos_embed).squeeze(0)   # (seq_len, dim)
         cls_token = t(model.cls_token).squeeze()     # (dim,)
         W_head    = t(model.head.weight)             # (n_classes, dim)
+        b_head    = t(model.head.bias)                # (n_classes,)
+        norm_weight = t(model.norm.weight)            # (dim,) final LayerNorm
+        norm_bias   = t(model.norm.bias)              # (dim,)
 
         return VitTinyWeights(
             W_Q=W_Q, W_K=W_K, W_V=W_V, W_O=W_O,
             W_gate=W_gate, W_down=W_down,
             W_patch=W_patch, pos_embed=pos_embed,
             cls_token=cls_token, W_head=W_head,
+            norm_weight=norm_weight, norm_bias=norm_bias,
+            norm1_weight=norm1_weight, norm1_bias=norm1_bias,
+            norm2_weight=norm2_weight, norm2_bias=norm2_bias,
+            b_Q=b_Q, b_K=b_K, b_V=b_V, b_O=b_O,
+            b_gate=b_gate, b_down=b_down,
+            b_patch=b_patch, b_head=b_head,
         )
 
     def quantize(self) -> "VitTinyWeights":
@@ -123,6 +157,16 @@ class VitTinyWeights:
             pos_embed=q(self.pos_embed),
             cls_token=q(self.cls_token),
             W_head=q(self.W_head),
+            # LayerNorm affine params and all biases are applied in float
+            # precision (dequant -> op -> requant around the matmul HW,
+            # i.e. computed in software on the RISC-V core) -- not
+            # quantized, just carried through unchanged. See forward_int8.
+            norm_weight=self.norm_weight,     norm_bias=self.norm_bias,
+            norm1_weight=self.norm1_weight,   norm1_bias=self.norm1_bias,
+            norm2_weight=self.norm2_weight,   norm2_bias=self.norm2_bias,
+            b_Q=self.b_Q, b_K=self.b_K, b_V=self.b_V, b_O=self.b_O,
+            b_gate=self.b_gate, b_down=self.b_down,
+            b_patch=self.b_patch, b_head=self.b_head,
         )
 
     def weight_scale(self, attr: str, idx: Optional[int] = None) -> float:
@@ -158,6 +202,11 @@ def extract_patches(img_norm: np.ndarray, cfg: VitTinyCfg = VIT_TINY_CFG) -> np.
     """
     Rasterise (H, W, 3) float image into (n_patches, patch_size^2*3) patches.
     Row-major (left-to-right, top-to-bottom) — matches timm's patch ordering.
+
+    Each patch is flattened in (C, kH, kW) order (channel slowest, then row,
+    then column) to match how W_patch is derived from the conv kernel's
+    native (C_out, C_in, kH, kW) layout via `.reshape(192, -1)` — NOT (H, W, C)
+    pixel order, which would silently transpose channel against spatial axes.
     """
     H, W, C = img_norm.shape
     P = cfg.patch_size
@@ -166,8 +215,8 @@ def extract_patches(img_norm: np.ndarray, cfg: VitTinyCfg = VIT_TINY_CFG) -> np.
     for ph in range(n_h):
         for pw in range(n_w):
             patch = img_norm[ph*P:(ph+1)*P, pw*P:(pw+1)*P, :]
-            patches.append(patch.ravel())
-    return np.stack(patches, axis=0)   # (n_patches, P*P*C)
+            patches.append(patch.transpose(2, 0, 1).ravel())
+    return np.stack(patches, axis=0)   # (n_patches, C*P*P)
 
 
 # ── Hardware-equivalent float helpers ────────────────────────────────────────
@@ -195,19 +244,35 @@ def _float_gelu(x: np.ndarray) -> np.ndarray:
 
 # ── Float forward pass (HW-equivalent) ───────────────────────────────────────
 
+def _layernorm_vec(x: np.ndarray, weight: np.ndarray, bias: np.ndarray,
+                   eps: float = 1e-6) -> np.ndarray:
+    """Real LayerNorm over a dim-element vector: mean-subtract, variance-
+    normalize, learned per-channel affine. This is what the pretrained
+    checkpoint actually uses at every norm point (norm1/norm2/norm) -- NOT
+    the RMSNorm-per-8-group approximation, which was found to collapse
+    accuracy to 0% (see docs/known_issues.md). Computed in software (host/
+    RISC-V), not the XBOX HW sequencer -- see forward_int8."""
+    m = x.mean()
+    v = x.var()
+    return (x - m) / np.sqrt(v + eps) * weight + bias
+
+
 def _float_block(x: np.ndarray, weights: VitTinyWeights,
                  layer: int, cfg: VitTinyCfg) -> np.ndarray:
     """
-    One encoder block — pure float, RMSNorm per N=8 group, no biases.
+    One encoder block — pure float, real per-block LayerNorm + biases,
+    matching the actual pretrained checkpoint's architecture.
     x: (seq_len, dim) float32  — modified in place (residual); also returned.
     """
-    # Pre-attention RMSNorm
-    X_norm = np.stack([_rmsnorm_vec(x[s]) for s in range(cfg.seq_len)])
+    i = layer
+    # Pre-attention LayerNorm
+    X_norm = np.stack([_layernorm_vec(x[s], weights.norm1_weight[i], weights.norm1_bias[i])
+                       for s in range(cfg.seq_len)])
 
     # QKV projections
-    Q = X_norm @ weights.W_Q[layer].T    # (seq, dim)
-    K = X_norm @ weights.W_K[layer].T
-    V = X_norm @ weights.W_V[layer].T
+    Q = X_norm @ weights.W_Q[i].T + weights.b_Q[i]    # (seq, dim)
+    K = X_norm @ weights.W_K[i].T + weights.b_K[i]
+    V = X_norm @ weights.W_V[i].T + weights.b_V[i]
 
     # Multi-head attention (exact float softmax)
     head_out = np.zeros_like(x)
@@ -222,15 +287,16 @@ def _float_block(x: np.ndarray, weights: VitTinyWeights,
         head_out[:, hb:he] = attn @ V_h
 
     # Output projection + residual
-    proj = head_out @ weights.W_O[layer].T
+    proj = head_out @ weights.W_O[i].T + weights.b_O[i]
     x = x + proj
 
-    # Pre-FFN RMSNorm
-    X_norm2 = np.stack([_rmsnorm_vec(x[s]) for s in range(cfg.seq_len)])
+    # Pre-FFN LayerNorm
+    X_norm2 = np.stack([_layernorm_vec(x[s], weights.norm2_weight[i], weights.norm2_bias[i])
+                        for s in range(cfg.seq_len)])
 
     # FFN: GELU gate then down projection + residual
-    ffn_h   = _float_gelu(X_norm2 @ weights.W_gate[layer].T)
-    ffn_out = ffn_h @ weights.W_down[layer].T
+    ffn_h   = _float_gelu(X_norm2 @ weights.W_gate[i].T + weights.b_gate[i])
+    ffn_out = ffn_h @ weights.W_down[i].T + weights.b_down[i]
     x = x + ffn_out
     return x
 
@@ -245,7 +311,7 @@ def forward_float(img_uint8: np.ndarray,
     """
     img = preprocess(img_uint8)
     patches = extract_patches(img, cfg)          # (196, 768)
-    x_p = patches @ weights.W_patch.T           # (196, 192)
+    x_p = patches @ weights.W_patch.T + weights.b_patch   # (196, 192)
 
     # Prepend CLS token + add positional embeddings
     x = np.vstack([weights.cls_token[None], x_p]) + weights.pos_embed  # (197, 192)
@@ -254,8 +320,15 @@ def forward_float(img_uint8: np.ndarray,
     for i in range(cfg.n_layers):
         x = _float_block(x, weights, i, cfg)
 
-    # Classification head (on CLS token, no final norm — approximation)
-    logits = x[0] @ weights.W_head.T
+    # Final LayerNorm (standard ViT applies one before the head; the
+    # pretrained head's weights were trained expecting normalized input --
+    # omitting this was measured to collapse accuracy to 0/15 on real
+    # labeled images, see docs/known_issues.md). Real LayerNorm, not the
+    # RMSNorm approximation used at the per-block norm points: RMSNorm has
+    # no mean-subtraction or learned affine scale/bias, and empirically
+    # that's NOT a good enough approximation.
+    cls_norm = _layernorm_vec(x[0], weights.norm_weight, weights.norm_bias)
+    logits = cls_norm @ weights.W_head.T + weights.b_head
     return logits
 
 
@@ -278,6 +351,52 @@ class VitTinyScales:
     ffn_down_mult:  List[int] = field(default_factory=lambda: [1]*12)
     ffn_down_shift: List[int] = field(default_factory=lambda: [14]*12)
 
+    # Float scale_y per op -- for software bias-add (dequant -> add -> requant
+    # around the matmul HW). See calibrate_vit_tiny.py's op_scales.
+    patch_scale: float = 1.0
+    proj_scale:  List[float] = field(default_factory=lambda: [1.0]*12)
+    oproj_scale: List[float] = field(default_factory=lambda: [1.0]*12)
+    fc1_scale:   List[float] = field(default_factory=lambda: [1.0]*12)
+    fc2_scale:   List[float] = field(default_factory=lambda: [1.0]*12)
+
+    # Float scale for each software-LayerNorm's requantized int8 output. See
+    # calibrate_vit_tiny.py's ln_scales.
+    ln1_scale: List[float] = field(default_factory=lambda: [1.0]*12)
+    ln2_scale: List[float] = field(default_factory=lambda: [1.0]*12)
+    final_norm_scale: float = 1.0
+
+
+def _layernorm_int8(x_int8_row: np.ndarray, weight: np.ndarray, bias: np.ndarray,
+                    out_scale: float, eps: float = 1e-6) -> np.ndarray:
+    """
+    Software LayerNorm on one token's int8 residual-stream vector.
+
+    Mean-subtraction and variance-normalization are exactly invariant to the
+    residual stream's (unknown, un-tracked) absolute int8 scale -- if x' = c*x
+    for any c>0, (x'-mean(x'))/std(x') == (x-mean(x))/std(x) -- so this can
+    operate directly on the raw int8 values without needing that scale. Only
+    the affine step (learned float weight/bias) and the final requantization
+    need an explicit scale (out_scale, from calibrate_vit_tiny.py's ln_scales,
+    chosen to match what the downstream matmul's calibration assumed).
+
+    This mirrors what should run on the RISC-V core (not the XBOX HW
+    sequencer): the HW only has an RMSNorm-per-8-group primitive, which was
+    measured to collapse accuracy to 0% for this checkpoint's actual weights
+    -- see docs/known_issues.md.
+    """
+    x = x_int8_row.astype(np.float64)
+    m = x.mean()
+    v = x.var()
+    y = (x - m) / np.sqrt(v + eps) * weight + bias
+    return np.clip(np.round(y / out_scale), -128, 127).astype(np.int8)
+
+
+def _add_bias_int8(y_int8: np.ndarray, bias_float: np.ndarray, scale: float) -> np.ndarray:
+    """Add a float bias to an int8 tensor via dequant(scale) -> add -> requant(scale),
+    computed in software (RISC-V core), matching how _layernorm_int8 requantizes."""
+    y = y_int8.astype(np.float64) * scale + bias_float
+    return np.clip(np.round(y / scale), -128, 127).astype(np.int8)
+
 
 def forward_int8(img_uint8: np.ndarray,
                  weights: VitTinyWeights,
@@ -297,8 +416,9 @@ def forward_int8(img_uint8: np.ndarray,
         (keys 'pre_attn'/'pre_ffn') for collapse-fraction analysis.
     Returns   : (n_classes,) float32 logits (head runs in float)
     """
-    from models.vit_block import VitBlockCfg, VitBlockWeights, forward
-    from infra.quant import quant as _quant
+    from infra.quant import quant as _quant, matmul_q, saturating_add
+    from infra.tr_math_hw import gelu_hw
+    from models.flash_attn import FlashAttnCfg, flash_attn_query
 
     if patch_scale_x is None:
         patch_scale_x = patch_input_scale()
@@ -312,6 +432,7 @@ def forward_int8(img_uint8: np.ndarray,
     patch_i8 = np.clip(np.round(patches / patch_scale_x), -127, 127).astype(np.int8)
     acc = patch_i8.astype(np.int32) @ weights.W_patch.T.astype(np.int32)
     x_p = _quant(acc, scales.patch_mult, scales.patch_shift)   # (196, 192) int8
+    x_p = _add_bias_int8(x_p, weights.b_patch, scales.patch_scale)
 
     # CLS token + positional embeddings (in INT8, saturating add)
     cls_int8 = weights.cls_token.astype(np.int8)
@@ -319,28 +440,91 @@ def forward_int8(img_uint8: np.ndarray,
     x = np.vstack([cls_int8[None], x_p]) + pos_int8
     x = np.clip(x, -128, 127).astype(np.int8)   # (197, 192) int8
 
-    # 12 encoder blocks via vit_block.forward()
+    # 12 encoder blocks. Per-block norms are computed in SOFTWARE (real
+    # LayerNorm, not the HW RMSNorm primitive) -- see _layernorm_int8 and
+    # docs/known_issues.md. Everything else (matmuls, attention, GELU) still
+    # runs through the RTL-verified HW models (matmul_q, flash_attn_query,
+    # gelu_hw, quant).
+    fa_cfg_template = FlashAttnCfg(seq_len=cfg.seq_len, head_dim=cfg.head_dim)
     for i in range(cfg.n_layers):
-        blk_cfg = VitBlockCfg(
-            seq_len=cfg.seq_len, dim=cfg.dim,
-            n_heads=cfg.n_heads, ffn_dim=cfg.ffn_dim,
-            proj_mult=scales.proj_mult[i],       proj_shift=scales.proj_shift[i],
-            score_mult=scales.score_mult[i],     score_shift=scales.score_shift[i],
-            attn_mult=scales.attn_mult[i],       attn_shift=scales.attn_shift[i],
-            oproj_mult=scales.oproj_mult[i],     oproj_shift=scales.oproj_shift[i],
-            ffn_gate_mult=scales.ffn_gate_mult[i], ffn_gate_shift=scales.ffn_gate_shift[i],
-            ffn_down_mult=scales.ffn_down_mult[i], ffn_down_shift=scales.ffn_down_shift[i],
-        )
-        blk_w = VitBlockWeights(
-            W_Q=weights.W_Q[i],   W_K=weights.W_K[i],
-            W_V=weights.W_V[i],   W_O=weights.W_O[i],
-            W_gate=weights.W_gate[i], W_down=weights.W_down[i],
-        )
-        layer_stats = {} if stats is not None else None
-        x = forward(x, blk_w, blk_cfg, stats=layer_stats)
         if stats is not None:
+            layer_stats = {}
+            for s in range(cfg.seq_len):
+                for g in range(cfg.dim // 8):
+                    grp = x[s, g*8:(g+1)*8].astype(np.int32)
+                    layer_stats.setdefault('pre_attn', []).append(int(np.sum(grp ** 2)))
             stats[i] = layer_stats
 
-    # Classification head (float, using CLS token)
-    logits = x[0].astype(np.float32) @ weights.W_head.T
+        # Pre-attention LayerNorm (software) + Q, K, V projections (HW matmul)
+        X_norm = np.stack([_layernorm_int8(x[s], weights.norm1_weight[i], weights.norm1_bias[i],
+                                           scales.ln1_scale[i])
+                           for s in range(cfg.seq_len)])
+        Q = np.stack([matmul_q(weights.W_Q[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
+                     for s in range(cfg.seq_len)])
+        K = np.stack([matmul_q(weights.W_K[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
+                     for s in range(cfg.seq_len)])
+        V = np.stack([matmul_q(weights.W_V[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
+                     for s in range(cfg.seq_len)])
+        Q = _add_bias_int8(Q, weights.b_Q[i], scales.proj_scale[i])
+        K = _add_bias_int8(K, weights.b_K[i], scales.proj_scale[i])
+        V = _add_bias_int8(V, weights.b_V[i], scales.proj_scale[i])
+
+        # Multi-head flash attention (HW-equivalent)
+        fa_cfg = FlashAttnCfg(seq_len=cfg.seq_len, head_dim=cfg.head_dim,
+                              score_mult=scales.score_mult[i], score_shift=scales.score_shift[i],
+                              attn_mult=scales.attn_mult[i],   attn_shift=scales.attn_shift[i])
+        head_out = np.zeros_like(x)
+        for h in range(cfg.n_heads):
+            hb, he = h * cfg.head_dim, (h + 1) * cfg.head_dim
+            K_h   = K[:, hb:he].copy()
+            V_h_T = V[:, hb:he].T.copy()
+            for s in range(cfg.seq_len):
+                head_out[s, hb:he] = flash_attn_query(Q[s, hb:he], K_h, V_h_T, fa_cfg)
+
+        # Output projection (HW matmul) + bias + residual
+        proj = np.stack([matmul_q(weights.W_O[i], head_out[s], scales.oproj_mult[i], scales.oproj_shift[i])
+                        for s in range(cfg.seq_len)])
+        proj = _add_bias_int8(proj, weights.b_O[i], scales.oproj_scale[i])
+        x = saturating_add(x, proj)
+
+        if stats is not None:
+            for s in range(cfg.seq_len):
+                for g in range(cfg.dim // 8):
+                    grp = x[s, g*8:(g+1)*8].astype(np.int32)
+                    stats[i].setdefault('pre_ffn', []).append(int(np.sum(grp ** 2)))
+
+        # Pre-FFN LayerNorm (software) + FFN gate (HW matmul + bias) + GELU (HW) + down (HW matmul + bias) + residual
+        X_norm2 = np.stack([_layernorm_int8(x[s], weights.norm2_weight[i], weights.norm2_bias[i],
+                                            scales.ln2_scale[i])
+                            for s in range(cfg.seq_len)])
+        pre_gelu = np.stack([_quant(np.asarray(weights.W_gate[i], np.int32) @ np.asarray(X_norm2[s], np.int32),
+                                    scales.ffn_gate_mult[i], scales.ffn_gate_shift[i])
+                             for s in range(cfg.seq_len)])
+        pre_gelu = _add_bias_int8(pre_gelu, weights.b_gate[i], scales.fc1_scale[i])
+        ffn_h = gelu_hw(pre_gelu)
+        ffn_out = np.stack([matmul_q(weights.W_down[i], ffn_h[s], scales.ffn_down_mult[i], scales.ffn_down_shift[i])
+                           for s in range(cfg.seq_len)])
+        ffn_out = _add_bias_int8(ffn_out, weights.b_down[i], scales.fc2_scale[i])
+        x = saturating_add(x, ffn_out)
+
+    # Final LayerNorm (software) then classification head (float).
+    x_cls_norm_i8 = _layernorm_int8(x[0], weights.norm_weight, weights.norm_bias, scales.final_norm_scale)
+    x_cls_float = x_cls_norm_i8.astype(np.float32) * scales.final_norm_scale
+
+    # The head matmul runs in float. If weights.W_head is INT8 (the caller
+    # passed a fully-quantized VitTinyWeights, e.g. for DDR-loading symmetry
+    # with the other weight matrices), dequantize it first -- using it
+    # directly as if it were already float silently inflates every logit by
+    # ~(127/weight_scale), which used to swamp the real signal even after
+    # every other fix (docs/known_issues.md).
+    W_head = weights.W_head
+    if np.asarray(W_head).dtype == np.int8:
+        import importlib.util
+        _ws_path = os.path.join(os.path.dirname(__file__), "..", "data", "vit_tiny", "weight_scales.py")
+        _spec = importlib.util.spec_from_file_location("_vit_tiny_weight_scales", _ws_path)
+        _mod = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        W_head = W_head.astype(np.float32) * _mod.WEIGHT_SCALES['head_W']
+
+    logits = x_cls_float @ W_head.T + weights.b_head
     return logits
