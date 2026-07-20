@@ -27,6 +27,7 @@ See tools/scripts/vit_tiny/prepare_accuracy_set.py to build the labeled image
 pool this script consumes.
 """
 import argparse
+import codecs
 import csv
 import os
 import re
@@ -76,16 +77,41 @@ def gen_image(image_path):
 def run_inference(timeout_seconds, log_path):
     """The same call ddp23_execute makes: python pulp_pyshell.py <timeout>.
     Runs for the full timeout (pulp_pyshell.py has no early-exit-on-finish),
-    so timeout should be set comfortably above the observed inference time."""
-    proc = subprocess.run(
+    so timeout should be set comfortably above the observed inference time.
+
+    Streams the child's output live to this terminal (tee-style) instead of
+    buffering it all until the process exits -- subprocess.run(capture_output=
+    True) was swallowing the DDR weight/image load progress bars entirely
+    (they'd only show up in the log file, after the fact, once the whole run
+    finished). Reads raw bytes (not text=True) and decodes incrementally so
+    the bars' carriage-return in-place updates survive intact instead of
+    being mangled by universal-newline translation."""
+    proc = subprocess.Popen(
         ["python", PULP_PYSHELL_PY, str(timeout_seconds)],
-        capture_output=True, text=True, encoding="utf-8", cwd=os.getcwd(),
-        env=_SUBPROCESS_ENV,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        cwd=os.getcwd(), env=_SUBPROCESS_ENV, bufsize=0,
     )
-    output = proc.stdout + "\n" + proc.stderr
-    with open(log_path, "w", encoding="utf-8") as f:
-        f.write(output)
-    return output
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    chunks = []
+    with open(log_path, "w", encoding="utf-8", newline="") as log_f:
+        while True:
+            raw = proc.stdout.read(256)
+            if not raw:
+                break
+            text = decoder.decode(raw)
+            if text:
+                sys.stdout.write(text)
+                sys.stdout.flush()
+                log_f.write(text)
+                log_f.flush()
+                chunks.append(text)
+        tail = decoder.decode(b"", final=True)
+        if tail:
+            sys.stdout.write(tail)
+            log_f.write(tail)
+            chunks.append(tail)
+    proc.wait()
+    return "".join(chunks)
 
 
 def main():
