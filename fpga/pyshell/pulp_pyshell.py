@@ -42,7 +42,6 @@ class pyShell :
         self.socFgetHexF_byte_count = 0
         self.ddr_load_t0 = None          # wall-clock start of the current DDR file load
         self.ddr_load_total_time = 0.0   # sum of all completed loads' durations this run
-        self.ddr_load_last_pct_logged = -1   # last whole-percent we emitted a newline-logged line for
 
 
       
@@ -273,19 +272,6 @@ def _render_load_bar(frac, done_bytes, total_bytes, elapsed, width=40) :
                         _fmt_hms(elapsed), _fmt_hms(eta)))
     sys.stdout.flush()
 
-    # Also emit a plain newline-terminated line every 5% -- \r in-place updates
-    # collapse into one unreadable blob when captured non-interactively (e.g.
-    # subprocess.run(capture_output=True) writing straight to a log file, as
-    # run_accuracy_batch.py does), so this is the only progress visible there.
-    pct = int(frac * 100.0)
-    step = (pct // 5) * 5
-    if step != pySh.ddr_load_last_pct_logged :
-        pySh.ddr_load_last_pct_logged = step
-        print("[DDR LOAD] %5.1f%%  (%.1f/%.1f MB)  %s elapsed  ETA %s"
-              % (frac * 100.0, done_bytes / 1e6, total_bytes / 1e6,
-                 _fmt_hms(elapsed), _fmt_hms(eta)))
-        sys.stdout.flush()
-
 #------------------------------------------------------------------------------------------
 
 def socStartFgetHexF(file_id, num_bytes , buf_addr) :
@@ -369,8 +355,6 @@ def socStartFgetHexF(file_id, num_bytes , buf_addr) :
         if fpos >= fsize :
             sys.stdout.write("\n")
             sys.stdout.flush()
-            print("[DDR LOAD] 100.0%%  (%.1f MB) complete" % (fsize / 1e6))
-            sys.stdout.flush()
             # This load's wall-clock time doesn't count against the overall
             # TIME_LIMIT_SECONDS budget (see the main loop below) -- a full
             # weight reload (~15-20 min) would otherwise exceed a timeout
@@ -378,7 +362,6 @@ def socStartFgetHexF(file_id, num_bytes , buf_addr) :
             # retry that never makes progress (see docs/known_issues.md).
             pySh.ddr_load_total_time += time.time() - pySh.ddr_load_t0
             pySh.ddr_load_t0 = None   # reset for the next load
-            pySh.ddr_load_last_pct_logged = -1
     except Exception :
         pass
     pySh.socFgetHexF_load_done = 1 ;
