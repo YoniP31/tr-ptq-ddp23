@@ -893,17 +893,22 @@ static inline void _ddr_read_f32(float *dst, uint32_t ddr_addr, int n)
                   n, 0);
 }
 
-// Same as tr_sw_add_bias, but streams the bias from DDR in small chunks
-// instead of requiring the caller to keep the whole (n,) float array
-// resident in TCDM -- keeps the per-block bias data footprint small (a few
-// hundred bytes of stack instead of several KB of static .bss; see
-// tr_vit_block_ddr's TCDM budget comment).
+// Same as tr_sw_add_bias, but streams the bias from DDR in chunks instead of
+// requiring the caller to keep the whole (n,) float array resident in TCDM.
+// Only used for W_gate's bias now (see tr_vit_block_ddr): everything else
+// switched to a one-load-per-block resident buffer after this being called
+// once per TOKEN (not per block) turned out to add ~30-50k extra UART DDR
+// round-trips over a 12-block run -- a ~5x real-hardware slowdown for what
+// was meant to be a memory-footprint optimization (docs/known_issues.md).
+// Chunk size is a STACK buffer (freed on return), so it doesn't compete with
+// the tight static .bss budget the way a resident array would -- widened to
+// cut round-trip count without that risk.
 void tr_sw_add_bias_ddr(int8_t *y, uint32_t ddr_bias_addr, int n, float scale)
 {
-    float chunk[32];
+    float chunk[192];
     int done = 0;
     while (done < n) {
-        int c = (n - done < 32) ? (n - done) : 32;
+        int c = (n - done < 192) ? (n - done) : 192;
         load_from_ddr((volatile unsigned int *)chunk,
                       (volatile unsigned int)(ddr_bias_addr + (uint32_t)done * 4u),
                       c, 0);
@@ -975,13 +980,20 @@ void tr_vit_block_ddr(int8_t *x,
 #endif
     // Software LayerNorm affine params: norm1 (Phase 1) and norm2 (Phase 3)
     // never need to be resident at the same time, so they share one pair of
-    // buffers, reloaded at the top of Phase 3 (see below). Linear-layer
-    // biases are streamed from DDR on demand via tr_sw_add_bias_ddr instead
-    // of kept resident -- keeps this function's added TCDM footprint to
-    // ~1.5 KB instead of ~10 KB (see docs/known_issues.md: an earlier version
-    // that kept everything resident overflowed the 192 KB TCDM budget into
-    // the stack region on a real build).
+    // buffers, reloaded at the top of Phase 3 (see below).
     static float norm_w[VIT_MAX_DIM], norm_b[VIT_MAX_DIM];
+    // Linear-layer biases: K+V (Phase 1), then Q+O (Phase 2), then just down
+    // (Phase 3) -- none of those three pairs is needed at the same time as
+    // another, so they share one pair of buffers too, loaded ONCE per block
+    // (not per-token/per-tile -- an earlier version streamed each bias fresh
+    // from DDR on every use to save TCDM, which technically fit but was
+    // ruinously slow: K/V alone re-fetched the same 768 B ~28,000 times over
+    // a 12-block run via UART, turning a ~100s inference into ~530s on real
+    // hardware; see docs/known_issues.md). W_gate's bias is the one exception
+    // still streamed per-tile (tr_sw_add_bias_ddr) since it's only called a
+    // handful of times per block (once per FFN token-tile, not per-token) and
+    // keeping its full 768-float array resident isn't worth the TCDM cost.
+    static float bias_a[VIT_MAX_DIM], bias_b[VIT_MAX_DIM];
 
     const int seq_len  = cfg->seq_len;
     const int dim      = cfg->dim;
@@ -1018,6 +1030,10 @@ void tr_vit_block_ddr(int8_t *x,
             tr_sw_layernorm(x + s * dim, X_norm + s * dim, dim,
                              norm_w, norm_b, cfg->ln1_scale);
 
+        // K/V biases, loaded once for the whole block (not per-token).
+        _ddr_read_f32(bias_a, cfg->ddr_b_K, dim);
+        _ddr_read_f32(bias_b, cfg->ddr_b_V, dim);
+
 #ifdef TR_DEEP_DEBUG
         if (_dbg_active) {
             _dbg_dump("x_in[token]  (pre-LayerNorm)", x + TR_DEBUG_TOKEN * dim, dim);
@@ -1041,8 +1057,8 @@ void tr_vit_block_ddr(int8_t *x,
         tr_matmul_ws_hw(ddr_W_V, X_norm, V_buf, seq_len, dim, dim,
                         cfg->proj_mult, cfg->proj_shift);
         for (s = 0; s < seq_len; s++) {
-            tr_sw_add_bias_ddr(K_buf + s * dim, cfg->ddr_b_K, dim, cfg->proj_scale);
-            tr_sw_add_bias_ddr(V_buf + s * dim, cfg->ddr_b_V, dim, cfg->proj_scale);
+            tr_sw_add_bias(K_buf + s * dim, bias_a, dim, cfg->proj_scale);
+            tr_sw_add_bias(V_buf + s * dim, bias_b, dim, cfg->proj_scale);
         }
 #else
         // K[s] = matmul(W_K, X_norm[s])  — stream W_K once for all s
@@ -1077,8 +1093,8 @@ void tr_vit_block_ddr(int8_t *x,
             }
         }
         for (s = 0; s < seq_len; s++) {
-            tr_sw_add_bias_ddr(K_buf + s * dim, cfg->ddr_b_K, dim, cfg->proj_scale);
-            tr_sw_add_bias_ddr(V_buf + s * dim, cfg->ddr_b_V, dim, cfg->proj_scale);
+            tr_sw_add_bias(K_buf + s * dim, bias_a, dim, cfg->proj_scale);
+            tr_sw_add_bias(V_buf + s * dim, bias_b, dim, cfg->proj_scale);
         }
 #endif // TR_USE_HW_MATMUL
     }
@@ -1092,6 +1108,12 @@ void tr_vit_block_ddr(int8_t *x,
 #endif
 
     // ── Phase 2: Q projections + attention + output projection. ──────────────
+    // Q/O biases, loaded once for the whole block (not per-token/per-tile) --
+    // same rationale as K/V above. norm_w/norm_b (Phase 1's norm1) are dead
+    // from here until Phase 3 reloads them as norm2, so this doesn't grow the
+    // block's peak TCDM footprint.
+    _ddr_read_f32(bias_a, cfg->ddr_b_Q, dim);
+    _ddr_read_f32(bias_b, cfg->ddr_b_O, dim);
 #ifdef TR_USE_HW_MATMUL
     // Hardware attention, token-tiled.  Q-proj and O-proj are weight-stationary
     // (one DDR stream of the whole tile, like K/V-proj in Phase 1) → scores
@@ -1110,7 +1132,7 @@ void tr_vit_block_ddr(int8_t *x,
         tr_matmul_ws_hw(ddr_W_Q, X_norm + t0 * dim, qo_tile, tt, dim, dim,
                         cfg->proj_mult, cfg->proj_shift);
         for (int tk = 0; tk < tt; tk++)
-            tr_sw_add_bias_ddr(qo_tile + tk * dim, cfg->ddr_b_Q, dim, cfg->proj_scale);
+            tr_sw_add_bias(qo_tile + tk * dim, bias_a, dim, cfg->proj_scale);
         PH_ACC(ph_qproj, _t0);
 
 #ifdef TR_DEEP_DEBUG
@@ -1184,7 +1206,7 @@ void tr_vit_block_ddr(int8_t *x,
         tr_matmul_ws_hw(ddr_W_O, head_out_tile, qo_tile, tt, dim, dim,
                         cfg->oproj_mult, cfg->oproj_shift);
         for (int tk = 0; tk < tt; tk++)
-            tr_sw_add_bias_ddr(qo_tile + tk * dim, cfg->ddr_b_O, dim, cfg->oproj_scale);
+            tr_sw_add_bias(qo_tile + tk * dim, bias_b, dim, cfg->oproj_scale);
         PH_ACC(ph_oproj, _t0);
 
 #ifdef TR_DEEP_DEBUG
@@ -1224,7 +1246,7 @@ void tr_vit_block_ddr(int8_t *x,
                           xn, Q_h_s,
                           head_dim, dim,
                           cfg->proj_mult, cfg->proj_shift);
-            tr_sw_add_bias_ddr(Q_h_s, cfg->ddr_b_Q + (uint32_t)hb * 4u, head_dim, cfg->proj_scale);
+            tr_sw_add_bias(Q_h_s, bias_a + hb, head_dim, cfg->proj_scale);
 
 #ifdef TR_DEEP_DEBUG
             if (_dbg_active && s == TR_DEBUG_TOKEN && h == 0)
@@ -1255,7 +1277,7 @@ void tr_vit_block_ddr(int8_t *x,
             int8_t proj[VIT_MAX_DIM];
             tr_matmul_ddr(ddr_W_O, head_out, proj, dim, dim,
                           cfg->oproj_mult, cfg->oproj_shift);
-            tr_sw_add_bias_ddr(proj, cfg->ddr_b_O, dim, cfg->oproj_scale);
+            tr_sw_add_bias(proj, bias_b, dim, cfg->oproj_scale);
             tr_add(x + s * dim, proj, dim);
         }
 
@@ -1283,6 +1305,9 @@ void tr_vit_block_ddr(int8_t *x,
         // note where norm_w/norm_b are declared).
         _ddr_read_f32(norm_w, cfg->ddr_norm2_w, dim);
         _ddr_read_f32(norm_b, cfg->ddr_norm2_b, dim);
+        // Same for bias_a: Phase 2's b_Q is dead, reload as down's bias
+        // (loaded once for the whole block instead of once per token).
+        _ddr_read_f32(bias_a, cfg->ddr_b_down, dim);
 #ifdef TR_USE_HW_MATMUL
         // Hardware, weight-stationary, token-tiled (T = VIT_FFN_TOKEN_TILE):
         // stage each W_gate / W_down row-block into SRAM once and fire all T
@@ -1319,7 +1344,7 @@ void tr_vit_block_ddr(int8_t *x,
             tr_matmul_ws_hw(ddr_W_down, ffn_h, ffn_out, tt, dim, ffn_dim,
                             cfg->ffn_down_mult, cfg->ffn_down_shift);
             for (tk = 0; tk < tt; tk++)
-                tr_sw_add_bias_ddr(ffn_out + tk * dim, cfg->ddr_b_down, dim, cfg->ffn_down_scale);
+                tr_sw_add_bias(ffn_out + tk * dim, bias_a, dim, cfg->ffn_down_scale);
 #ifdef TR_DEEP_DEBUG
             if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
                 _dbg_dump("ffn_out[token] (post down-proj, HW, pre-residual)",
@@ -1398,7 +1423,7 @@ void tr_vit_block_ddr(int8_t *x,
                 }
             }
             for (tk = 0; tk < tt; tk++)
-                tr_sw_add_bias_ddr(ffn_out_tile + tk * dim, cfg->ddr_b_down, dim, cfg->ffn_down_scale);
+                tr_sw_add_bias(ffn_out_tile + tk * dim, bias_a, dim, cfg->ffn_down_scale);
 
 #ifdef TR_DEEP_DEBUG
             if (_dbg_active && t0 <= TR_DEBUG_TOKEN && TR_DEBUG_TOKEN < t0 + tt)
