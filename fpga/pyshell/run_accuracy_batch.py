@@ -85,14 +85,43 @@ def run_inference(timeout_seconds, log_path):
     (they'd only show up in the log file, after the fact, once the whole run
     finished). Reads raw bytes (not text=True) and decodes incrementally so
     the bars' carriage-return in-place updates survive intact instead of
-    being mangled by universal-newline translation."""
+    being mangled by universal-newline translation.
+
+    The terminal gets the raw byte stream unchanged (so the bar's \\r
+    in-place updates animate normally there), but the LOG FILE gets a
+    filtered copy: \\r means "the in-progress line is about to be overwritten
+    in place", so it discards whatever's been buffered for the current line
+    instead of writing it, and \\n commits the current line and starts a new
+    one. A plain text file has no notion of "overwrite in place" -- writing
+    the raw stream to it (as an earlier version of this function did) meant
+    hundreds of intermediate progress-bar frames, each separated only by
+    \\r, all landed on one unreadable mega-line with no real newline between
+    them until the load finished. This collapses that down to just the one
+    frame that was actually left on screen at each real newline (mainly the
+    final 100% line), matching what a human watching the terminal saw."""
     proc = subprocess.Popen(
         ["python", PULP_PYSHELL_PY, str(timeout_seconds)],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         cwd=os.getcwd(), env=_SUBPROCESS_ENV, bufsize=0,
     )
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
-    chunks = []
+    all_text = []
+    log_line = []
+
+    def feed(text, log_f):
+        sys.stdout.write(text)
+        sys.stdout.flush()
+        all_text.append(text)
+        for ch in text:
+            if ch == "\r":
+                log_line.clear()
+            elif ch == "\n":
+                log_f.write("".join(log_line) + "\n")
+                log_line.clear()
+            else:
+                log_line.append(ch)
+        log_f.flush()
+
     with open(log_path, "w", encoding="utf-8", newline="") as log_f:
         while True:
             raw = proc.stdout.read(256)
@@ -100,18 +129,14 @@ def run_inference(timeout_seconds, log_path):
                 break
             text = decoder.decode(raw)
             if text:
-                sys.stdout.write(text)
-                sys.stdout.flush()
-                log_f.write(text)
-                log_f.flush()
-                chunks.append(text)
+                feed(text, log_f)
         tail = decoder.decode(b"", final=True)
         if tail:
-            sys.stdout.write(tail)
-            log_f.write(tail)
-            chunks.append(tail)
+            feed(tail, log_f)
+        if log_line:
+            log_f.write("".join(log_line))
     proc.wait()
-    return "".join(chunks)
+    return "".join(all_text)
 
 
 def main():
