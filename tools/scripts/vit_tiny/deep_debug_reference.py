@@ -119,11 +119,33 @@ def _dump(label, v):
         print("  " + " ".join(str(x) for x in v[i:i + 16]))
 
 
+def _load_hex_patches(path, n_patches, patch_pix):
+    """Parse an image_hex.txt written by gen_image.py's _write_hex(): (196,768)
+    int8 patches, row-major, two's-complement hex, 16 bytes/line. Reading this
+    directly (instead of re-deriving patch_i8 from a JPEG) removes any risk of
+    resize/crop/rounding mismatch with whatever image the firmware actually
+    streamed to DDR -- this IS that exact byte stream."""
+    vals = []
+    with open(path) as f:
+        for line in f:
+            vals.extend(int(tok, 16) for tok in line.split())
+    arr = np.asarray(vals, dtype=np.uint8)
+    expect = n_patches * patch_pix
+    if arr.size != expect:
+        raise ValueError(f"{path}: got {arr.size} bytes, expected {expect} ({n_patches}x{patch_pix})")
+    return arr.astype(np.int8).reshape(n_patches, patch_pix)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--image", required=True, help="the SAME image image_hex.txt was generated from")
+    ap.add_argument("--image", help="the SAME image image_hex.txt was generated from")
+    ap.add_argument("--hexfile", help="path to the firmware's own image_hex.txt -- "
+                     "use this instead of --image to skip re-deriving patch_i8 "
+                     "from a JPEG (exact bytes, no resize/crop ambiguity)")
     ap.add_argument("--token", type=int, default=1, help="token index (default 1 = first patch; 0 = CLS)")
     args = ap.parse_args()
+    if not args.image and not args.hexfile:
+        ap.error("pass --image or --hexfile")
 
     w8 = _load_weights("weights_int8")
     sc = _scales_from_table()
@@ -131,9 +153,12 @@ def main():
     cfg = VIT_TINY_CFG
     tok = args.token
 
-    img = _load_image(args.image)
-    patches = extract_patches(preprocess(img), cfg)
-    patch_i8 = np.clip(np.round(patches / scale_x), -127, 127).astype(np.int8)
+    if args.hexfile:
+        patch_i8 = _load_hex_patches(args.hexfile, cfg.n_patches, cfg.patch_size * cfg.patch_size * 3)
+    else:
+        img = _load_image(args.image)
+        patches = extract_patches(preprocess(img), cfg)
+        patch_i8 = np.clip(np.round(patches / scale_x), -127, 127).astype(np.int8)
 
     # Patch embedding + bias, matching forward_int8() exactly.
     acc = patch_i8.astype(np.int32) @ w8.W_patch.T.astype(np.int32)
