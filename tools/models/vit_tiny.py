@@ -435,10 +435,20 @@ def forward_int8(img_uint8: np.ndarray,
     x_p = _add_bias_int8(x_p, weights.b_patch, scales.patch_scale)
 
     # CLS token + positional embeddings (in INT8, saturating add)
+    #
+    # Bug fixed here: `x_p + pos_int8` on two int8 arrays is plain numpy
+    # int8 arithmetic, which silently WRAPS on overflow (e.g. -100 + -100
+    # -> 56, not -128) rather than saturating -- the np.clip() that used to
+    # follow it was a no-op, since the value had already wrapped before the
+    # clip ever saw it. tr_add() on the RISC-V core accumulates in int32
+    # before clamping, so it saturates correctly; saturating_add() mirrors
+    # that and is what every other residual-add in this function already
+    # uses. Confirmed against a real FPGA TR_DEEP_DEBUG dump: this line
+    # produced x_in[token=1][channel=50] = 126 pre-fix vs. the firmware's
+    # (correct) -128.
     cls_int8 = weights.cls_token.astype(np.int8)
     pos_int8 = weights.pos_embed.astype(np.int8)
-    x = np.vstack([cls_int8[None], x_p]) + pos_int8
-    x = np.clip(x, -128, 127).astype(np.int8)   # (197, 192) int8
+    x = saturating_add(np.vstack([cls_int8[None], x_p]), pos_int8)
 
     # 12 encoder blocks. Per-block norms are computed in SOFTWARE (real
     # LayerNorm, not the HW RMSNorm primitive) -- see _layernorm_int8 and

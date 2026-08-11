@@ -164,7 +164,9 @@ def main():
     acc = patch_i8.astype(np.int32) @ w8.W_patch.T.astype(np.int32)
     x_p = _quant(acc, sc.patch_mult, sc.patch_shift)
     x_p = _add_bias_int8(x_p, w8.b_patch, sc.patch_scale)
-    x = np.vstack([w8.cls_token.astype(np.int8)[None], x_p]) + w8.pos_embed.astype(np.int8)
+    # saturating_add, not plain int8 "+" -- see the matching fix/comment in
+    # models/vit_tiny.py's forward_int8() for why (silent int8 wraparound).
+    x = saturating_add(np.vstack([w8.cls_token.astype(np.int8)[None], x_p]), w8.pos_embed.astype(np.int8))
     x = np.clip(x, -128, 127).astype(np.int8)   # (197, dim) -- block 0's input
 
     x_in = x[tok]
