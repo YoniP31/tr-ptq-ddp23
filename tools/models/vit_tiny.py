@@ -398,12 +398,84 @@ def _add_bias_int8(y_int8: np.ndarray, bias_float: np.ndarray, scale: float) -> 
     return np.clip(np.round(y / scale), -128, 127).astype(np.int8)
 
 
+def _vit_block_int8(x: np.ndarray, weights: "VitTinyWeights", scales: "VitTinyScales",
+                    cfg: "VitTinyCfg", i: int, layer_stats: Optional[dict] = None) -> np.ndarray:
+    """One ViT-Tiny encoder block (layer index `i`), matching tr_vit_block_ddr()
+    firmware behaviour. x: (seq_len, dim) int8, all tokens. Extracted out of
+    forward_int8()'s loop body so debug tooling (deep_debug_reference.py) can
+    run a real block (e.g. block 1) on its own, reusing the exact same,
+    validated math instead of re-deriving it -- see that script's block-1
+    boundary check.
+    layer_stats: optional dict (forward_int8's stats[i]); if given, this
+    still records 'pre_ffn' Σx² samples at the same point in the block
+    forward_int8's un-extracted version used to (post-attention-residual,
+    pre-FFN-LayerNorm) -- extracting this loop body changed WHERE that
+    collection call site lives, not WHEN it fires relative to the math.
+    """
+    from infra.quant import quant as _quant, matmul_q, saturating_add
+    from infra.tr_math_hw import gelu_hw
+    from models.flash_attn import FlashAttnCfg, flash_attn_query
+
+    # Pre-attention LayerNorm (software) + Q, K, V projections (HW matmul)
+    X_norm = np.stack([_layernorm_int8(x[s], weights.norm1_weight[i], weights.norm1_bias[i],
+                                       scales.ln1_scale[i])
+                       for s in range(cfg.seq_len)])
+    Q = np.stack([matmul_q(weights.W_Q[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
+                 for s in range(cfg.seq_len)])
+    K = np.stack([matmul_q(weights.W_K[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
+                 for s in range(cfg.seq_len)])
+    V = np.stack([matmul_q(weights.W_V[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
+                 for s in range(cfg.seq_len)])
+    Q = _add_bias_int8(Q, weights.b_Q[i], scales.proj_scale[i])
+    K = _add_bias_int8(K, weights.b_K[i], scales.proj_scale[i])
+    V = _add_bias_int8(V, weights.b_V[i], scales.proj_scale[i])
+
+    # Multi-head flash attention (HW-equivalent)
+    fa_cfg = FlashAttnCfg(seq_len=cfg.seq_len, head_dim=cfg.head_dim,
+                          score_mult=scales.score_mult[i], score_shift=scales.score_shift[i],
+                          attn_mult=scales.attn_mult[i],   attn_shift=scales.attn_shift[i])
+    head_out = np.zeros_like(x)
+    for h in range(cfg.n_heads):
+        hb, he = h * cfg.head_dim, (h + 1) * cfg.head_dim
+        K_h   = K[:, hb:he].copy()
+        V_h_T = V[:, hb:he].T.copy()
+        for s in range(cfg.seq_len):
+            head_out[s, hb:he] = flash_attn_query(Q[s, hb:he], K_h, V_h_T, fa_cfg)
+
+    # Output projection (HW matmul) + bias + residual
+    proj = np.stack([matmul_q(weights.W_O[i], head_out[s], scales.oproj_mult[i], scales.oproj_shift[i])
+                    for s in range(cfg.seq_len)])
+    proj = _add_bias_int8(proj, weights.b_O[i], scales.oproj_scale[i])
+    x = saturating_add(x, proj)
+
+    if layer_stats is not None:
+        for s in range(cfg.seq_len):
+            for g in range(cfg.dim // 8):
+                grp = x[s, g*8:(g+1)*8].astype(np.int32)
+                layer_stats.setdefault('pre_ffn', []).append(int(np.sum(grp ** 2)))
+
+    # Pre-FFN LayerNorm (software) + FFN gate (HW matmul + bias) + GELU (HW) + down (HW matmul + bias) + residual
+    X_norm2 = np.stack([_layernorm_int8(x[s], weights.norm2_weight[i], weights.norm2_bias[i],
+                                        scales.ln2_scale[i])
+                        for s in range(cfg.seq_len)])
+    pre_gelu = np.stack([_quant(np.asarray(weights.W_gate[i], np.int32) @ np.asarray(X_norm2[s], np.int32),
+                                scales.ffn_gate_mult[i], scales.ffn_gate_shift[i])
+                         for s in range(cfg.seq_len)])
+    pre_gelu = _add_bias_int8(pre_gelu, weights.b_gate[i], scales.fc1_scale[i])
+    ffn_h = gelu_hw(pre_gelu)
+    ffn_out = np.stack([matmul_q(weights.W_down[i], ffn_h[s], scales.ffn_down_mult[i], scales.ffn_down_shift[i])
+                       for s in range(cfg.seq_len)])
+    ffn_out = _add_bias_int8(ffn_out, weights.b_down[i], scales.fc2_scale[i])
+    return saturating_add(x, ffn_out)
+
+
 def forward_int8(img_uint8: np.ndarray,
                  weights: VitTinyWeights,
                  scales: VitTinyScales,
                  cfg: VitTinyCfg = VIT_TINY_CFG,
                  patch_scale_x: Optional[float] = None,
-                 stats: Optional[dict] = None) -> np.ndarray:
+                 stats: Optional[dict] = None,
+                 stop_after_block: Optional[int] = None) -> np.ndarray:
     """
     INT8 ViT-Tiny forward pass matching tr_vit_block_ddr() firmware behaviour
     (the firmware's on-device patch-embed and encoder blocks — see
@@ -414,7 +486,14 @@ def forward_int8(img_uint8: np.ndarray,
         recompute per image in a calibration loop).
     stats : optional dict; if given, collects per-layer RMSNorm Σx² samples
         (keys 'pre_attn'/'pre_ffn') for collapse-fraction analysis.
-    Returns   : (n_classes,) float32 logits (head runs in float)
+    stop_after_block : if given, return the (seq_len, dim) int8 activation
+        array right after that 0-indexed block finishes, instead of running
+        the rest of the blocks + head. For debug tooling that needs a real,
+        validated multi-token block output (e.g. comparing block 1's output
+        against a firmware TR_DEEP_DEBUG dump) without re-deriving the block
+        math by hand -- see deep_debug_reference.py.
+    Returns   : (n_classes,) float32 logits (head runs in float), unless
+        stop_after_block is set, in which case (seq_len, dim) int8.
     """
     from infra.quant import quant as _quant, matmul_q, saturating_add
     from infra.tr_math_hw import gelu_hw
@@ -455,8 +534,8 @@ def forward_int8(img_uint8: np.ndarray,
     # docs/known_issues.md. Everything else (matmuls, attention, GELU) still
     # runs through the RTL-verified HW models (matmul_q, flash_attn_query,
     # gelu_hw, quant).
-    fa_cfg_template = FlashAttnCfg(seq_len=cfg.seq_len, head_dim=cfg.head_dim)
     for i in range(cfg.n_layers):
+        layer_stats = None
         if stats is not None:
             layer_stats = {}
             for s in range(cfg.seq_len):
@@ -465,57 +544,10 @@ def forward_int8(img_uint8: np.ndarray,
                     layer_stats.setdefault('pre_attn', []).append(int(np.sum(grp ** 2)))
             stats[i] = layer_stats
 
-        # Pre-attention LayerNorm (software) + Q, K, V projections (HW matmul)
-        X_norm = np.stack([_layernorm_int8(x[s], weights.norm1_weight[i], weights.norm1_bias[i],
-                                           scales.ln1_scale[i])
-                           for s in range(cfg.seq_len)])
-        Q = np.stack([matmul_q(weights.W_Q[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
-                     for s in range(cfg.seq_len)])
-        K = np.stack([matmul_q(weights.W_K[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
-                     for s in range(cfg.seq_len)])
-        V = np.stack([matmul_q(weights.W_V[i], X_norm[s], scales.proj_mult[i], scales.proj_shift[i])
-                     for s in range(cfg.seq_len)])
-        Q = _add_bias_int8(Q, weights.b_Q[i], scales.proj_scale[i])
-        K = _add_bias_int8(K, weights.b_K[i], scales.proj_scale[i])
-        V = _add_bias_int8(V, weights.b_V[i], scales.proj_scale[i])
+        x = _vit_block_int8(x, weights, scales, cfg, i, layer_stats=layer_stats)
 
-        # Multi-head flash attention (HW-equivalent)
-        fa_cfg = FlashAttnCfg(seq_len=cfg.seq_len, head_dim=cfg.head_dim,
-                              score_mult=scales.score_mult[i], score_shift=scales.score_shift[i],
-                              attn_mult=scales.attn_mult[i],   attn_shift=scales.attn_shift[i])
-        head_out = np.zeros_like(x)
-        for h in range(cfg.n_heads):
-            hb, he = h * cfg.head_dim, (h + 1) * cfg.head_dim
-            K_h   = K[:, hb:he].copy()
-            V_h_T = V[:, hb:he].T.copy()
-            for s in range(cfg.seq_len):
-                head_out[s, hb:he] = flash_attn_query(Q[s, hb:he], K_h, V_h_T, fa_cfg)
-
-        # Output projection (HW matmul) + bias + residual
-        proj = np.stack([matmul_q(weights.W_O[i], head_out[s], scales.oproj_mult[i], scales.oproj_shift[i])
-                        for s in range(cfg.seq_len)])
-        proj = _add_bias_int8(proj, weights.b_O[i], scales.oproj_scale[i])
-        x = saturating_add(x, proj)
-
-        if stats is not None:
-            for s in range(cfg.seq_len):
-                for g in range(cfg.dim // 8):
-                    grp = x[s, g*8:(g+1)*8].astype(np.int32)
-                    stats[i].setdefault('pre_ffn', []).append(int(np.sum(grp ** 2)))
-
-        # Pre-FFN LayerNorm (software) + FFN gate (HW matmul + bias) + GELU (HW) + down (HW matmul + bias) + residual
-        X_norm2 = np.stack([_layernorm_int8(x[s], weights.norm2_weight[i], weights.norm2_bias[i],
-                                            scales.ln2_scale[i])
-                            for s in range(cfg.seq_len)])
-        pre_gelu = np.stack([_quant(np.asarray(weights.W_gate[i], np.int32) @ np.asarray(X_norm2[s], np.int32),
-                                    scales.ffn_gate_mult[i], scales.ffn_gate_shift[i])
-                             for s in range(cfg.seq_len)])
-        pre_gelu = _add_bias_int8(pre_gelu, weights.b_gate[i], scales.fc1_scale[i])
-        ffn_h = gelu_hw(pre_gelu)
-        ffn_out = np.stack([matmul_q(weights.W_down[i], ffn_h[s], scales.ffn_down_mult[i], scales.ffn_down_shift[i])
-                           for s in range(cfg.seq_len)])
-        ffn_out = _add_bias_int8(ffn_out, weights.b_down[i], scales.fc2_scale[i])
-        x = saturating_add(x, ffn_out)
+        if stop_after_block is not None and i == stop_after_block:
+            return x
 
     # Final LayerNorm (software) then classification head (float).
     x_cls_norm_i8 = _layernorm_int8(x[0], weights.norm_weight, weights.norm_bias, scales.final_norm_scale)

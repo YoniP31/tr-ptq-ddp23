@@ -340,10 +340,21 @@ int main(void)
 #endif
 
 #ifdef TR_DEEP_DEBUG
-/* Deep-debug only ever inspects block 0 (see tr_vit_block_ddr's _dbg_active) —
- * running blocks 1..11 afterwards is pure wasted time (~49.5s/block on FPGA). */
+/* tr_vit_block_ddr's own internal dumps only ever inspect block 0 (see its
+ * _dbg_active) -- but we still run block 1 too, for a boundary check: block
+ * 0's own x_out[token] dump (below, at the end of its run) IS block 1's
+ * input, so the only new data point block 1 adds is its OWN x_out[token]
+ * (dumped from here, after the loop iteration, not from inside
+ * tr_vit_block_ddr). That's enough to tell a cross-block state/indexing bug
+ * (e.g. wrong per-layer DDR weight address) apart from a bug specific to
+ * block 0's own internals, without paying for blocks 2..11
+ * (~49.5s/block on FPGA -- 2 blocks here instead of 1 still fits the same
+ * debug-run budget blocks 3+ would blow). */
 #undef _N_BLOCKS_RUN
-#define _N_BLOCKS_RUN 1
+#define _N_BLOCKS_RUN 2
+#ifndef TR_DEBUG_TOKEN
+#define TR_DEBUG_TOKEN 1
+#endif
 #endif
 
     /* ── Step 2–3: Patch extraction + embedding ──────────────────────────── */
@@ -452,6 +463,29 @@ int main(void)
         bm_printf("[BLOCK %d] x[0][:4] = %d %d %d %d  (%u cyc, ~%u ms)\n",
                   i, (int)X(0,0), (int)X(0,1), (int)X(0,2), (int)X(0,3),
                   _dc, _dc / 10000u);
+
+#ifdef TR_DEEP_DEBUG
+        /* Boundary check for block 1: block 0's own x_out[token] dump
+         * (printed from inside tr_vit_block_ddr, at the end of its block-0
+         * run) IS block 1's input -- already captured, no need to repeat it
+         * here. This is the one new data point block 1 adds: its output for
+         * the same token, in the same [DEEPDBG] format the reference-diff
+         * tooling already parses. Deliberately NOT dumping block 1's
+         * internals (X_norm/K_buf/... inside tr_vit_block_ddr only ever
+         * fire for block 0) -- if this doesn't match the reference, the
+         * next step is extending _dbg_active for block 1 too and re-running,
+         * not re-deriving anything from this print alone. */
+        if (i == 1) {
+            bm_printf("[DEEPDBG] x_out[token] (post block 1: attn+oproj+ffn) (%d):",
+                      VIT_DIM);
+            for (d = 0; d < VIT_DIM; d++) {
+                if (d % 16 == 0) bm_printf("\n  ");
+                bm_printf(" %d", (int)X(TR_DEBUG_TOKEN, d));
+            }
+            bm_printf("\n");
+            bm_printf("[DEEPDBG] === stopping after block 1 ===\n");
+        }
+#endif
     }
 
     /* ── Step 7: Classification head on CLS token ───────────────────────── */

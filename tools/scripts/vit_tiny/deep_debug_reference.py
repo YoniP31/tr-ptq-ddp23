@@ -22,6 +22,11 @@ reference), the values the firmware should print for block 0, one token:
   ffn_out[token]      post down-projection + bias, pre-residual
   x_out[token]        post full block 0 (attention + O-proj + FFN + both
                       residuals) -- the architectural regression check
+  x_out[token] (block 1)  post full block 1 too -- a boundary check, not a
+                      per-stage dump (block 1's own internals only ever fire
+                      in the firmware's TR_DEEP_DEBUG for block 0). Requires
+                      the firmware to also run block 1, not just block 0 --
+                      see the matching change in vit_inference.c.
 
 Compare this script's output against the firmware's [DEEPDBG] lines from a
 sim or FPGA run built with -DTR_DEEP_DEBUG. A mismatch pinpoints exactly
@@ -49,7 +54,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "data"))
 
 from models.vit_tiny import (VitTinyWeights, VitTinyScales, VIT_TINY_CFG,
                              preprocess, extract_patches, patch_input_scale,
-                             _layernorm_int8, _add_bias_int8)
+                             _layernorm_int8, _add_bias_int8, _vit_block_int8)
 from infra.quant import matmul_q, saturating_add, quant as _quant
 from infra.tr_math_hw import gelu_hw
 from models.flash_attn import FlashAttnCfg, flash_attn_query
@@ -214,6 +219,24 @@ def main():
 
     x_out = saturating_add(x_pre_ffn, ffn_out)
 
+    # Block-1 boundary check: block 1's attention needs K/V from ALL 197
+    # tokens, not just `tok`, so it can't be hand-derived from the
+    # single-token pieces above the way block 0's per-stage dumps were.
+    # Instead, reuse the real, validated block forward (_vit_block_int8) for
+    # block 0 in full (all tokens) -- self-consistency-checked against the
+    # single-token x_out computed above -- then run it once more for block 1
+    # and pull out just `tok`'s row. See vit_inference.c's matching
+    # TR_DEEP_DEBUG addition: it runs blocks 0 and 1 (not just block 0) and
+    # dumps this same x_out[tok] after block 1, in the same [DEEPDBG] format.
+    block0_full = _vit_block_int8(x, w8, sc, cfg, 0)
+    assert np.array_equal(block0_full[tok], x_out), (
+        "block0_full[tok] != the single-token x_out computed above -- "
+        "_vit_block_int8 and the hand-derived per-stage math above have "
+        "diverged from each other, not just from the firmware. Fix this "
+        "before trusting the block-1 numbers below.")
+    block1_full = _vit_block_int8(block0_full, w8, sc, cfg, 1)
+    x_out_block1 = block1_full[tok]
+
     print(f"=== deep_debug_reference: block 0, token {tok}, dim={cfg.dim} ===")
     _dump("x_in[token]  (pre-LayerNorm)", x_in)
     _dump("X_norm[token] (post-LayerNorm)", X_norm)
@@ -227,6 +250,7 @@ def main():
     _dump("ffn_h[token] (post gate GELU)", ffn_h)
     _dump("ffn_out[token] (post down-proj, pre-residual)", ffn_out)
     _dump("x_out[token] (post block: attn+oproj+ffn)", x_out)
+    _dump("x_out[token] (post block 1: attn+oproj+ffn)", x_out_block1)
 
 
 if __name__ == "__main__":
