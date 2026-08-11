@@ -3,25 +3,39 @@
 tools/scripts/vit_tiny/deep_debug_reference.py — reference values for the
 firmware's TR_DEEP_DEBUG dump (tr_vit_block_ddr in tr_tensor.c).
 
-Recomputes, using the SAME real weights/image and the unified RTL-verified
-model (tools/infra/tr_math_hw.py -- not a hand-ported approximation), the
-values the firmware should print for block 0, one token:
+Recomputes, using the SAME real weights/image and the SAME primitives as
+models/vit_tiny.py's forward_int8() (the validated 82%-on-50-images
+reference), the values the firmware should print for block 0, one token:
 
-  x_in[token]        pre-RMSNorm block input (patch-embed -> +CLS/pos)
-  X_norm[token]       post pre-attention RMSNorm
-  K_buf[token]        post K-projection (W_K[0])
-  V_buf[token]        post V-projection (W_V[0])
+  x_in[token]        pre-LayerNorm block input (patch-embed -> +CLS/pos)
+  X_norm[token]       post pre-attention LayerNorm (software, real
+                      mean/var/affine -- NOT the HW RMSNorm primitive)
+  K_buf[token]        post K-projection (W_K[0] + b_K[0])
+  V_buf[token]        post V-projection (W_V[0] + b_V[0])
   Q_h_s[token] head0  post Q-projection, head 0 only (matches the firmware's
                       scalar-fallback dump, which is per-head)
   head_out[token]     post attention, all heads concatenated (pre O-proj)
-  x[token] (pre-FFN)  post O-projection + residual, pre-FFN-RMSNorm
+  oproj_out[token]    post O-projection + bias, pre-residual
+  x[token] (pre-FFN)  post O-projection + residual, pre-FFN-LayerNorm
+  xn_pre_ffn[token]   post pre-FFN LayerNorm
+  ffn_h[token]        post gate matmul + bias + GELU
+  ffn_out[token]      post down-projection + bias, pre-residual
   x_out[token]        post full block 0 (attention + O-proj + FFN + both
                       residuals) -- the architectural regression check
 
 Compare this script's output against the firmware's [DEEPDBG] lines from a
-sim run built with -DTR_DEEP_DEBUG -DTR_SCALAR_FALLBACK (see
-docs/apps/vit_inference.md). A mismatch pinpoints exactly which stage the
-firmware's DDR-streaming integration first diverges from the verified model.
+sim or FPGA run built with -DTR_DEEP_DEBUG. A mismatch pinpoints exactly
+which stage the firmware's DDR-streaming integration first diverges from the
+verified model.
+
+NOTE: this script was rewritten to track the software-LayerNorm port
+(commit c673515). The previous version compared against rmsnorm_hw_batch /
+vit_block_forward, which is the OLD RMSNorm-based path the firmware no
+longer runs -- using it now would show mismatches at every stage regardless
+of whether the firmware is actually correct. If forward_int8() in
+models/vit_tiny.py changes again, this script needs the same change,
+mirrored per-stage (not just re-running forward_int8() as a black box --
+the whole point is exposing the intermediates it doesn't return).
 
 Usage:
   python3 tools/scripts/vit_tiny/deep_debug_reference.py --image photo.jpg --token 1
@@ -34,11 +48,11 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "data"))
 
 from models.vit_tiny import (VitTinyWeights, VitTinyScales, VIT_TINY_CFG,
-                             preprocess, extract_patches, patch_input_scale)
-from infra.tr_math_hw import rmsnorm_hw_batch
-from infra.quant import matmul_q, matmul_gelu_q, saturating_add
+                             preprocess, extract_patches, patch_input_scale,
+                             _layernorm_int8, _add_bias_int8)
+from infra.quant import matmul_q, saturating_add, quant as _quant
+from infra.tr_math_hw import gelu_hw
 from models.flash_attn import FlashAttnCfg, flash_attn_query
-from models.vit_block import VitBlockCfg, VitBlockWeights, forward as vit_block_forward
 from scales import SCALES, OP_SCALES, LN_SCALES
 
 W_DIR = os.path.join(ROOT, "tools", "data", "vit_tiny")
@@ -115,84 +129,74 @@ def main():
     sc = _scales_from_table()
     scale_x = patch_input_scale()
     cfg = VIT_TINY_CFG
-    head_dim = cfg.dim // cfg.n_heads
+    tok = args.token
 
     img = _load_image(args.image)
-    patches = extract_patches(preprocess(img))
+    patches = extract_patches(preprocess(img), cfg)
     patch_i8 = np.clip(np.round(patches / scale_x), -127, 127).astype(np.int8)
 
-    # Patch embedding: INT8xINT8 matmul + requant per token (matches
-    # tr_matmul_ddr(DDR_ADDR_W_PATCH,...) called once per token in the firmware).
-    x_p = np.stack([matmul_q(w8.W_patch, patch_i8[t], sc.patch_mult, sc.patch_shift)
-                    for t in range(patch_i8.shape[0])])
-    x = np.vstack([w8.cls_token.astype(np.int8)[None], x_p]).astype(np.int32) + w8.pos_embed.astype(np.int8)
+    # Patch embedding + bias, matching forward_int8() exactly.
+    acc = patch_i8.astype(np.int32) @ w8.W_patch.T.astype(np.int32)
+    x_p = _quant(acc, sc.patch_mult, sc.patch_shift)
+    x_p = _add_bias_int8(x_p, w8.b_patch, sc.patch_scale)
+    x = np.vstack([w8.cls_token.astype(np.int8)[None], x_p]) + w8.pos_embed.astype(np.int8)
     x = np.clip(x, -128, 127).astype(np.int8)   # (197, dim) -- block 0's input
 
-    tok = args.token
     x_in = x[tok]
-    X_norm = rmsnorm_hw_batch(x_in)
-    K_tok = matmul_q(w8.W_K[0], X_norm, sc.proj_mult[0], sc.proj_shift[0])
-    V_tok = matmul_q(w8.W_V[0], X_norm, sc.proj_mult[0], sc.proj_shift[0])
-    Q_h0 = matmul_q(w8.W_Q[0][0:head_dim, :], X_norm, sc.proj_mult[0], sc.proj_shift[0])
 
-    # Manually replicate the scalar-fallback path (matches tr_tensor.c's
-    # TR_USE_HW_MATMUL #else branch) through attention + O-proj + residual, so
-    # we can dump the same intermediate stages the firmware's [DEEPDBG] prints
-    # (bisects a mismatch between attention/O-proj vs. the FFN stage).
-    X_norm_all = np.stack([rmsnorm_hw_batch(x[s]) for s in range(cfg.seq_len)])
+    # Pre-attention LayerNorm (software) -- ALL tokens, needed for K/V context
+    # even though only `tok`'s row gets dumped/compared.
+    X_norm_all = np.stack([_layernorm_int8(x[s], w8.norm1_weight[0], w8.norm1_bias[0], sc.ln1_scale[0])
+                           for s in range(cfg.seq_len)])
+    X_norm = X_norm_all[tok]
+
     K_all = np.stack([matmul_q(w8.W_K[0], X_norm_all[s], sc.proj_mult[0], sc.proj_shift[0])
-                       for s in range(cfg.seq_len)])
+                      for s in range(cfg.seq_len)])
     V_all = np.stack([matmul_q(w8.W_V[0], X_norm_all[s], sc.proj_mult[0], sc.proj_shift[0])
-                       for s in range(cfg.seq_len)])
-    Q_tok_all_heads = matmul_q(w8.W_Q[0], X_norm_all[tok], sc.proj_mult[0], sc.proj_shift[0])
+                      for s in range(cfg.seq_len)])
+    K_all = _add_bias_int8(K_all, w8.b_K[0], sc.proj_scale[0])
+    V_all = _add_bias_int8(V_all, w8.b_V[0], sc.proj_scale[0])
+    K_tok, V_tok = K_all[tok], V_all[tok]
 
-    fa_cfg = FlashAttnCfg(seq_len=cfg.seq_len, head_dim=head_dim,
+    Q_all = matmul_q(w8.W_Q[0], X_norm, sc.proj_mult[0], sc.proj_shift[0])
+    Q_all = _add_bias_int8(Q_all, w8.b_Q[0], sc.proj_scale[0])
+    Q_h0 = Q_all[0:cfg.head_dim]
+
+    # Multi-head flash attention for `tok` only (HW-equivalent primitive).
+    fa_cfg = FlashAttnCfg(seq_len=cfg.seq_len, head_dim=cfg.head_dim,
                           score_mult=sc.score_mult[0], score_shift=sc.score_shift[0],
                           attn_mult=sc.attn_mult[0], attn_shift=sc.attn_shift[0])
     head_out = np.zeros(cfg.dim, dtype=np.int8)
     for h in range(cfg.n_heads):
-        hb, he = h * head_dim, (h + 1) * head_dim
+        hb, he = h * cfg.head_dim, (h + 1) * cfg.head_dim
         K_h, V_h_T = K_all[:, hb:he], V_all[:, hb:he].T
-        head_out[hb:he] = flash_attn_query(Q_tok_all_heads[hb:he], K_h, V_h_T, fa_cfg)
+        head_out[hb:he] = flash_attn_query(Q_all[hb:he], K_h, V_h_T, fa_cfg)
 
-    oproj = matmul_q(w8.W_O[0], head_out, sc.oproj_mult[0], sc.oproj_shift[0])
-    x_pre_ffn = saturating_add(x_in, oproj)
+    oproj_out = matmul_q(w8.W_O[0], head_out, sc.oproj_mult[0], sc.oproj_shift[0])
+    oproj_out = _add_bias_int8(oproj_out, w8.b_O[0], sc.oproj_scale[0])
+    x_pre_ffn = saturating_add(x_in, oproj_out)
 
-    # FFN stage, same primitives as vit_block.forward() -- bisects gate/GELU
-    # vs. down-proj if x_out still mismatches downstream of x_pre_ffn.
-    xn_pre_ffn = rmsnorm_hw_batch(x_pre_ffn)
-    ffn_h = matmul_gelu_q(w8.W_gate[0], xn_pre_ffn, sc.ffn_gate_mult[0], sc.ffn_gate_shift[0])
+    # Pre-FFN LayerNorm (software) + gate matmul + bias + GELU + down-proj + bias
+    xn_pre_ffn = _layernorm_int8(x_pre_ffn, w8.norm2_weight[0], w8.norm2_bias[0], sc.ln2_scale[0])
+    pre_gelu = _quant(w8.W_gate[0].astype(np.int32) @ xn_pre_ffn.astype(np.int32),
+                      sc.ffn_gate_mult[0], sc.ffn_gate_shift[0])
+    pre_gelu = _add_bias_int8(pre_gelu, w8.b_gate[0], sc.fc1_scale[0])
+    ffn_h = gelu_hw(pre_gelu)
     ffn_out = matmul_q(w8.W_down[0], ffn_h, sc.ffn_down_mult[0], sc.ffn_down_shift[0])
+    ffn_out = _add_bias_int8(ffn_out, w8.b_down[0], sc.fc2_scale[0])
 
-    # Full block 0 forward (attention over all tokens + O-proj + FFN), matching
-    # the firmware's tr_vit_block_ddr end-to-end (no early return) — this is
-    # the architectural regression check: bit-exact x_out[token] means every
-    # stage (RMSNorm, Q/K/V-proj, flash attention, O-proj, GELU FFN, residuals)
-    # integrates correctly against the RTL-verified primitives.
-    block_cfg = VitBlockCfg(
-        seq_len=cfg.seq_len, dim=cfg.dim, n_heads=cfg.n_heads, ffn_dim=cfg.ffn_dim,
-        proj_mult=sc.proj_mult[0], proj_shift=sc.proj_shift[0],
-        score_mult=sc.score_mult[0], score_shift=sc.score_shift[0],
-        attn_mult=sc.attn_mult[0], attn_shift=sc.attn_shift[0],
-        oproj_mult=sc.oproj_mult[0], oproj_shift=sc.oproj_shift[0],
-        ffn_gate_mult=sc.ffn_gate_mult[0], ffn_gate_shift=sc.ffn_gate_shift[0],
-        ffn_down_mult=sc.ffn_down_mult[0], ffn_down_shift=sc.ffn_down_shift[0],
-    )
-    block_weights = VitBlockWeights(
-        W_Q=w8.W_Q[0], W_K=w8.W_K[0], W_V=w8.W_V[0], W_O=w8.W_O[0],
-        W_gate=w8.W_gate[0], W_down=w8.W_down[0],
-    )
-    x_out = vit_block_forward(x, block_weights, block_cfg)[tok]
+    x_out = saturating_add(x_pre_ffn, ffn_out)
 
     print(f"=== deep_debug_reference: block 0, token {tok}, dim={cfg.dim} ===")
-    _dump("x_in[token]  (pre-RMSNorm)", x_in)
-    _dump("X_norm[token] (post-RMSNorm)", X_norm)
+    _dump("x_in[token]  (pre-LayerNorm)", x_in)
+    _dump("X_norm[token] (post-LayerNorm)", X_norm)
     _dump("K_buf[token] (post K-proj)", K_tok)
     _dump("V_buf[token] (post V-proj)", V_tok)
     _dump("Q_h_s[token] head0 (post Q-proj)", Q_h0)
     _dump("head_out[token] (post attention, all heads)", head_out)
+    _dump("oproj_out[token] (post O-proj, pre-residual)", oproj_out)
     _dump("x[token] (post O-proj+residual, pre-FFN)", x_pre_ffn)
-    _dump("xn_pre_ffn[token] (post pre-FFN RMSNorm)", xn_pre_ffn)
+    _dump("xn_pre_ffn[token] (post pre-FFN LayerNorm)", xn_pre_ffn)
     _dump("ffn_h[token] (post gate GELU)", ffn_h)
     _dump("ffn_out[token] (post down-proj, pre-residual)", ffn_out)
     _dump("x_out[token] (post block: attn+oproj+ffn)", x_out)
