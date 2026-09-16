@@ -57,10 +57,23 @@ _lib.tr_hw_rmsnorm.restype = None
 _lib.tr_hw_rmsnorm_batch.argtypes = [_i8p, _i8p, ctypes.c_int32]
 _lib.tr_hw_rmsnorm_batch.restype = None
 
+_lib.tr_hw_rmsnorm_signguard_fixed.argtypes = [_i8p, _i8p]
+_lib.tr_hw_rmsnorm_signguard_fixed.restype = None
+_lib.tr_hw_rmsnorm_signguard_fixed_batch.argtypes = [_i8p, _i8p, ctypes.c_int32]
+_lib.tr_hw_rmsnorm_signguard_fixed_batch.restype = None
+
 _lib.tr_hw_gelu.argtypes = [_i8p, _i8p]
 _lib.tr_hw_gelu.restype = None
 _lib.tr_hw_gelu_batch.argtypes = [_i8p, _i8p, ctypes.c_int32]
 _lib.tr_hw_gelu_batch.restype = None
+
+_u8p = ctypes.POINTER(ctypes.c_uint8)
+_lib.tr_hw_softmax.argtypes = [_i8p, _u8p]
+_lib.tr_hw_softmax.restype = None
+_lib.tr_hw_softmax_batch.argtypes = [_i8p, _u8p, ctypes.c_int32]
+_lib.tr_hw_softmax_batch.restype = None
+_lib.tr_hw_softmax_ex.argtypes = [_i8p, _u8p, _i8p]
+_lib.tr_hw_softmax_ex.restype = None
 
 _lib.tr_hw_quant.argtypes = [ctypes.c_int64, ctypes.c_int32, ctypes.c_int32]
 _lib.tr_hw_quant.restype = ctypes.c_int8
@@ -80,6 +93,10 @@ def _i8_ptr(arr: np.ndarray):
     return arr.ctypes.data_as(_i8p)
 
 
+def _u8_ptr(arr: np.ndarray):
+    return arr.ctypes.data_as(_u8p)
+
+
 def rmsnorm_hw(x: np.ndarray) -> np.ndarray:
     """Bit-accurate hardware VPU RMSNorm over N=8 elements. x:(8,) int8 -> (8,) int8."""
     x = np.ascontiguousarray(x, dtype=np.int8)
@@ -97,6 +114,69 @@ def rmsnorm_hw_batch(x: np.ndarray) -> np.ndarray:
     n_groups = x.size // 8
     out = np.empty_like(x)
     _lib.tr_hw_rmsnorm_batch(_i8_ptr(x), _i8_ptr(out), n_groups)
+    return out.reshape(orig_shape)
+
+
+def softmax_hw(x: np.ndarray) -> np.ndarray:
+    """Bit-accurate hardware VPU softmax over N=8 elements -- the real
+    RTL-verified SM_P1..SM_P4 FSM (tr_soc_ctrl_int.sv, CMD=0x01), sharing the
+    same exp/ln backbone as gelu_hw/rmsnorm_hw. NOT infra/quant.py's
+    softmax_row(), which is a separate, hand-written CPU/firmware model with
+    no RTL backing. Input is Q4.4 (same fixed domain as gelu_hw, real range
+    +-8), NOT raw-int8 nats -- it shares gelu_hw's tr_exp_alu_product_raw
+    backbone, which always interprets its argument as Q4.4.
+    x:(8,) int8 -> (8,) uint8 in [0,255] (Q0.8 unsigned -- softmax outputs
+    are always in [0,1], so the full byte is spent as fraction)."""
+    x = np.ascontiguousarray(x, dtype=np.int8)
+    assert x.shape == (8,), "Hardware softmax (SM_P1..SM_P4) is designed for exactly N=8 elements"
+    out = np.empty(8, dtype=np.uint8)
+    _lib.tr_hw_softmax(_i8_ptr(x), _u8_ptr(out))
+    return out
+
+
+def softmax_hw_batch(x: np.ndarray) -> np.ndarray:
+    """Vectorised softmax_hw: x:(n,8) or (n*8,) int8 -> same shape uint8, one native call."""
+    orig_shape = x.shape
+    x = np.ascontiguousarray(x, dtype=np.int8).reshape(-1)
+    assert x.size % 8 == 0
+    n_groups = x.size // 8
+    out = np.empty(x.size, dtype=np.uint8)
+    _lib.tr_hw_softmax_batch(_i8_ptr(x), _u8_ptr(out), n_groups)
+    return out.reshape(orig_shape)
+
+
+def softmax_hw_ex(x: np.ndarray):
+    """softmax_hw() plus z (int8): the tile's internal log-partition value
+    (max_x + ln(S), SM_P4's sub_val2). Modeling-only extension for composing
+    a streaming/multi-tile softmax on top of this fixed-N=8 primitive -- see
+    tr_math_model.hpp's softmax_hw_model_ex() comment. Returns (out, z)."""
+    x = np.ascontiguousarray(x, dtype=np.int8)
+    assert x.shape == (8,)
+    out = np.empty(8, dtype=np.uint8)
+    z = ctypes.c_int8(0)
+    _lib.tr_hw_softmax_ex(_i8_ptr(x), _u8_ptr(out), ctypes.byref(z))
+    return out, int(z.value)
+
+
+def rmsnorm_hw_signguard_fixed(x: np.ndarray) -> np.ndarray:
+    """PROPOSED FIX, not real hardware -- see tr_math_model.hpp's
+    rmsnorm_hw_model_signguard_fixed() comment. Same interface as
+    rmsnorm_hw(). x:(8,) int8 -> (8,) int8."""
+    x = np.ascontiguousarray(x, dtype=np.int8)
+    assert x.shape == (8,)
+    out = np.empty(8, dtype=np.int8)
+    _lib.tr_hw_rmsnorm_signguard_fixed(_i8_ptr(x), _i8_ptr(out))
+    return out
+
+
+def rmsnorm_hw_signguard_fixed_batch(x: np.ndarray) -> np.ndarray:
+    """Vectorised rmsnorm_hw_signguard_fixed."""
+    orig_shape = x.shape
+    x = np.ascontiguousarray(x, dtype=np.int8).reshape(-1)
+    assert x.size % 8 == 0
+    n_groups = x.size // 8
+    out = np.empty_like(x)
+    _lib.tr_hw_rmsnorm_signguard_fixed_batch(_i8_ptr(x), _i8_ptr(out), n_groups)
     return out.reshape(orig_shape)
 
 
