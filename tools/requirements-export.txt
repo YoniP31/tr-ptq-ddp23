@@ -1,0 +1,6 @@
+# Only needed to re-export / re-calibrate the ViT-Tiny weights or rebuild the labeled image pool
+# (export_vit_tiny.py, calibrate_vit_tiny.py, prepare_accuracy_set.py).
+-r requirements.txt
+torch>=2.0
+torchvision>=0.15
+timm>=0.9

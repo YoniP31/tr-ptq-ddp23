@@ -5,18 +5,23 @@ headers, test vectors, and DDR weight images that the firmware apps consume.
 
 ```
 tools/
-├── infra/        shared library: quantization (quant.py), C emission (emit.py)
-├── models/       INT8 reference models in NumPy (rmsnorm, flash_attn, vit_block, vit_tiny)
+├── infra/                 shared library: quantization (quant.py), C emission (emit.py),
+│                          compiled hardware-model wrapper (tr_math_hw.py)
+├── models/                INT8 reference models in NumPy (rmsnorm, flash_attn, vit_block, vit_tiny)
 ├── scripts/
-│   ├── vit_tiny/ ViT-Tiny inference weight pipeline   → vit_inference app
-│   └── testgen/  per-unit-test stimulus generators    → *_test apps
-├── data/         generated outputs (mostly git-ignored — see data/README.md)
-└── requirements.txt
+│   ├── vit_tiny/          ViT-Tiny inference weight pipeline      → vit_inference app
+│   ├── vit_accuracy/      ViT-Tiny INT8 accuracy investigation    (diagnostics, not part of the build)
+│   ├── testgen/           per-unit-test stimulus generators       → *_test apps
+│   ├── vpu_precision/     tr_nonlinear_vpu numerical model, frozen constants, error tables
+│   └── vpu_precision_archive/   earlier VPU precision analysis rounds (v1-v4), frozen for provenance
+├── data/                  generated outputs (mostly git-ignored — see data/README.md)
+├── requirements.txt       numpy, Pillow (enough for everything except re-exporting weights)
+└── requirements-export.txt  + torch/timm/torchvision (export_vit_tiny, calibrate_vit_tiny, prepare_accuracy_set)
 ```
 
 Run every script from the repo root with `python3` (each locates the repo root
 itself, so the working directory does not matter). Install deps once:
-`pip install -r tools/requirements.txt`.
+`pip install -r tools/requirements.txt` (add `-r tools/requirements-export.txt` only to re-export/re-calibrate weights).
 
 ---
 
@@ -51,7 +56,8 @@ wrapper unless you are re-exporting or re-calibrating.
 | 2 | `calibrate_vit_tiny.py` | `data/scales.h`, `data/scales.py` (per-layer requantizer scales) |
 | 3 | `pack_weights.py` | `data/vit_tiny/weights.bin`, `data/weight_layout.h` (DDR address macros) |
 | 4 | `gen_ddr_sim_mem.py` | `apps/vit_inference/ddr_sim_mem.hex` (`$readmemh` DDR image) |
-| — | `gen_ddr_hex.py` | `weights_hex.txt` for the slow UART-load path (FPGA-with-pyshell only) |
+| — | `gen_ddr_hex.py`, `reformat_hex16.py` | `weights_hex.txt` for the slow UART-load path, and its 16-bytes-per-line reformat (FPGA-with-pyshell only) |
+| — | `gen_image.py`, `prepare_accuracy_set.py` | INT8 patch stream for one image; labeled ImageNet pool for `fpga/pyshell/run_accuracy_batch.py` |
 
 **Wrapper** (do this before simulating `vit_inference`):
 
@@ -62,6 +68,42 @@ tools/scripts/vit_tiny/prepare_vit_weights.sh --full   # steps 1–4 (re-export 
 
 See [`../docs/apps/vit_inference.md`](../docs/apps/vit_inference.md) for how the firmware
 consumes these and the DDR addressing details.
+
+### `scripts/vit_accuracy/` — why was ViT-Tiny INT8 accuracy 0%, and what fixes it
+
+Investigation scripts, not part of the build. They share loaders through `_common.py`
+and are described in `docs/vit_inference_completion_plan.md`.
+
+| Script | Question it answers |
+|--------|---------------------|
+| `layer_diagnostic.py` | per-block float-vs-INT8 correlation: where does accuracy collapse? |
+| `block_internals_diagnostic.py` | which operation *inside* one block does the damage? |
+| `leave_one_out.py` | substitute one stage at a time with exact float: which stage matters? |
+| `per_channel_probe.py` | is INT8 viable with per-channel activation scales? (yes: 42/50) |
+| `reintroduce_ops.py` | put the real hardware operators back one at a time on that foundation |
+| `test_qkv_split.py` | does a separate Q/K/V scale help? |
+| `eval_calibration.py`, `calib_images.py` | accuracy / RMSNorm-collapse harness on a synthetic calibration set |
+| `deep_debug_reference.py` | reference values for the firmware's `TR_DEEP_DEBUG` dump |
+
+### `scripts/vpu_precision/` — tr_nonlinear_vpu numbers for the paper
+
+`tr_vpu_model.py` is the bit-true Python model of the VPU (GELU, RMSNorm, Softmax, any
+Q-format; bit-exact to the compiled hardware model at Q4.4). `gen_final.py` builds the
+frozen constants, the error tables and the summary:
+
+```bash
+python3 tools/scripts/vpu_precision/gen_final.py all        # constants, errors, summary
+tools/scripts/vpu_precision/run_rtl_checks.sh               # RTL logs the summary needs (Xcelium)
+```
+
+Tracked deliverables are in `vpu_precision/results/` (`FINAL_SUMMARY.md`,
+`final_error_{inrange,sigma16,outlier}.csv`); everything else lands in the ignored
+`vpu_precision/out/`. The RTL testbench golden generators
+(`src/ips/tr_ptq/tb_soc/tr_nonlinear_vpu/gen_vpu_golden.py`, `gen_outlier_rtl_check.py`)
+import `tr_vpu_model.py` from here. `vpu_precision_archive/` holds the earlier analysis
+rounds (`precision_sweep`, `precision_analysis`, `_v2`-`_v4`, `hw_function_accuracy`,
+`gelu_retune_experiment`, `gen_post_rtl_error_table`); their outputs are regenerable
+into an ignored `out/` there.
 
 ---
 
