@@ -1,5 +1,5 @@
 """
-tools/scripts/vit_tiny/calib_images.py — deterministic synthetic calibration
+tools/scripts/vit_accuracy/calib_images.py — deterministic synthetic calibration
 image set (no external dataset / network access required).
 
 There are no real photos in this repo (and it would not be appropriate to

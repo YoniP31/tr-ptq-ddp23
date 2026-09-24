@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/scripts/vit_tiny/deep_debug_reference.py — reference values for the
+tools/scripts/vit_accuracy/deep_debug_reference.py — reference values for the
 firmware's TR_DEEP_DEBUG dump (tr_vit_block_ddr in tr_tensor.c).
 
 Recomputes, using the SAME real weights/image and the SAME primitives as
@@ -43,7 +43,7 @@ mirrored per-stage (not just re-running forward_int8() as a black box --
 the whole point is exposing the intermediates it doesn't return).
 
 Usage:
-  python3 tools/scripts/vit_tiny/deep_debug_reference.py --image photo.jpg --token 1
+  python3 tools/scripts/vit_accuracy/deep_debug_reference.py --image photo.jpg --token 1
 """
 import argparse, os, sys
 import numpy as np
@@ -59,51 +59,9 @@ from infra.quant import matmul_q, saturating_add, quant as _quant
 from infra.tr_math_hw import gelu_hw
 from models.flash_attn import FlashAttnCfg, flash_attn_query
 from scales import SCALES, OP_SCALES, LN_SCALES
+from _common import _load_weights, _scales_from_table  # noqa: E402
 
 W_DIR = os.path.join(ROOT, "tools", "data", "vit_tiny")
-
-
-def _load_weights(sub):
-    d = os.path.join(W_DIR, sub)
-    ld = lambda n: np.load(os.path.join(d, f"{n}.npy"))
-    ldf = lambda n: np.load(os.path.join(W_DIR, "weights_float", f"{n}.npy"))
-    return VitTinyWeights(
-        W_Q=[ld(f"layer_{i}_W_Q") for i in range(12)], W_K=[ld(f"layer_{i}_W_K") for i in range(12)],
-        W_V=[ld(f"layer_{i}_W_V") for i in range(12)], W_O=[ld(f"layer_{i}_W_O") for i in range(12)],
-        W_gate=[ld(f"layer_{i}_W_gate") for i in range(12)], W_down=[ld(f"layer_{i}_W_down") for i in range(12)],
-        W_patch=ld("patch_W"), pos_embed=ld("pos_embed"), cls_token=ld("cls_token"), W_head=ld("head_W"),
-        norm_weight=ldf("norm_weight"), norm_bias=ldf("norm_bias"),
-        norm1_weight=[ldf(f"layer_{i}_norm1_weight") for i in range(12)],
-        norm1_bias=[ldf(f"layer_{i}_norm1_bias") for i in range(12)],
-        norm2_weight=[ldf(f"layer_{i}_norm2_weight") for i in range(12)],
-        norm2_bias=[ldf(f"layer_{i}_norm2_bias") for i in range(12)],
-        b_Q=[ldf(f"layer_{i}_b_Q") for i in range(12)],
-        b_K=[ldf(f"layer_{i}_b_K") for i in range(12)],
-        b_V=[ldf(f"layer_{i}_b_V") for i in range(12)],
-        b_O=[ldf(f"layer_{i}_b_O") for i in range(12)],
-        b_gate=[ldf(f"layer_{i}_b_gate") for i in range(12)],
-        b_down=[ldf(f"layer_{i}_b_down") for i in range(12)],
-        b_patch=ldf("patch_b"), b_head=ldf("head_b"))
-
-
-def _scales_from_table():
-    L = lambda i, k: SCALES[f"L{i}_{k}"]
-    return VitTinyScales(
-        patch_mult=SCALES['patch_embed'][0], patch_shift=SCALES['patch_embed'][1],
-        proj_mult=[L(i, 'proj')[0] for i in range(12)], proj_shift=[L(i, 'proj')[1] for i in range(12)],
-        score_mult=[L(i, 'score')[0] for i in range(12)], score_shift=[L(i, 'score')[1] for i in range(12)],
-        attn_mult=[L(i, 'attn')[0] for i in range(12)], attn_shift=[L(i, 'attn')[1] for i in range(12)],
-        oproj_mult=[L(i, 'oproj')[0] for i in range(12)], oproj_shift=[L(i, 'oproj')[1] for i in range(12)],
-        ffn_gate_mult=[L(i, 'fc1')[0] for i in range(12)], ffn_gate_shift=[L(i, 'fc1')[1] for i in range(12)],
-        ffn_down_mult=[L(i, 'fc2')[0] for i in range(12)], ffn_down_shift=[L(i, 'fc2')[1] for i in range(12)],
-        patch_scale=OP_SCALES['patch_embed'],
-        proj_scale=[OP_SCALES[f"L{i}_proj"] for i in range(12)],
-        oproj_scale=[OP_SCALES[f"L{i}_oproj"] for i in range(12)],
-        fc1_scale=[OP_SCALES[f"L{i}_fc1"] for i in range(12)],
-        fc2_scale=[OP_SCALES[f"L{i}_fc2"] for i in range(12)],
-        ln1_scale=[LN_SCALES[f"L{i}_ln1"] for i in range(12)],
-        ln2_scale=[LN_SCALES[f"L{i}_ln2"] for i in range(12)],
-        final_norm_scale=LN_SCALES['final_norm'])
 
 
 def _load_image(path):
