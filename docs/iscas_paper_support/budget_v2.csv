@@ -1,0 +1,7 @@
+config,n,top1,delta_vs_fp32,ci95_low,ci95_high,note
+fp32_baseline,50,82.0,0.0,69.2,90.2,forward_float() -- true floating point throughout
+per_channel_int8_activations_only,50,86.0,4.0,73.8,93.0,every op exact float; only activation boundaries round-tripped through per-channel int8 storage
+plus_gelu_hw,50,58.0,-24.0,44.2,70.6,real gelu_hw (VPU CMD=0x02); all else as above
+plus_streaming_softmax_hw,50,64.0,-18.0,50.1,75.9,real softmax_hw (VPU CMD=0x01) via the bit-true streaming composition (does not exist in RTL/firmware today -- see streaming_softmax_error.csv); all else as above
+plus_rmsnorm_hw,50,0.0,-82.0,0.0,7.1,real rmsnorm_hw (VPU CMD=0x03) in place of LayerNorm -- N/A for a real accuracy claim: ViT-Tiny is a LayerNorm-trained checkpoint, RMSNorm is a different function, not an approximation of it
+full_real_ops,50,62.0,-20.0,48.2,74.1,gelu_hw + streaming-softmax_hw + linear(per-tensor-activation fix) + score(per-tensor-activation fix; computed in exact float feeding directly into streaming softmax -- see note below); RMSNorm excluded (uses software LayerNorm, matching the deployed design)
