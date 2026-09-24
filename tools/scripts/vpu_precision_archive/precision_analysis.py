@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/scripts/vit_tiny/precision_analysis.py -- follow-up analysis on top of
+tools/scripts/vpu_precision_archive/precision_analysis.py -- follow-up analysis on top of
 precision_sweep.py, addressing a paper-table reconciliation request:
   1. exact-math vs TR-high-precision reference definitions + parameter table
   2. reconciling two MSE numbers against earlier known-good results
@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import precision_sweep as ps  # noqa: E402
 from infra.tr_math_hw import gelu_hw, rmsnorm_hw, softmax_hw  # noqa: E402
 
-OUT_DIR = os.path.join(os.path.dirname(__file__), "precision_analysis_out")
+OUT_DIR = os.path.join(os.path.dirname(__file__), "out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 CONFIGS = ps.CONFIGS  # [(name, int_bits, frac_w), ...] -- Q4.4/Q4.6/Q4.8/Q6.4/Q8.4

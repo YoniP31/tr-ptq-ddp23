@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/scripts/vit_tiny/precision_analysis_v3.py -- third follow-up round:
+tools/scripts/vpu_precision_archive/precision_analysis_v3.py -- third follow-up round:
 fixes two model/reference issues (I/O LSB convention, and a reference that
 isolates clipping from input rounding), re-baselines with re-optimized
 constants, and re-runs the grid + targeted-widening experiments on top of
@@ -21,7 +21,7 @@ import precision_sweep as ps  # noqa: E402
 import precision_analysis as pa  # noqa: E402
 import precision_analysis_v2 as v2  # noqa: E402
 
-OUT_DIR = os.path.join(os.path.dirname(__file__), "precision_analysis_out")
+OUT_DIR = os.path.join(os.path.dirname(__file__), "out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -59,11 +59,11 @@ def alpha_stabilizer_eval_extfw(x_code, int_bits, frac_w, ext_frac_w, regions=No
     return -abs(x_scaled)
 
 
-def gelu_precision_v3(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_override=None, lut_idx_w=None):
+def gelu_precision_v3(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None):
     scale = 1 << frac_w
     one = scale
     n_anchors = n_anchors_override if n_anchors_override is not None else max(min(ps.EXP_ANCHOR_HORIZON, (1 << (int_bits - 1)) - 1) if int_bits > 1 else ps.EXP_ANCHOR_HORIZON, 8)
-    anchor_q_bits = max(frac_w, 8)
+    anchor_q_bits = anchor_q_bits_override if anchor_q_bits_override is not None else max(frac_w, 8)
     anchors = ps._exp_anchor_table(n_anchors, anchor_q_bits)
     io_lo, io_hi = -(1 << (int_bits + ext_frac_w - 1)), (1 << (int_bits + ext_frac_w - 1)) - 1
 
@@ -88,18 +88,21 @@ def gelu_precision_v3(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anch
     return out
 
 
-def rmsnorm_precision_v3(x_code, int_bits, frac_w, ext_frac_w, const_value=None, n_anchors_override=None, lut_idx_w=None, w_mac_trunc_bits=None):
+def rmsnorm_precision_v3(x_code, int_bits, frac_w, ext_frac_w, const_value=None, n_anchors_override=None, lut_idx_w=None, w_mac_trunc_bits=None, anchor_q_bits_override=None, w_mac_saturate=False, acc_w=None):
     const_value = const_value if const_value is not None else ps._RM_CONST_LN_SQRT_N_Q44
     scale = 1 << frac_w
     n_anchors = n_anchors_override if n_anchors_override is not None else max(min(ps.EXP_ANCHOR_HORIZON, (1 << (int_bits - 1)) - 1) if int_bits > 1 else ps.EXP_ANCHOR_HORIZON, 8)
-    anchor_q_bits = max(frac_w, 8)
+    anchor_q_bits = anchor_q_bits_override if anchor_q_bits_override is not None else max(frac_w, 8)
     anchors = ps._exp_anchor_table(n_anchors, anchor_q_bits)
     io_lo, io_hi = -(1 << (int_bits + ext_frac_w - 1)), (1 << (int_bits + ext_frac_w - 1)) - 1
 
     # sum of squares: x is in ext_frac_w units, so x^2 is natively Q?.{2*ext_frac_w}
     S = int(np.sum(np.asarray(x_code, dtype=np.int64) ** 2))
+    if acc_w is not None:  # mac_array_engine's signed ACC_W-bit accumulator wraps
+        S = ((S + (1 << (acc_w - 1))) % (1 << acc_w)) - (1 << (acc_w - 1))
     shift_amt = 2 * ext_frac_w - frac_w
-    s_shifted = (S << -shift_amt if shift_amt < 0 else S >> shift_amt) & 0xFFFFFFFFFFFFFFFF
+    sh_signed = S << -shift_amt if shift_amt < 0 else S >> shift_amt
+    s_shifted = sh_signed & 0xFFFFFFFFFFFFFFFF
     if w_mac_trunc_bits is not None:
         # tr_nonlinear_vpu.sv's bb_mux_out assignment casts S>>>FRAC_W to
         # W_MAC bits (W_MAC'(...)) before it ever reaches the ln backbone --
@@ -111,7 +114,11 @@ def rmsnorm_precision_v3(x_code, int_bits, frac_w, ext_frac_w, const_value=None,
         # RMSNorm vectors. This is a real W_MAC-vs-W_VEC/FRAC_W architectural
         # limitation of the current design, not something this Python model
         # should silently "fix" -- it must replicate it to match real HW.
-        s_shifted = s_shifted & ((1 << w_mac_trunc_bits) - 1)
+        if w_mac_saturate:
+            mx = (1 << w_mac_trunc_bits) - 1  # rms_s_sat in tr_nonlinear_vpu.sv: signed compare, else low bits
+            s_shifted = mx if sh_signed > mx else (sh_signed & mx)
+        else:
+            s_shifted = s_shifted & ((1 << w_mac_trunc_bits) - 1)
     log_s = ps._tr_ln_eval(s_shifted, frac_w, int_bits + frac_w)
     reg_scalar_log = -(log_s >> 1)
     const_ln_sqrt_n = round(const_value * scale)
@@ -138,9 +145,9 @@ def rmsnorm_precision_v3(x_code, int_bits, frac_w, ext_frac_w, const_value=None,
     return out
 
 
-def softmax_precision_v3(x_code, int_bits, frac_w, ext_frac_w, n_anchors_override=None, lut_idx_w=None):
+def softmax_precision_v3(x_code, int_bits, frac_w, ext_frac_w, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None):
     n_anchors = n_anchors_override if n_anchors_override is not None else max(min(ps.EXP_ANCHOR_HORIZON, (1 << (int_bits - 1)) - 1) if int_bits > 1 else ps.EXP_ANCHOR_HORIZON, 8)
-    anchor_q_bits = max(frac_w, 8)
+    anchor_q_bits = anchor_q_bits_override if anchor_q_bits_override is not None else max(frac_w, 8)
     anchors = ps._exp_anchor_table(n_anchors, anchor_q_bits)
     scale = 1 << frac_w
     io_lo, io_hi = -(1 << (int_bits + ext_frac_w - 1)), (1 << (int_bits + ext_frac_w - 1)) - 1

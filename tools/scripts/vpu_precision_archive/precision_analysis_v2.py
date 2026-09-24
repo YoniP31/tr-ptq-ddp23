@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/scripts/vit_tiny/precision_analysis_v2.py -- second follow-up round on
+tools/scripts/vpu_precision_archive/precision_analysis_v2.py -- second follow-up round on
 top of precision_analysis.py, addressing 6 specific items about which
 (int_bits, frac_w) points are worth building. Python-only, no RTL touched.
 
@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import precision_sweep as ps  # noqa: E402
 import precision_analysis as pa  # noqa: E402
 
-OUT_DIR = os.path.join(os.path.dirname(__file__), "precision_analysis_out")
+OUT_DIR = os.path.join(os.path.dirname(__file__), "out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/scripts/vit_tiny/precision_analysis_v4.py -- fourth round: RTL-ready
+tools/scripts/vpu_precision_archive/precision_analysis_v4.py -- fourth round: RTL-ready
 constants, golden vectors, a proper supported-range characterization,
 headline numbers with explicit reproducibility parameters, a Gaussian-
 weighted alpha re-optimization, and a reconciliation of the io_lsb numbers.
@@ -23,7 +23,7 @@ import precision_analysis as pa  # noqa: E402
 import precision_analysis_v2 as v2  # noqa: E402
 import precision_analysis_v3 as v3  # noqa: E402
 
-OUT_DIR = os.path.join(os.path.dirname(__file__), "precision_analysis_out")
+OUT_DIR = os.path.join(os.path.dirname(__file__), "out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -239,9 +239,9 @@ GOLDEN_CONFIGS = [("Q4.4_shipped", 4, 4, "shipped"), ("Q4.4_retuned", 4, 4, "reo
                    ("Q8.8", 8, 8, "reopt"), ("Q12.4", 12, 4, "reopt")]
 
 
-def _softmax_v3_with_z(x_code, int_bits, frac_w, ext_frac_w, n_anchors_override=None, lut_idx_w=None):
+def _softmax_v3_with_z(x_code, int_bits, frac_w, ext_frac_w, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None):
     n_anchors = n_anchors_override if n_anchors_override is not None else max(min(ps.EXP_ANCHOR_HORIZON, (1 << (int_bits - 1)) - 1) if int_bits > 1 else ps.EXP_ANCHOR_HORIZON, 8)
-    anchor_q_bits = max(frac_w, 8)
+    anchor_q_bits = anchor_q_bits_override if anchor_q_bits_override is not None else max(frac_w, 8)
     anchors = ps._exp_anchor_table(n_anchors, anchor_q_bits)
     scale = 1 << frac_w
     io_lo, io_hi = -(1 << (int_bits + ext_frac_w - 1)), (1 << (int_bits + ext_frac_w - 1)) - 1

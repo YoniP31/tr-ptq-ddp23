@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/scripts/vit_tiny/precision_sweep.py -- bit-true-style comparison of
+tools/scripts/vpu_precision_archive/precision_sweep.py -- bit-true-style comparison of
 GELU/Softmax/RMSNorm accuracy across internal VPU precisions: baseline Q4.4
 vs Q4.6, Q4.8 (wider FRAC_W) vs Q6.4, Q8.4 (wider INT_BITS), all at matched
 total width per pair (Q4.6/Q6.4 = 10 bits, Q4.8/Q8.4 = 12 bits).
@@ -161,8 +161,15 @@ def _tr_exp_eval_raw(x_code: int, frac_w: int, anchors: list, anchor_q_bits: int
         # +-8 native range) -- the "clamp unknown index to 0" fallback
         # below is NOT what the real hardware does in that case, and was
         # caught disagreeing with tr_nonlinear_vpu RTL simulation directly.
-        low_bits = rounded_mag & ((1 << lut_idx_w) - 1)
-        lut_idx_0based = (~low_bits) & ((1 << lut_idx_w) - 1)
+        lut_max = (1 << lut_idx_w) - 1
+        if rounded_mag < -(lut_max + 1):
+            # round.sv fix: saturate instead of aliasing back to a low
+            # (large-anchor) index once magnitude exceeds the table's
+            # 2**lut_idx_w range -- lut_max's anchor is 0 (fully decayed).
+            lut_idx_0based = lut_max
+        else:
+            low_bits = rounded_mag & ((1 << lut_idx_w) - 1)
+            lut_idx_0based = (~low_bits) & ((1 << lut_idx_w) - 1)
         e_a = anchors[lut_idx_0based] if lut_idx_0based < len(anchors) else 0
     else:
         lut_idx = -rounded_mag  # magnitude of the (always non-positive, by construction) rounded value

@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# Regenerable outputs of the VPU precision scripts (tracked results live in vpu_precision/results/)
+scripts/vpu_precision/out/
+scripts/vpu_precision_archive/out/
