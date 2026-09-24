@@ -39,6 +39,14 @@ import numpy as np
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+W_DIR = os.path.join(ROOT, "tools", "data", "vit_tiny")
+
+# gelu_hw()'s fixed hardware-assumed input/output scale (Q4.4, FRAC_W=4 in
+# tr_math_model.hpp -> 1/16). GELU is not scale-covariant, so fc1_scale (the
+# pre-GELU requantizer target) must match this fixed domain, not whatever
+# scale best fits each layer's own percentile-99 range -- see process_linear's
+# force_scale docstring below.
+HW_GELU_SCALE = 1.0 / 16.0
 
 
 # ── Requantizer parameter derivation ─────────────────────────────────────────
@@ -99,9 +107,22 @@ def derive_requant_typical(median_int32: float, target_median_abs: float) -> tup
 # ── Calibration ───────────────────────────────────────────────────────────────
 
 def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
-             residual_target_percentile: float = 15.0) -> dict:
+             residual_target_percentile: float = 15.0,
+             images_dir: str = None) -> dict:
     """
     Run n_calib random images through the timm model; derive per-layer scales.
+
+    images_dir: if given, calibrate on real photos from this folder instead
+        of uniform random noise (see the [k]-seeded rng.integers(...) call
+        below). Random noise has none of a real photo's spatial correlation
+        (smooth patches, edges, natural color statistics), so activation
+        distributions it produces at every layer can be systematically
+        unrepresentative of what real inputs produce -- every derived scale
+        can look individually reasonable (each is a real percentile-99 value)
+        while being simultaneously wrong for real images. Suspected root
+        cause of forward_int8() scoring 0/50 on real labeled images while
+        forward_float() scores 82% -- see the ViT-Tiny INT8 accuracy PoC
+        investigation notes.
 
     residual_target_median: target |value| for ops writing into the residual
         stream (patch embed, O-proj, FFN-down) — see derive_requant_typical().
@@ -172,14 +193,24 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
     transforms = timm.data.create_transform(**data_cfg, is_training=False)
     from PIL import Image
 
-    print(f"[calibrate] Running {n_calib} random calibration images...")
-    with torch.no_grad():
-        for k in range(n_calib):
-            rng = np.random.default_rng(k)
-            img_np = rng.integers(0, 256, (224, 224, 3), dtype=np.uint8)
-            img_pil = Image.fromarray(img_np)
-            x_t = transforms(img_pil).unsqueeze(0)
-            model(x_t)
+    if images_dir:
+        files = sorted(f for f in os.listdir(images_dir)
+                       if f.lower().endswith((".jpg", ".jpeg", ".png")))[:n_calib]
+        print(f"[calibrate] Running {len(files)} REAL calibration images from {images_dir}...")
+        with torch.no_grad():
+            for fname in files:
+                img_pil = Image.open(os.path.join(images_dir, fname)).convert("RGB")
+                x_t = transforms(img_pil).unsqueeze(0)
+                model(x_t)
+    else:
+        print(f"[calibrate] Running {n_calib} random calibration images...")
+        with torch.no_grad():
+            for k in range(n_calib):
+                rng = np.random.default_rng(k)
+                img_np = rng.integers(0, 256, (224, 224, 3), dtype=np.uint8)
+                img_pil = Image.fromarray(img_np)
+                x_t = transforms(img_pil).unsqueeze(0)
+                model(x_t)
 
     for h in handles:
         h.remove()
@@ -198,7 +229,8 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
     ln_scales: dict = {}
 
     def process_linear(key_out: str, hook_key: str, split: Optional[str] = None,
-                       residual: bool = False, ln_key: Optional[str] = None) -> None:
+                       residual: bool = False, ln_key: Optional[str] = None,
+                       force_scale: Optional[float] = None) -> None:
         """
         Compute (mult, shift) for one requantizer point from hook data.
         split: if set ('Q','K','V'), take that third of the fused QKV weight/output.
@@ -208,6 +240,19 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
             derive_requant_typical's docstring.
         ln_key: if set, also record this op's input scale (scale_x) into
             ln_scales[ln_key] -- this op's input IS a LayerNorm's output.
+        force_scale: if set, IGNORE the data's own percentile range and target
+            this exact op_scale instead. Needed for fc1 (pre-GELU): gelu_hw()
+            has a hardcoded Q4.4 (1/16) input-scale assumption baked into the
+            hardware (see tr_math_model.hpp's FRAC_W=4 exp/backbone tables --
+            GELU is not scale-covariant, so its input must be presented in
+            THAT fixed domain, not whatever scale best fits this layer's own
+            data range). Percentile-fitting fc1_scale independently of that
+            (the previous behaviour) silently breaks GELU for any layer whose
+            true range deviates from ~1/16*127≈8 -- confirmed on layer 7
+            (op_scale was 0.1846, ~3x every other layer's ~0.05-0.065): its
+            post-GELU float-vs-int8 correlation was ~0.03 (vs ~0.15-0.35 for
+            normal layers), consistent with feeding gelu_hw values in
+            completely the wrong domain. See block_internals_diagnostic.py.
         """
         data = hook_data[hook_key]
         w_full = data[0]["w"]  # (dim_out, dim_in) float32
@@ -249,7 +294,15 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
             return
 
         max_int32 = max_y / (scale_W * scale_x)
-        if residual:
+        if force_scale is not None:
+            target_int32 = (127.0 * force_scale) / (scale_W * scale_x)
+            scales[key_out] = derive_requant(target_int32)
+            op_scales[key_out] = force_scale
+            pct_clipped = 100.0 * np.mean(np.abs(np.concatenate([y.ravel() for y in y_s])) > 127.0 * force_scale)
+            print(f"  {key_out:30s}: max_y={max_y:.3f}  forced_scale={force_scale:.4f}  "
+                  f"pct_clipped={pct_clipped:.2f}%  "
+                  f"→ mult={scales[key_out][0]}  shift={scales[key_out][1]}")
+        elif residual:
             target_y      = _percentile_max(y_s, p=RESIDUAL_TARGET_PERCENTILE)
             target_int32  = target_y / (scale_W * scale_x)
             scales[key_out] = derive_requant_typical(target_int32, RESIDUAL_TARGET_MEDIAN)
@@ -279,6 +332,18 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
         # this calibration assumed.
         process_linear(f"L{i}_proj", f"L{i}_qkv", ln_key=f"L{i}_ln1")
 
+        # EXPERIMENTAL: Q/K/V's true output magnitudes diverge meaningfully
+        # (measured ~2x on this checkpoint, V smaller than Q/K) -- the shared
+        # scale above sizes itself to the largest of the three (Q/K), which
+        # starves V of int8 precision every layer. Deriving each its own
+        # scale (split="Q"/"K"/"V") to test that hypothesis cheaply, in
+        # parallel with the existing shared L{i}_proj (unused unless a
+        # caller explicitly reads L{i}_projQ/K/V) -- doesn't touch anything
+        # currently wired to firmware yet.
+        process_linear(f"L{i}_projQ", f"L{i}_qkv", split="Q")
+        process_linear(f"L{i}_projK", f"L{i}_qkv", split="K")
+        process_linear(f"L{i}_projV", f"L{i}_qkv", split="V")
+
         # Attention scores: Q_float @ K_float dot products
         _derive_score_scales(i, hook_data, n_heads, head_dim, scales)
 
@@ -289,7 +354,8 @@ def calibrate(n_calib: int = 64, residual_target_median: float = 24.0,
         # targeted. FFN gate feeds GELU (not the residual) → tail-safe as before.
         # fc1's input is norm2(x) -- same ln_key rationale as above.
         process_linear(f"L{i}_oproj",   f"L{i}_oproj",  residual=True)
-        process_linear(f"L{i}_fc1",     f"L{i}_fc1",     ln_key=f"L{i}_ln2")  # ffn_gate (pre-GELU)
+        process_linear(f"L{i}_fc1",     f"L{i}_fc1",     ln_key=f"L{i}_ln2",
+                       force_scale=HW_GELU_SCALE)  # ffn_gate (pre-GELU) -- must match gelu_hw()'s fixed domain
         process_linear(f"L{i}_fc2",     f"L{i}_fc2",     residual=True)  # ffn_down
 
     # Final LayerNorm's output scale (model.head's input = model.norm's output).
@@ -466,6 +532,40 @@ def emit_header(scales: dict, op_scales: dict, ln_scales: dict, n_layers: int = 
 
 # ── Entry point ───────────────────────────────────────────────────────────────
 
+def fix_pos_embed_cls_scale(patch_scale: float) -> None:
+    """Requantize weights_int8/{pos_embed,cls_token}.npy to `patch_scale` --
+    the SAME scale export_vit_tiny.py's VitTinyWeights.quantize() used for
+    the patch-embed matmul output (x_p) -- overwriting the export-time
+    versions, which were each quantized with their OWN independent
+    max(|w|)/127 scale instead.
+
+    Why this matters: forward_int8() (and the firmware's tr_add() step)
+    computes `x = patch_output_int8 + pos_embed_int8` (then + cls_token) as
+    a RAW INT8 ADD, with no dequant/requant around it (unlike every other
+    bias-add in the model, which goes through _add_bias_int8's
+    dequant->add->requant). Adding two int8 codes directly is only a valid
+    quantized addition when both operands share the same scale. Before this
+    fix they didn't: pos_embed/cls_token's own scale was ~1.6x patch_scale
+    (confirmed on this checkpoint), so every CLS/pos-embed add was
+    combining physically-mismatched quantities regardless of whether the
+    add itself saturated or wrapped -- a correctness bug independent of,
+    and a more fundamental problem than, the int8-wraparound bug fixed
+    earlier in forward_int8() (commit fixing x_p + pos_int8 -> saturating_add).
+
+    Must run AFTER calibration determines patch_scale (export_vit_tiny.py
+    quantizes pos_embed/cls_token before that scale exists at all -- this
+    is a necessary second pass, not something export could have done
+    itself in one step).
+    """
+    for name in ("pos_embed", "cls_token"):
+        w = np.load(os.path.join(W_DIR, "weights_float", f"{name}.npy"))
+        q = np.clip(np.round(w / patch_scale), -127, 127).astype(np.int8)
+        out_path = os.path.join(W_DIR, "weights_int8", f"{name}.npy")
+        np.save(out_path, q)
+        print(f"[calibrate] rescaled {name}: own-scale -> patch_scale={patch_scale:.6e} "
+              f"(wrote {out_path})")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Calibrate ViT-Tiny INT8 scales")
     parser.add_argument("--n-calib", type=int, default=64,
@@ -479,13 +579,18 @@ def main():
                              "to the median/p50, which guarantees ~half of all "
                              "RMSNorm groups fall below the valid-range floor) — "
                              "see calibrate()")
+    parser.add_argument("--images-dir", type=str, default=None,
+                        help="Calibrate on real photos from this folder instead of "
+                             "synthetic uniform random noise — see calibrate()")
     args = parser.parse_args()
 
     scales, op_scales, ln_scales = calibrate(
         n_calib=args.n_calib,
         residual_target_median=args.residual_target_median,
-        residual_target_percentile=args.residual_target_percentile)
+        residual_target_percentile=args.residual_target_percentile,
+        images_dir=args.images_dir)
     emit_header(scales, op_scales, ln_scales)
+    fix_pos_embed_cls_scale(op_scales['patch_embed'])
 
 
 if __name__ == "__main__":

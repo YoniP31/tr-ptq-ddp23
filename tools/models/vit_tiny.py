@@ -138,13 +138,38 @@ class VitTinyWeights:
             b_patch=b_patch, b_head=b_head,
         )
 
-    def quantize(self) -> "VitTinyWeights":
-        """Per-tensor max-abs INT8 quantization of all weight matrices."""
+    def quantize(self, patch_scale: Optional[float] = None) -> "VitTinyWeights":
+        """Per-tensor max-abs INT8 quantization of all weight matrices.
+
+        patch_scale: the calibrated scale forward_int8()'s patch-embed
+            matmul output (x_p) requantizes to (OP_SCALES['patch_embed'],
+            from calibrate_vit_tiny.py). If given, pos_embed and cls_token
+            are quantized to THIS scale instead of their own independent
+            max(|w|)/127 -- required for correctness, since forward_int8()
+            (and the firmware's tr_add()) add x_p_int8 + pos_embed_int8 as
+            a RAW int8 add, with no dequant/requant step around it the way
+            every other bias-add in the model has. Two int8 codes are only
+            addable as raw integers when they share a scale; on this
+            checkpoint pos_embed/cls_token's own scale was ~1.6x
+            patch_scale, so every CLS/pos-embed add combined
+            physically-mismatched quantities. Confirmed against a real FPGA
+            0/15 accuracy result.
+
+            Usually None here: patch_scale isn't known until AFTER
+            calibration runs (which happens after export, and doesn't
+            depend on pos_embed's own quantization) -- calibrate_vit_tiny.py
+            corrects pos_embed/cls_token in a second pass via
+            fix_pos_embed_cls_scale() once OP_SCALES['patch_embed'] exists.
+            Passing it here is only for a caller that already has it.
+        """
         def q(w: np.ndarray) -> np.ndarray:
             m = float(np.max(np.abs(w)))
             if m == 0:
                 return np.zeros_like(w, dtype=np.int8)
             return np.clip(np.round(w * 127.0 / m), -127, 127).astype(np.int8)
+
+        def q_scale(w: np.ndarray, scale: float) -> np.ndarray:
+            return np.clip(np.round(w / scale), -127, 127).astype(np.int8)
 
         return VitTinyWeights(
             W_Q=[q(w) for w in self.W_Q],
@@ -154,8 +179,10 @@ class VitTinyWeights:
             W_gate=[q(w) for w in self.W_gate],
             W_down=[q(w) for w in self.W_down],
             W_patch=q(self.W_patch),
-            pos_embed=q(self.pos_embed),
-            cls_token=q(self.cls_token),
+            pos_embed=(q(self.pos_embed) if patch_scale is None
+                      else q_scale(self.pos_embed, patch_scale)),
+            cls_token=(q(self.cls_token) if patch_scale is None
+                      else q_scale(self.cls_token, patch_scale)),
             W_head=q(self.W_head),
             # LayerNorm affine params and all biases are applied in float
             # precision (dequant -> op -> requant around the matmul HW,
