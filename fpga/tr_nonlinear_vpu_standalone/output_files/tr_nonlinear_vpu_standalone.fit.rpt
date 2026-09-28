@@ -1,5 +1,5 @@
 Fitter report for tr_nonlinear_vpu_standalone
-Mon Sep 28 15:21:29 2026
+Mon Sep 28 16:49:33 2026
 Quartus Prime Version 21.1.0 Build 842 10/21/2021 SJ Lite Edition
 
 
@@ -34,8 +34,10 @@ Quartus Prime Version 21.1.0 Build 842 10/21/2021 SJ Lite Edition
  26. LAB Distinct Inputs
  27. Fitter Device Options
  28. Operating Settings and Conditions
- 29. Fitter Messages
- 30. Fitter Suppressed Messages
+ 29. Estimated Delay Added for Hold Timing Summary
+ 30. Estimated Delay Added for Hold Timing Details
+ 31. Fitter Messages
+ 32. Fitter Suppressed Messages
 
 
 
@@ -62,15 +64,15 @@ https://fpgasoftware.intel.com/eula.
 +----------------------------------------------------------------------------------+
 ; Fitter Summary                                                                   ;
 +------------------------------------+---------------------------------------------+
-; Fitter Status                      ; Successful - Mon Sep 28 15:21:29 2026       ;
+; Fitter Status                      ; Successful - Mon Sep 28 16:49:33 2026       ;
 ; Quartus Prime Version              ; 21.1.0 Build 842 10/21/2021 SJ Lite Edition ;
 ; Revision Name                      ; tr_nonlinear_vpu_standalone                 ;
 ; Top-level Entity Name              ; tr_nonlinear_vpu                            ;
 ; Family                             ; Cyclone IV E                                ;
 ; Device                             ; EP4CE115F23I7                               ;
 ; Timing Models                      ; Final                                       ;
-; Total logic elements               ; 3,461 / 114,480 ( 3 % )                     ;
-;     Total combinational functions  ; 3,432 / 114,480 ( 3 % )                     ;
+; Total logic elements               ; 3,436 / 114,480 ( 3 % )                     ;
+;     Total combinational functions  ; 3,414 / 114,480 ( 3 % )                     ;
 ;     Dedicated logic registers      ; 1,020 / 114,480 ( < 1 % )                   ;
 ; Total registers                    ; 1020                                        ;
 ; Total pins                         ; 0 / 281 ( 0 % )                             ;
@@ -148,18 +150,18 @@ https://fpgasoftware.intel.com/eula.
 ; Number detected on machine ; 16          ;
 ; Maximum allowed            ; 16          ;
 ;                            ;             ;
-; Average used               ; 1.18        ;
+; Average used               ; 1.19        ;
 ; Maximum used               ; 16          ;
 ;                            ;             ;
 ; Usage by Processor         ; % Time Used ;
 ;     Processor 1            ; 100.0%      ;
-;     Processor 2            ;   1.6%      ;
-;     Processor 3            ;   1.5%      ;
-;     Processor 4            ;   1.4%      ;
-;     Processor 5            ;   1.3%      ;
-;     Processor 6            ;   1.2%      ;
-;     Processor 7            ;   1.2%      ;
-;     Processor 8            ;   1.2%      ;
+;     Processor 2            ;   1.8%      ;
+;     Processor 3            ;   1.6%      ;
+;     Processor 4            ;   1.5%      ;
+;     Processor 5            ;   1.4%      ;
+;     Processor 6            ;   1.3%      ;
+;     Processor 7            ;   1.3%      ;
+;     Processor 8            ;   1.3%      ;
 ;     Processors 9-16        ;   1.1%      ;
 +----------------------------+-------------+
 
@@ -498,8 +500,8 @@ https://fpgasoftware.intel.com/eula.
 ; Type                ; Total [A + B]       ; From Design Partitions [A] ; From Rapid Recompile [B] ;
 +---------------------+---------------------+----------------------------+--------------------------+
 ; Placement (by node) ;                     ;                            ;                          ;
-;     -- Requested    ; 0.00 % ( 0 / 4918 ) ; 0.00 % ( 0 / 4918 )        ; 0.00 % ( 0 / 4918 )      ;
-;     -- Achieved     ; 0.00 % ( 0 / 4918 ) ; 0.00 % ( 0 / 4918 )        ; 0.00 % ( 0 / 4918 )      ;
+;     -- Requested    ; 0.00 % ( 0 / 4900 ) ; 0.00 % ( 0 / 4900 )        ; 0.00 % ( 0 / 4900 )      ;
+;     -- Achieved     ; 0.00 % ( 0 / 4900 ) ; 0.00 % ( 0 / 4900 )        ; 0.00 % ( 0 / 4900 )      ;
 ;                     ;                     ;                            ;                          ;
 ; Routing (by net)    ;                     ;                            ;                          ;
 ;     -- Requested    ; 0.00 % ( 0 / 0 )    ; 0.00 % ( 0 / 0 )           ; 0.00 % ( 0 / 0 )         ;
@@ -522,7 +524,7 @@ https://fpgasoftware.intel.com/eula.
 +--------------------------------+-----------------------+-------------------------+-------------------+---------------------+-------+
 ; Partition Name                 ; Preservation Achieved ; Preservation Level Used ; Netlist Type Used ; Preservation Method ; Notes ;
 +--------------------------------+-----------------------+-------------------------+-------------------+---------------------+-------+
-; Top                            ; 0.00 % ( 0 / 4908 )   ; N/A                     ; Source File       ; N/A                 ;       ;
+; Top                            ; 0.00 % ( 0 / 4890 )   ; N/A                     ; Source File       ; N/A                 ;       ;
 ; hard_block:auto_generated_inst ; 0.00 % ( 0 / 10 )     ; N/A                     ; Source File       ; N/A                 ;       ;
 +--------------------------------+-----------------------+-------------------------+-------------------+---------------------+-------+
 
@@ -538,26 +540,26 @@ The pin-out file can be found in C:/ddp23_pulpenix/ddp23_pnx/fpga/tr_nonlinear_v
 +---------------------------------------------+---------------------------+
 ; Resource                                    ; Usage                     ;
 +---------------------------------------------+---------------------------+
-; Total logic elements                        ; 3,461 / 114,480 ( 3 % )   ;
-;     -- Combinational with no register       ; 2441                      ;
-;     -- Register only                        ; 29                        ;
-;     -- Combinational with a register        ; 991                       ;
+; Total logic elements                        ; 3,436 / 114,480 ( 3 % )   ;
+;     -- Combinational with no register       ; 2416                      ;
+;     -- Register only                        ; 22                        ;
+;     -- Combinational with a register        ; 998                       ;
 ;                                             ;                           ;
 ; Logic element usage by number of LUT inputs ;                           ;
-;     -- 4 input functions                    ; 1459                      ;
-;     -- 3 input functions                    ; 1352                      ;
-;     -- <=2 input functions                  ; 621                       ;
-;     -- Register only                        ; 29                        ;
+;     -- 4 input functions                    ; 1469                      ;
+;     -- 3 input functions                    ; 1366                      ;
+;     -- <=2 input functions                  ; 579                       ;
+;     -- Register only                        ; 22                        ;
 ;                                             ;                           ;
 ; Logic elements by mode                      ;                           ;
-;     -- normal mode                          ; 2699                      ;
+;     -- normal mode                          ; 2681                      ;
 ;     -- arithmetic mode                      ; 733                       ;
 ;                                             ;                           ;
 ; Total registers*                            ; 1,020 / 115,813 ( < 1 % ) ;
 ;     -- Dedicated logic registers            ; 1,020 / 114,480 ( < 1 % ) ;
 ;     -- I/O registers                        ; 0 / 1,333 ( 0 % )         ;
 ;                                             ;                           ;
-; Total LABs:  partially or completely used   ; 317 / 7,155 ( 4 % )       ;
+; Total LABs:  partially or completely used   ; 330 / 7,155 ( 5 % )       ;
 ; Virtual pins                                ; 277                       ;
 ; I/O pins                                    ; 0 / 281 ( 0 % )           ;
 ;     -- Clock pins                           ; 0 / 7 ( 0 % )             ;
@@ -575,12 +577,12 @@ The pin-out file can be found in C:/ddp23_pulpenix/ddp23_pnx/fpga/tr_nonlinear_v
 ; ASMI blocks                                 ; 0 / 1 ( 0 % )             ;
 ; Oscillator blocks                           ; 0 / 1 ( 0 % )             ;
 ; Impedance control blocks                    ; 0 / 4 ( 0 % )             ;
-; Average interconnect usage (total/H/V)      ; 1.7% / 1.8% / 1.5%        ;
-; Peak interconnect usage (total/H/V)         ; 32.1% / 34.8% / 28.1%     ;
+; Average interconnect usage (total/H/V)      ; 1.7% / 1.8% / 1.4%        ;
+; Peak interconnect usage (total/H/V)         ; 20.0% / 22.4% / 16.6%     ;
 ; Maximum fan-out                             ; 1044                      ;
 ; Highest non-global fan-out                  ; 721                       ;
-; Total fan-out                               ; 16468                     ;
-; Average fan-out                             ; 3.37                      ;
+; Total fan-out                               ; 16458                     ;
+; Average fan-out                             ; 3.39                      ;
 +---------------------------------------------+---------------------------+
 *  Register count does not include registers inside RAM blocks or DSP blocks.
 
@@ -593,19 +595,19 @@ The pin-out file can be found in C:/ddp23_pulpenix/ddp23_pnx/fpga/tr_nonlinear_v
 +---------------------------------------------+-------------------------+--------------------------------+
 ; Difficulty Clustering Region                ; Low                     ; Low                            ;
 ;                                             ;                         ;                                ;
-; Total logic elements                        ; 3461 / 114480 ( 3 % )   ; 0 / 114480 ( 0 % )             ;
-;     -- Combinational with no register       ; 2441                    ; 0                              ;
-;     -- Register only                        ; 29                      ; 0                              ;
-;     -- Combinational with a register        ; 991                     ; 0                              ;
+; Total logic elements                        ; 3436 / 114480 ( 3 % )   ; 0 / 114480 ( 0 % )             ;
+;     -- Combinational with no register       ; 2416                    ; 0                              ;
+;     -- Register only                        ; 22                      ; 0                              ;
+;     -- Combinational with a register        ; 998                     ; 0                              ;
 ;                                             ;                         ;                                ;
 ; Logic element usage by number of LUT inputs ;                         ;                                ;
-;     -- 4 input functions                    ; 1459                    ; 0                              ;
-;     -- 3 input functions                    ; 1352                    ; 0                              ;
-;     -- <=2 input functions                  ; 621                     ; 0                              ;
-;     -- Register only                        ; 29                      ; 0                              ;
+;     -- 4 input functions                    ; 1469                    ; 0                              ;
+;     -- 3 input functions                    ; 1366                    ; 0                              ;
+;     -- <=2 input functions                  ; 579                     ; 0                              ;
+;     -- Register only                        ; 22                      ; 0                              ;
 ;                                             ;                         ;                                ;
 ; Logic elements by mode                      ;                         ;                                ;
-;     -- normal mode                          ; 2699                    ; 0                              ;
+;     -- normal mode                          ; 2681                    ; 0                              ;
 ;     -- arithmetic mode                      ; 733                     ; 0                              ;
 ;                                             ;                         ;                                ;
 ; Total registers                             ; 1020                    ; 0                              ;
@@ -628,8 +630,8 @@ The pin-out file can be found in C:/ddp23_pulpenix/ddp23_pnx/fpga/tr_nonlinear_v
 ;     -- Registered Output Connections        ; 0                       ; 0                              ;
 ;                                             ;                         ;                                ;
 ; Internal Connections                        ;                         ;                                ;
-;     -- Total Connections                    ; 17655                   ; 5                              ;
-;     -- Registered Connections               ; 2756                    ; 0                              ;
+;     -- Total Connections                    ; 17645                   ; 5                              ;
+;     -- Registered Connections               ; 2755                    ; 0                              ;
 ;                                             ;                         ;                                ;
 ; External Connections                        ;                         ;                                ;
 ;     -- Top                                  ; 0                       ; 0                              ;
@@ -1191,8 +1193,8 @@ Note: Pin directions (input, output or bidir) are based on device operating in u
 +-------------------------------------------------+-------------+---------------------------+---------------+-------------+------+--------------+---------+-----------+------+--------------+--------------+-------------------+------------------+--------------------------------------------------------------------------------------------------------+----------------------+--------------+
 ; Compilation Hierarchy Node                      ; Logic Cells ; Dedicated Logic Registers ; I/O Registers ; Memory Bits ; M9Ks ; DSP Elements ; DSP 9x9 ; DSP 18x18 ; Pins ; Virtual Pins ; LUT-Only LCs ; Register-Only LCs ; LUT/Register LCs ; Full Hierarchy Name                                                                                    ; Entity Name          ; Library Name ;
 +-------------------------------------------------+-------------+---------------------------+---------------+-------------+------+--------------+---------+-----------+------+--------------+--------------+-------------------+------------------+--------------------------------------------------------------------------------------------------------+----------------------+--------------+
-; |tr_nonlinear_vpu                               ; 3461 (680)  ; 1020 (68)                 ; 0 (0)         ; 0           ; 0    ; 56           ; 56      ; 0         ; 0    ; 277          ; 2441 (611)   ; 29 (4)            ; 991 (110)        ; |tr_nonlinear_vpu                                                                                      ; tr_nonlinear_vpu     ; work         ;
-;    |alpha_stabilizer:u_alpha|                   ; 384 (384)   ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 8            ; 8       ; 0         ; 0    ; 0            ; 384 (384)    ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|alpha_stabilizer:u_alpha                                                             ; alpha_stabilizer     ; work         ;
+; |tr_nonlinear_vpu                               ; 3436 (677)  ; 1020 (68)                 ; 0 (0)         ; 0           ; 0    ; 56           ; 56      ; 0         ; 0    ; 277          ; 2416 (609)   ; 22 (4)            ; 998 (112)        ; |tr_nonlinear_vpu                                                                                      ; tr_nonlinear_vpu     ; work         ;
+;    |alpha_stabilizer:u_alpha|                   ; 384 (384)   ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 8            ; 8       ; 0         ; 0    ; 0            ; 383 (383)    ; 0 (0)             ; 1 (1)            ; |tr_nonlinear_vpu|alpha_stabilizer:u_alpha                                                             ; alpha_stabilizer     ; work         ;
 ;       |lpm_mult:Mult0|                          ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|alpha_stabilizer:u_alpha|lpm_mult:Mult0                                              ; lpm_mult             ; work         ;
 ;          |mult_33t:auto_generated|              ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|alpha_stabilizer:u_alpha|lpm_mult:Mult0|mult_33t:auto_generated                      ; mult_33t             ; work         ;
 ;       |lpm_mult:Mult1|                          ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|alpha_stabilizer:u_alpha|lpm_mult:Mult1                                              ; lpm_mult             ; work         ;
@@ -1209,7 +1211,7 @@ Note: Pin directions (input, output or bidir) are based on device operating in u
 ;          |mult_33t:auto_generated|              ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|alpha_stabilizer:u_alpha|lpm_mult:Mult6|mult_33t:auto_generated                      ; mult_33t             ; work         ;
 ;       |lpm_mult:Mult7|                          ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|alpha_stabilizer:u_alpha|lpm_mult:Mult7                                              ; lpm_mult             ; work         ;
 ;          |mult_33t:auto_generated|              ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|alpha_stabilizer:u_alpha|lpm_mult:Mult7|mult_33t:auto_generated                      ; mult_33t             ; work         ;
-;    |mac_array_engine:u_mac|                     ; 478 (478)   ; 338 (338)                 ; 0 (0)         ; 0           ; 0    ; 24           ; 24      ; 0         ; 0    ; 0            ; 140 (140)    ; 4 (4)             ; 334 (334)        ; |tr_nonlinear_vpu|mac_array_engine:u_mac                                                               ; mac_array_engine     ; work         ;
+;    |mac_array_engine:u_mac|                     ; 474 (474)   ; 338 (338)                 ; 0 (0)         ; 0           ; 0    ; 24           ; 24      ; 0         ; 0    ; 0            ; 136 (136)    ; 0 (0)             ; 338 (338)        ; |tr_nonlinear_vpu|mac_array_engine:u_mac                                                               ; mac_array_engine     ; work         ;
 ;       |lpm_mult:Mult0|                          ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|mac_array_engine:u_mac|lpm_mult:Mult0                                                ; lpm_mult             ; work         ;
 ;          |mult_73t:auto_generated|              ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|mac_array_engine:u_mac|lpm_mult:Mult0|mult_73t:auto_generated                        ; mult_73t             ; work         ;
 ;       |lpm_mult:Mult10|                         ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|mac_array_engine:u_mac|lpm_mult:Mult10                                               ; lpm_mult             ; work         ;
@@ -1258,10 +1260,10 @@ Note: Pin directions (input, output or bidir) are based on device operating in u
 ;          |mult_b3t:auto_generated|              ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|mac_array_engine:u_mac|lpm_mult:Mult8|mult_b3t:auto_generated                        ; mult_b3t             ; work         ;
 ;       |lpm_mult:Mult9|                          ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|mac_array_engine:u_mac|lpm_mult:Mult9                                                ; lpm_mult             ; work         ;
 ;          |mult_73t:auto_generated|              ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|mac_array_engine:u_mac|lpm_mult:Mult9|mult_73t:auto_generated                        ; mult_73t             ; work         ;
-;    |piped_max:u_max|                            ; 78 (78)     ; 59 (59)                   ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 19 (19)      ; 15 (15)           ; 44 (44)          ; |tr_nonlinear_vpu|piped_max:u_max                                                                      ; piped_max            ; work         ;
+;    |piped_max:u_max|                            ; 74 (74)     ; 59 (59)                   ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 15 (15)      ; 11 (11)           ; 48 (48)          ; |tr_nonlinear_vpu|piped_max:u_max                                                                      ; piped_max            ; work         ;
 ;    |scalar_sub:u_sub|                           ; 128 (128)   ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 128 (128)    ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|scalar_sub:u_sub                                                                     ; scalar_sub           ; work         ;
 ;    |symmetry_modifier:u_sym|                    ; 64 (64)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 64 (64)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|symmetry_modifier:u_sym                                                              ; symmetry_modifier    ; work         ;
-;    |tr_backbone_wrapper:u_backbone|             ; 1282 (350)  ; 198 (198)                 ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 1084 (177)   ; 6 (6)             ; 192 (157)        ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone                                                       ; tr_backbone_wrapper  ; work         ;
+;    |tr_backbone_wrapper:u_backbone|             ; 1269 (349)  ; 198 (198)                 ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 1071 (176)   ; 7 (7)             ; 191 (162)        ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone                                                       ; tr_backbone_wrapper  ; work         ;
 ;       |post_ln_modifier:u_post_ln|              ; 56 (56)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 56 (56)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|post_ln_modifier:u_post_ln                            ; post_ln_modifier     ; work         ;
 ;       |pre_ln_modifier:u_pre_ln|                ; 96 (96)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 72 (72)      ; 0 (0)             ; 24 (24)          ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|pre_ln_modifier:u_pre_ln                              ; pre_ln_modifier      ; work         ;
 ;       |tr_exp_alu:gen_tr_exp_lanes[0].u_tr_exp| ; 9 (5)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 9 (5)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[0].u_tr_exp               ; tr_exp_alu           ; work         ;
@@ -1272,23 +1274,23 @@ Note: Pin directions (input, output or bidir) are based on device operating in u
 ;          |round:u_round|                        ; 4 (4)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 4 (4)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[2].u_tr_exp|round:u_round ; round                ; work         ;
 ;       |tr_exp_alu:gen_tr_exp_lanes[3].u_tr_exp| ; 7 (3)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 7 (3)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[3].u_tr_exp               ; tr_exp_alu           ; work         ;
 ;          |round:u_round|                        ; 4 (4)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 4 (4)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[3].u_tr_exp|round:u_round ; round                ; work         ;
-;       |tr_exp_alu:gen_tr_exp_lanes[4].u_tr_exp| ; 7 (3)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 7 (3)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[4].u_tr_exp               ; tr_exp_alu           ; work         ;
-;          |round:u_round|                        ; 4 (4)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 4 (4)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[4].u_tr_exp|round:u_round ; round                ; work         ;
+;       |tr_exp_alu:gen_tr_exp_lanes[4].u_tr_exp| ; 6 (3)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 6 (3)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[4].u_tr_exp               ; tr_exp_alu           ; work         ;
+;          |round:u_round|                        ; 3 (3)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 3 (3)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[4].u_tr_exp|round:u_round ; round                ; work         ;
 ;       |tr_exp_alu:gen_tr_exp_lanes[5].u_tr_exp| ; 7 (3)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 7 (3)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[5].u_tr_exp               ; tr_exp_alu           ; work         ;
 ;          |round:u_round|                        ; 4 (4)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 4 (4)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[5].u_tr_exp|round:u_round ; round                ; work         ;
 ;       |tr_exp_alu:gen_tr_exp_lanes[6].u_tr_exp| ; 7 (3)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 7 (3)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[6].u_tr_exp               ; tr_exp_alu           ; work         ;
 ;          |round:u_round|                        ; 4 (4)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 4 (4)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[6].u_tr_exp|round:u_round ; round                ; work         ;
 ;       |tr_exp_alu:gen_tr_exp_lanes[7].u_tr_exp| ; 7 (3)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 7 (3)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[7].u_tr_exp               ; tr_exp_alu           ; work         ;
 ;          |round:u_round|                        ; 4 (4)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 4 (4)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_exp_alu:gen_tr_exp_lanes[7].u_tr_exp|round:u_round ; round                ; work         ;
-;       |tr_ln_alu:gen_tr_lanes[0].u_tr_ln|       ; 92 (92)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 89 (89)      ; 0 (0)             ; 3 (3)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[0].u_tr_ln                     ; tr_ln_alu            ; work         ;
-;       |tr_ln_alu:gen_tr_lanes[1].u_tr_ln|       ; 93 (93)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 93 (93)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[1].u_tr_ln                     ; tr_ln_alu            ; work         ;
-;       |tr_ln_alu:gen_tr_lanes[2].u_tr_ln|       ; 91 (91)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 91 (91)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[2].u_tr_ln                     ; tr_ln_alu            ; work         ;
-;       |tr_ln_alu:gen_tr_lanes[3].u_tr_ln|       ; 91 (91)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 89 (89)      ; 0 (0)             ; 2 (2)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[3].u_tr_ln                     ; tr_ln_alu            ; work         ;
-;       |tr_ln_alu:gen_tr_lanes[4].u_tr_ln|       ; 92 (92)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 90 (90)      ; 0 (0)             ; 2 (2)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[4].u_tr_ln                     ; tr_ln_alu            ; work         ;
-;       |tr_ln_alu:gen_tr_lanes[5].u_tr_ln|       ; 92 (92)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 92 (92)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[5].u_tr_ln                     ; tr_ln_alu            ; work         ;
-;       |tr_ln_alu:gen_tr_lanes[6].u_tr_ln|       ; 91 (91)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 87 (87)      ; 0 (0)             ; 4 (4)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[6].u_tr_ln                     ; tr_ln_alu            ; work         ;
-;       |tr_ln_alu:gen_tr_lanes[7].u_tr_ln|       ; 90 (90)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 90 (90)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[7].u_tr_ln                     ; tr_ln_alu            ; work         ;
-;    |vec_mul_array_engine:u_vecmul|              ; 368 (368)   ; 357 (357)                 ; 0 (0)         ; 0           ; 0    ; 24           ; 24      ; 0         ; 0    ; 0            ; 11 (11)      ; 0 (0)             ; 357 (357)        ; |tr_nonlinear_vpu|vec_mul_array_engine:u_vecmul                                                        ; vec_mul_array_engine ; work         ;
+;       |tr_ln_alu:gen_tr_lanes[0].u_tr_ln|       ; 88 (88)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 88 (88)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[0].u_tr_ln                     ; tr_ln_alu            ; work         ;
+;       |tr_ln_alu:gen_tr_lanes[1].u_tr_ln|       ; 87 (87)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 86 (86)      ; 0 (0)             ; 1 (1)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[1].u_tr_ln                     ; tr_ln_alu            ; work         ;
+;       |tr_ln_alu:gen_tr_lanes[2].u_tr_ln|       ; 88 (88)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 86 (86)      ; 0 (0)             ; 2 (2)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[2].u_tr_ln                     ; tr_ln_alu            ; work         ;
+;       |tr_ln_alu:gen_tr_lanes[3].u_tr_ln|       ; 89 (89)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 89 (89)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[3].u_tr_ln                     ; tr_ln_alu            ; work         ;
+;       |tr_ln_alu:gen_tr_lanes[4].u_tr_ln|       ; 90 (90)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 90 (90)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[4].u_tr_ln                     ; tr_ln_alu            ; work         ;
+;       |tr_ln_alu:gen_tr_lanes[5].u_tr_ln|       ; 92 (92)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 91 (91)      ; 0 (0)             ; 1 (1)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[5].u_tr_ln                     ; tr_ln_alu            ; work         ;
+;       |tr_ln_alu:gen_tr_lanes[6].u_tr_ln|       ; 91 (91)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 91 (91)      ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[6].u_tr_ln                     ; tr_ln_alu            ; work         ;
+;       |tr_ln_alu:gen_tr_lanes[7].u_tr_ln|       ; 90 (90)     ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 0            ; 0       ; 0         ; 0    ; 0            ; 89 (89)      ; 0 (0)             ; 1 (1)            ; |tr_nonlinear_vpu|tr_backbone_wrapper:u_backbone|tr_ln_alu:gen_tr_lanes[7].u_tr_ln                     ; tr_ln_alu            ; work         ;
+;    |vec_mul_array_engine:u_vecmul|              ; 367 (367)   ; 357 (357)                 ; 0 (0)         ; 0           ; 0    ; 24           ; 24      ; 0         ; 0    ; 0            ; 10 (10)      ; 0 (0)             ; 357 (357)        ; |tr_nonlinear_vpu|vec_mul_array_engine:u_vecmul                                                        ; vec_mul_array_engine ; work         ;
 ;       |lpm_mult:Mult0|                          ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|vec_mul_array_engine:u_vecmul|lpm_mult:Mult0                                         ; lpm_mult             ; work         ;
 ;          |mult_73t:auto_generated|              ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|vec_mul_array_engine:u_vecmul|lpm_mult:Mult0|mult_73t:auto_generated                 ; mult_73t             ; work         ;
 ;       |lpm_mult:Mult10|                         ; 0 (0)       ; 0 (0)                     ; 0 (0)         ; 0           ; 0    ; 1            ; 1       ; 0         ; 0    ; 0            ; 0 (0)        ; 0 (0)             ; 0 (0)            ; |tr_nonlinear_vpu|vec_mul_array_engine:u_vecmul|lpm_mult:Mult10                                        ; lpm_mult             ; work         ;
@@ -1346,34 +1348,34 @@ Note: For table entries with two numbers listed, the numbers in parentheses indi
 +--------------------------------------------------------+--------------------+---------+---------------------------+--------+----------------------+------------------+---------------------------+
 ; Name                                                   ; Location           ; Fan-Out ; Usage                     ; Global ; Global Resource Used ; Global Line Name ; Enable Signal Source Name ;
 +--------------------------------------------------------+--------------------+---------+---------------------------+--------+----------------------+------------------+---------------------------+
-; clk                                                    ; LCCOMB_X56_Y72_N0  ; 1044    ; Clock                     ; yes    ; Global Clock         ; GCLK10           ; --                        ;
-; mac_array_engine:u_mac|Selector17~0                    ; LCCOMB_X45_Y49_N10 ; 144     ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; mac_array_engine:u_mac|a_reg[0][0]~64                  ; LCCOMB_X59_Y46_N12 ; 64      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; mac_array_engine:u_mac|b_reg[3][7]~56                  ; LCCOMB_X53_Y48_N20 ; 56      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; mac_array_engine:u_mac|clr3                            ; FF_X50_Y41_N25     ; 32      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; mac_array_engine:u_mac|out_dot[17]~34                  ; LCCOMB_X50_Y41_N8  ; 32      ; Clock enable              ; no     ; --                   ; --               ; --                        ;
-; mux_bb_in_sel[1]                                       ; LCCOMB_X49_Y40_N16 ; 167     ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; piped_max:u_max|LessThan0~0                            ; LCCOMB_X58_Y48_N28 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; piped_max:u_max|LessThan1~0                            ; LCCOMB_X61_Y46_N16 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; piped_max:u_max|LessThan2~0                            ; LCCOMB_X65_Y46_N16 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; piped_max:u_max|LessThan3~0                            ; LCCOMB_X56_Y46_N22 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; piped_max:u_max|LessThan4~0                            ; LCCOMB_X58_Y46_N18 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; piped_max:u_max|LessThan5~0                            ; LCCOMB_X55_Y46_N28 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; piped_max:u_max|LessThan6~0                            ; LCCOMB_X54_Y46_N24 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; rst_n                                                  ; LCCOMB_X72_Y44_N0  ; 722     ; Clock enable, Sync. clear ; no     ; --                   ; --               ; --                        ;
-; rst_n                                                  ; LCCOMB_X72_Y44_N0  ; 325     ; Async. clear              ; yes    ; Global Clock         ; GCLK14           ; --                        ;
-; tr_backbone_wrapper:u_backbone|s2_post_ln_reg[3][0]~66 ; LCCOMB_X50_Y40_N4  ; 64      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|Selector135~0            ; LCCOMB_X72_Y37_N0  ; 144     ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|b_reg[0][2]~55           ; LCCOMB_X61_Y48_N2  ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|b_reg[1][2]~54           ; LCCOMB_X55_Y47_N26 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|b_reg[2][0]~53           ; LCCOMB_X61_Y48_N28 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|b_reg[3][5]~52           ; LCCOMB_X61_Y48_N12 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|b_reg[4][5]~51           ; LCCOMB_X55_Y47_N24 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|b_reg[5][3]~50           ; LCCOMB_X55_Y47_N20 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|b_reg[6][4]~49           ; LCCOMB_X55_Y47_N6  ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|b_reg[7][2]~48           ; LCCOMB_X55_Y47_N8  ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
-; vec_mul_array_engine:u_vecmul|out_vec[6][10]~1         ; LCCOMB_X55_Y37_N30 ; 144     ; Clock enable              ; no     ; --                   ; --               ; --                        ;
-; vpu_data_out[7][1]~70                                  ; LCCOMB_X65_Y42_N0  ; 64      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; clk                                                    ; LCCOMB_X59_Y1_N24  ; 1044    ; Clock                     ; yes    ; Global Clock         ; GCLK19           ; --                        ;
+; mac_array_engine:u_mac|Selector17~0                    ; LCCOMB_X72_Y32_N28 ; 144     ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; mac_array_engine:u_mac|a_reg[5][6]~64                  ; LCCOMB_X60_Y33_N10 ; 64      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; mac_array_engine:u_mac|b_reg[4][7]~56                  ; LCCOMB_X62_Y31_N24 ; 56      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; mac_array_engine:u_mac|clr3                            ; FF_X72_Y32_N5      ; 32      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; mac_array_engine:u_mac|out_dot[5]~34                   ; LCCOMB_X68_Y32_N18 ; 32      ; Clock enable              ; no     ; --                   ; --               ; --                        ;
+; mux_bb_in_sel[1]                                       ; LCCOMB_X62_Y43_N24 ; 167     ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; piped_max:u_max|LessThan0~0                            ; LCCOMB_X59_Y35_N16 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; piped_max:u_max|LessThan1~0                            ; LCCOMB_X62_Y32_N18 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; piped_max:u_max|LessThan2~0                            ; LCCOMB_X61_Y35_N16 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; piped_max:u_max|LessThan3~0                            ; LCCOMB_X53_Y35_N18 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; piped_max:u_max|LessThan4~0                            ; LCCOMB_X62_Y35_N30 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; piped_max:u_max|LessThan5~0                            ; LCCOMB_X60_Y35_N18 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; piped_max:u_max|LessThan6~0                            ; LCCOMB_X66_Y35_N24 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; rst_n                                                  ; LCCOMB_X60_Y34_N2  ; 722     ; Clock enable, Sync. clear ; no     ; --                   ; --               ; --                        ;
+; rst_n                                                  ; LCCOMB_X60_Y34_N2  ; 325     ; Async. clear              ; yes    ; Global Clock         ; GCLK18           ; --                        ;
+; tr_backbone_wrapper:u_backbone|s2_post_ln_reg[1][3]~66 ; LCCOMB_X66_Y43_N16 ; 64      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|Selector135~0            ; LCCOMB_X72_Y35_N20 ; 144     ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|b_reg[0][1]~55           ; LCCOMB_X59_Y33_N22 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|b_reg[1][6]~54           ; LCCOMB_X59_Y30_N12 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|b_reg[2][6]~53           ; LCCOMB_X59_Y32_N30 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|b_reg[3][1]~52           ; LCCOMB_X59_Y32_N22 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|b_reg[4][2]~51           ; LCCOMB_X59_Y32_N14 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|b_reg[5][5]~50           ; LCCOMB_X59_Y33_N18 ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|b_reg[6][2]~49           ; LCCOMB_X59_Y33_N6  ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|b_reg[7][0]~48           ; LCCOMB_X59_Y32_N4  ; 8       ; Sync. load                ; no     ; --                   ; --               ; --                        ;
+; vec_mul_array_engine:u_vecmul|out_vec[2][14]~1         ; LCCOMB_X63_Y32_N24 ; 144     ; Clock enable              ; no     ; --                   ; --               ; --                        ;
+; vpu_data_out[7][7]~70                                  ; LCCOMB_X61_Y38_N18 ; 64      ; Sync. load                ; no     ; --                   ; --               ; --                        ;
 +--------------------------------------------------------+--------------------+---------+---------------------------+--------+----------------------+------------------+---------------------------+
 
 
@@ -1382,8 +1384,8 @@ Note: For table entries with two numbers listed, the numbers in parentheses indi
 +-------+-------------------+---------+--------------------------------------+----------------------+------------------+---------------------------+
 ; Name  ; Location          ; Fan-Out ; Fan-Out Using Intentional Clock Skew ; Global Resource Used ; Global Line Name ; Enable Signal Source Name ;
 +-------+-------------------+---------+--------------------------------------+----------------------+------------------+---------------------------+
-; clk   ; LCCOMB_X56_Y72_N0 ; 1044    ; 103                                  ; Global Clock         ; GCLK10           ; --                        ;
-; rst_n ; LCCOMB_X72_Y44_N0 ; 325     ; 0                                    ; Global Clock         ; GCLK14           ; --                        ;
+; clk   ; LCCOMB_X59_Y1_N24 ; 1044    ; 102                                  ; Global Clock         ; GCLK19           ; --                        ;
+; rst_n ; LCCOMB_X60_Y34_N2 ; 325     ; 0                                    ; Global Clock         ; GCLK18           ; --                        ;
 +-------+-------------------+---------+--------------------------------------+----------------------+------------------+---------------------------+
 
 
@@ -1403,7 +1405,7 @@ Note: For table entries with two numbers listed, the numbers in parentheses indi
 +---------------------------------------+-------------+---------------------+-------------------+
 ; Simple Multipliers (9-bit)            ; 56          ; 2                   ; 532               ;
 ; Simple Multipliers (18-bit)           ; 0           ; 1                   ; 266               ;
-; Embedded Multiplier Blocks            ; 29          ; --                  ; 266               ;
+; Embedded Multiplier Blocks            ; 28          ; --                  ; 266               ;
 ; Embedded Multiplier 9-bit elements    ; 56          ; 2                   ; 532               ;
 ; Signed Embedded Multipliers           ; 56          ; --                  ; --                ;
 ; Unsigned Embedded Multipliers         ; 0           ; --                  ; --                ;
@@ -1418,118 +1420,118 @@ Note: For table entries with two numbers listed, the numbers in parentheses indi
 +------------------------------------------------------------------------------------+---------------------------+--------------------+---------------------+--------------------------------+-----------------------+-----------------------+-------------------+-----------------+
 ; Name                                                                               ; Mode                      ; Location           ; Sign Representation ; Has Input Shift Register Chain ; Data A Input Register ; Data B Input Register ; Pipeline Register ; Output Register ;
 +------------------------------------------------------------------------------------+---------------------------+--------------------+---------------------+--------------------------------+-----------------------+-----------------------+-------------------+-----------------+
-; alpha_stabilizer:u_alpha|lpm_mult:Mult7|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y47_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    alpha_stabilizer:u_alpha|lpm_mult:Mult7|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y47_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; alpha_stabilizer:u_alpha|lpm_mult:Mult6|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y46_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    alpha_stabilizer:u_alpha|lpm_mult:Mult6|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y46_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; alpha_stabilizer:u_alpha|lpm_mult:Mult5|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y46_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    alpha_stabilizer:u_alpha|lpm_mult:Mult5|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y46_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; alpha_stabilizer:u_alpha|lpm_mult:Mult4|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y45_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    alpha_stabilizer:u_alpha|lpm_mult:Mult4|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y45_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; alpha_stabilizer:u_alpha|lpm_mult:Mult3|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y44_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    alpha_stabilizer:u_alpha|lpm_mult:Mult3|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y44_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; alpha_stabilizer:u_alpha|lpm_mult:Mult2|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y44_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    alpha_stabilizer:u_alpha|lpm_mult:Mult2|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y44_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; alpha_stabilizer:u_alpha|lpm_mult:Mult1|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y44_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    alpha_stabilizer:u_alpha|lpm_mult:Mult1|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X44_Y44_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; alpha_stabilizer:u_alpha|lpm_mult:Mult0|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y44_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    alpha_stabilizer:u_alpha|lpm_mult:Mult0|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X44_Y44_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult22|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y36_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult22|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y36_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult23|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y36_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult23|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y36_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult21|mult_73t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y37_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult21|mult_73t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y37_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult19|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y42_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult19|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y42_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult20|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y42_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult20|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y42_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult18|mult_73t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y43_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult18|mult_73t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y43_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult16|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y39_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult16|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y39_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult17|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y39_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult17|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y39_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult15|mult_73t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y40_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult15|mult_73t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y40_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult13|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y37_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult13|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y37_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult14|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y37_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult14|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y37_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult12|mult_73t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y38_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult12|mult_73t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y38_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult10|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y41_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult10|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y41_N0 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult11|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y41_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult11|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y41_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult9|mult_73t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y43_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult9|mult_73t:auto_generated|mac_mult1  ;                           ; DSPMULT_X71_Y43_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult7|mult_93t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y42_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult7|mult_93t:auto_generated|mac_mult1  ;                           ; DSPMULT_X71_Y42_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult8|mult_b3t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y42_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult8|mult_b3t:auto_generated|mac_mult1  ;                           ; DSPMULT_X71_Y42_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult6|mult_73t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y43_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult6|mult_73t:auto_generated|mac_mult1  ;                           ; DSPMULT_X71_Y43_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult4|mult_93t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y39_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult4|mult_93t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y39_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult5|mult_b3t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y39_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult5|mult_b3t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y39_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult3|mult_73t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y38_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult3|mult_73t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y38_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult1|mult_93t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y38_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult1|mult_93t:auto_generated|mac_mult1  ;                           ; DSPMULT_X71_Y38_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult2|mult_b3t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y38_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult2|mult_b3t:auto_generated|mac_mult1  ;                           ; DSPMULT_X71_Y38_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; vec_mul_array_engine:u_vecmul|lpm_mult:Mult0|mult_73t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y37_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult0|mult_73t:auto_generated|mac_mult1  ;                           ; DSPMULT_X71_Y37_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult1|mult_93t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y49_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult1|mult_93t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y49_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult2|mult_b3t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y49_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult2|mult_b3t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y49_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult0|mult_73t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y48_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult0|mult_73t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y48_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult4|mult_93t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y52_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult4|mult_93t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y52_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult5|mult_b3t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y52_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult5|mult_b3t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y52_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult3|mult_73t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y48_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult3|mult_73t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y48_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult7|mult_93t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y48_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult7|mult_93t:auto_generated|mac_mult1         ;                           ; DSPMULT_X44_Y48_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult8|mult_b3t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y48_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult8|mult_b3t:auto_generated|mac_mult1         ;                           ; DSPMULT_X44_Y48_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult6|mult_73t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y51_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult6|mult_73t:auto_generated|mac_mult1         ;                           ; DSPMULT_X44_Y51_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult10|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y49_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult10|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y49_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult11|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y49_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult11|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y49_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult9|mult_73t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y46_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult9|mult_73t:auto_generated|mac_mult1         ;                           ; DSPMULT_X44_Y46_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult13|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y47_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult13|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y47_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult14|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y47_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult14|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y47_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult12|mult_73t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y51_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult12|mult_73t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y51_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult16|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y40_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult16|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y40_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult17|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y40_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult17|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y40_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult15|mult_73t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y40_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult15|mult_73t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y40_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult19|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y41_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult19|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y41_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult20|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y41_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult20|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y41_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult18|mult_73t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y43_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult18|mult_73t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y43_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult22|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y45_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult22|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y45_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult23|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y45_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult23|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y45_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
-; mac_array_engine:u_mac|lpm_mult:Mult21|mult_73t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y46_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
-;    mac_array_engine:u_mac|lpm_mult:Mult21|mult_73t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y46_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; alpha_stabilizer:u_alpha|lpm_mult:Mult7|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y38_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    alpha_stabilizer:u_alpha|lpm_mult:Mult7|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X44_Y38_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; alpha_stabilizer:u_alpha|lpm_mult:Mult6|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y38_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    alpha_stabilizer:u_alpha|lpm_mult:Mult6|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X44_Y38_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; alpha_stabilizer:u_alpha|lpm_mult:Mult5|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y39_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    alpha_stabilizer:u_alpha|lpm_mult:Mult5|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y39_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; alpha_stabilizer:u_alpha|lpm_mult:Mult4|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y39_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    alpha_stabilizer:u_alpha|lpm_mult:Mult4|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y39_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; alpha_stabilizer:u_alpha|lpm_mult:Mult3|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y36_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    alpha_stabilizer:u_alpha|lpm_mult:Mult3|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y36_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; alpha_stabilizer:u_alpha|lpm_mult:Mult2|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y36_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    alpha_stabilizer:u_alpha|lpm_mult:Mult2|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X71_Y36_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; alpha_stabilizer:u_alpha|lpm_mult:Mult1|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y36_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    alpha_stabilizer:u_alpha|lpm_mult:Mult1|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X44_Y36_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; alpha_stabilizer:u_alpha|lpm_mult:Mult0|mult_33t:auto_generated|mac_out2           ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y36_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    alpha_stabilizer:u_alpha|lpm_mult:Mult0|mult_33t:auto_generated|mac_mult1       ;                           ; DSPMULT_X44_Y36_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult22|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y35_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult22|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y35_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult23|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y35_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult23|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y35_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult21|mult_73t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y33_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult21|mult_73t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y33_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult19|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y30_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult19|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y30_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult20|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y30_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult20|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y30_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult18|mult_73t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y29_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult18|mult_73t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y29_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult16|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y38_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult16|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y38_N0 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult17|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y38_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult17|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y38_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult15|mult_73t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y37_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult15|mult_73t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y37_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult13|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y40_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult13|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y40_N0 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult14|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y40_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult14|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y40_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult12|mult_73t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y37_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult12|mult_73t:auto_generated|mac_mult1 ;                           ; DSPMULT_X71_Y37_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult10|mult_93t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y35_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult10|mult_93t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y35_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult11|mult_b3t:auto_generated|mac_out2     ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y35_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult11|mult_b3t:auto_generated|mac_mult1 ;                           ; DSPMULT_X44_Y35_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult9|mult_73t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y34_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult9|mult_73t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y34_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult7|mult_93t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y32_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult7|mult_93t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y32_N0 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult8|mult_b3t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y32_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult8|mult_b3t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y32_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult6|mult_73t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y28_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult6|mult_73t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y28_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult4|mult_93t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y31_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult4|mult_93t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y31_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult5|mult_b3t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y31_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult5|mult_b3t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y31_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult3|mult_73t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y27_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult3|mult_73t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y27_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult1|mult_93t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y33_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult1|mult_93t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y33_N1 ; Signed              ;                                ; no                    ; yes                   ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult2|mult_b3t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y33_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult2|mult_b3t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y33_N0 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; vec_mul_array_engine:u_vecmul|lpm_mult:Mult0|mult_73t:auto_generated|mac_out2      ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y34_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    vec_mul_array_engine:u_vecmul|lpm_mult:Mult0|mult_73t:auto_generated|mac_mult1  ;                           ; DSPMULT_X44_Y34_N1 ; Signed              ;                                ; yes                   ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult1|mult_93t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y26_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult1|mult_93t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y26_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult2|mult_b3t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y26_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult2|mult_b3t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y26_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult0|mult_73t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y24_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult0|mult_73t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y24_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult4|mult_93t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y25_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult4|mult_93t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y25_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult5|mult_b3t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y25_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult5|mult_b3t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y25_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult3|mult_73t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y24_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult3|mult_73t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y24_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult7|mult_93t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y28_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult7|mult_93t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y28_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult8|mult_b3t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y28_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult8|mult_b3t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y28_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult6|mult_73t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y28_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult6|mult_73t:auto_generated|mac_mult1         ;                           ; DSPMULT_X44_Y28_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult10|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y29_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult10|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y29_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult11|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y29_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult11|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y29_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult9|mult_73t:auto_generated|mac_out2             ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y30_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult9|mult_73t:auto_generated|mac_mult1         ;                           ; DSPMULT_X71_Y30_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult13|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y27_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult13|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y27_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult14|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y27_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult14|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y27_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult12|mult_73t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y27_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult12|mult_73t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y27_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult16|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y34_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult16|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y34_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult17|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y34_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult17|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y34_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult15|mult_73t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y30_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult15|mult_73t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y30_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult19|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y31_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult19|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y31_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult20|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y31_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult20|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y31_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult18|mult_73t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X44_Y29_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult18|mult_73t:auto_generated|mac_mult1        ;                           ; DSPMULT_X44_Y29_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult22|mult_93t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y32_N2  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult22|mult_93t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y32_N0 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult23|mult_b3t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y32_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult23|mult_b3t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y32_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
+; mac_array_engine:u_mac|lpm_mult:Mult21|mult_73t:auto_generated|mac_out2            ; Simple Multiplier (9-bit) ; DSPOUT_X71_Y33_N3  ;                     ; No                             ;                       ;                       ;                   ; no              ;
+;    mac_array_engine:u_mac|lpm_mult:Mult21|mult_73t:auto_generated|mac_mult1        ;                           ; DSPMULT_X71_Y33_N1 ; Signed              ;                                ; no                    ; no                    ; no                ;                 ;
 +------------------------------------------------------------------------------------+---------------------------+--------------------+---------------------+--------------------------------+-----------------------+-----------------------+-------------------+-----------------+
 
 
@@ -1538,163 +1540,164 @@ Note: For table entries with two numbers listed, the numbers in parentheses indi
 +-----------------------+-------------------------+
 ; Routing Resource Type ; Usage                   ;
 +-----------------------+-------------------------+
-; Block interconnects   ; 6,378 / 342,891 ( 2 % ) ;
-; C16 interconnects     ; 39 / 10,120 ( < 1 % )   ;
-; C4 interconnects      ; 3,380 / 209,544 ( 2 % ) ;
-; Direct links          ; 875 / 342,891 ( < 1 % ) ;
+; Block interconnects   ; 6,235 / 342,891 ( 2 % ) ;
+; C16 interconnects     ; 54 / 10,120 ( < 1 % )   ;
+; C4 interconnects      ; 3,131 / 209,544 ( 1 % ) ;
+; Direct links          ; 962 / 342,891 ( < 1 % ) ;
 ; Global clocks         ; 2 / 20 ( 10 % )         ;
-; Local interconnects   ; 1,512 / 119,088 ( 1 % ) ;
-; R24 interconnects     ; 146 / 9,963 ( 1 % )     ;
-; R4 interconnects      ; 5,116 / 289,782 ( 2 % ) ;
+; Local interconnects   ; 1,528 / 119,088 ( 1 % ) ;
+; R24 interconnects     ; 160 / 9,963 ( 2 % )     ;
+; R4 interconnects      ; 5,065 / 289,782 ( 2 % ) ;
 +-----------------------+-------------------------+
 
 
 +-----------------------------------------------------------------------------+
 ; LAB Logic Elements                                                          ;
 +---------------------------------------------+-------------------------------+
-; Number of Logic Elements  (Average = 11.79) ; Number of LABs  (Total = 317) ;
+; Number of Logic Elements  (Average = 11.25) ; Number of LABs  (Total = 330) ;
 +---------------------------------------------+-------------------------------+
-; 1                                           ; 36                            ;
-; 2                                           ; 8                             ;
-; 3                                           ; 16                            ;
-; 4                                           ; 6                             ;
-; 5                                           ; 5                             ;
-; 6                                           ; 4                             ;
-; 7                                           ; 3                             ;
-; 8                                           ; 2                             ;
-; 9                                           ; 7                             ;
-; 10                                          ; 9                             ;
-; 11                                          ; 6                             ;
-; 12                                          ; 10                            ;
-; 13                                          ; 12                            ;
-; 14                                          ; 13                            ;
-; 15                                          ; 29                            ;
-; 16                                          ; 151                           ;
+; 1                                           ; 40                            ;
+; 2                                           ; 20                            ;
+; 3                                           ; 9                             ;
+; 4                                           ; 7                             ;
+; 5                                           ; 7                             ;
+; 6                                           ; 9                             ;
+; 7                                           ; 2                             ;
+; 8                                           ; 4                             ;
+; 9                                           ; 4                             ;
+; 10                                          ; 12                            ;
+; 11                                          ; 8                             ;
+; 12                                          ; 11                            ;
+; 13                                          ; 14                            ;
+; 14                                          ; 14                            ;
+; 15                                          ; 15                            ;
+; 16                                          ; 154                           ;
 +---------------------------------------------+-------------------------------+
 
 
 +--------------------------------------------------------------------+
 ; LAB-wide Signals                                                   ;
 +------------------------------------+-------------------------------+
-; LAB-wide Signals  (Average = 1.44) ; Number of LABs  (Total = 317) ;
+; LAB-wide Signals  (Average = 1.28) ; Number of LABs  (Total = 330) ;
 +------------------------------------+-------------------------------+
-; 1 Async. clear                     ; 70                            ;
-; 1 Clock                            ; 165                           ;
-; 1 Clock enable                     ; 89                            ;
+; 1 Async. clear                     ; 72                            ;
+; 1 Clock                            ; 159                           ;
+; 1 Clock enable                     ; 75                            ;
 ; 1 Sync. clear                      ; 4                             ;
-; 1 Sync. load                       ; 119                           ;
-; 2 Clock enables                    ; 8                             ;
+; 1 Sync. load                       ; 101                           ;
+; 2 Clock enables                    ; 13                            ;
 +------------------------------------+-------------------------------+
 
 
 +------------------------------------------------------------------------------+
 ; LAB Signals Sourced                                                          ;
 +----------------------------------------------+-------------------------------+
-; Number of Signals Sourced  (Average = 14.54) ; Number of LABs  (Total = 317) ;
+; Number of Signals Sourced  (Average = 13.88) ; Number of LABs  (Total = 330) ;
 +----------------------------------------------+-------------------------------+
-; 0                                            ; 11                            ;
-; 1                                            ; 31                            ;
-; 2                                            ; 9                             ;
-; 3                                            ; 7                             ;
+; 0                                            ; 14                            ;
+; 1                                            ; 32                            ;
+; 2                                            ; 23                            ;
+; 3                                            ; 10                            ;
 ; 4                                            ; 7                             ;
-; 5                                            ; 2                             ;
+; 5                                            ; 1                             ;
 ; 6                                            ; 6                             ;
-; 7                                            ; 1                             ;
+; 7                                            ; 2                             ;
 ; 8                                            ; 1                             ;
-; 9                                            ; 3                             ;
-; 10                                           ; 8                             ;
-; 11                                           ; 5                             ;
-; 12                                           ; 6                             ;
-; 13                                           ; 6                             ;
-; 14                                           ; 12                            ;
-; 15                                           ; 12                            ;
-; 16                                           ; 62                            ;
-; 17                                           ; 10                            ;
-; 18                                           ; 11                            ;
-; 19                                           ; 20                            ;
-; 20                                           ; 15                            ;
-; 21                                           ; 10                            ;
-; 22                                           ; 19                            ;
-; 23                                           ; 9                             ;
-; 24                                           ; 11                            ;
-; 25                                           ; 4                             ;
-; 26                                           ; 4                             ;
-; 27                                           ; 1                             ;
-; 28                                           ; 6                             ;
-; 29                                           ; 0                             ;
+; 9                                            ; 8                             ;
+; 10                                           ; 5                             ;
+; 11                                           ; 4                             ;
+; 12                                           ; 2                             ;
+; 13                                           ; 8                             ;
+; 14                                           ; 7                             ;
+; 15                                           ; 13                            ;
+; 16                                           ; 60                            ;
+; 17                                           ; 7                             ;
+; 18                                           ; 12                            ;
+; 19                                           ; 25                            ;
+; 20                                           ; 14                            ;
+; 21                                           ; 6                             ;
+; 22                                           ; 16                            ;
+; 23                                           ; 3                             ;
+; 24                                           ; 12                            ;
+; 25                                           ; 9                             ;
+; 26                                           ; 3                             ;
+; 27                                           ; 3                             ;
+; 28                                           ; 0                             ;
+; 29                                           ; 2                             ;
 ; 30                                           ; 2                             ;
-; 31                                           ; 1                             ;
-; 32                                           ; 5                             ;
+; 31                                           ; 7                             ;
+; 32                                           ; 6                             ;
 +----------------------------------------------+-------------------------------+
 
 
 +---------------------------------------------------------------------------------+
 ; LAB Signals Sourced Out                                                         ;
 +-------------------------------------------------+-------------------------------+
-; Number of Signals Sourced Out  (Average = 7.99) ; Number of LABs  (Total = 317) ;
+; Number of Signals Sourced Out  (Average = 7.57) ; Number of LABs  (Total = 330) ;
 +-------------------------------------------------+-------------------------------+
-; 0                                               ; 11                            ;
-; 1                                               ; 32                            ;
-; 2                                               ; 13                            ;
-; 3                                               ; 17                            ;
-; 4                                               ; 6                             ;
-; 5                                               ; 9                             ;
-; 6                                               ; 11                            ;
-; 7                                               ; 19                            ;
-; 8                                               ; 39                            ;
-; 9                                               ; 22                            ;
-; 10                                              ; 37                            ;
-; 11                                              ; 31                            ;
-; 12                                              ; 26                            ;
-; 13                                              ; 14                            ;
-; 14                                              ; 16                            ;
-; 15                                              ; 7                             ;
-; 16                                              ; 7                             ;
+; 0                                               ; 14                            ;
+; 1                                               ; 40                            ;
+; 2                                               ; 28                            ;
+; 3                                               ; 5                             ;
+; 4                                               ; 9                             ;
+; 5                                               ; 10                            ;
+; 6                                               ; 16                            ;
+; 7                                               ; 17                            ;
+; 8                                               ; 31                            ;
+; 9                                               ; 21                            ;
+; 10                                              ; 44                            ;
+; 11                                              ; 25                            ;
+; 12                                              ; 28                            ;
+; 13                                              ; 16                            ;
+; 14                                              ; 7                             ;
+; 15                                              ; 13                            ;
+; 16                                              ; 6                             ;
 +-------------------------------------------------+-------------------------------+
 
 
 +------------------------------------------------------------------------------+
 ; LAB Distinct Inputs                                                          ;
 +----------------------------------------------+-------------------------------+
-; Number of Distinct Inputs  (Average = 17.42) ; Number of LABs  (Total = 317) ;
+; Number of Distinct Inputs  (Average = 16.32) ; Number of LABs  (Total = 330) ;
 +----------------------------------------------+-------------------------------+
 ; 0                                            ; 0                             ;
-; 1                                            ; 11                            ;
-; 2                                            ; 5                             ;
-; 3                                            ; 1                             ;
-; 4                                            ; 11                            ;
-; 5                                            ; 5                             ;
-; 6                                            ; 0                             ;
-; 7                                            ; 5                             ;
-; 8                                            ; 11                            ;
-; 9                                            ; 1                             ;
-; 10                                           ; 5                             ;
-; 11                                           ; 2                             ;
-; 12                                           ; 2                             ;
-; 13                                           ; 8                             ;
+; 1                                            ; 10                            ;
+; 2                                            ; 0                             ;
+; 3                                            ; 9                             ;
+; 4                                            ; 13                            ;
+; 5                                            ; 0                             ;
+; 6                                            ; 7                             ;
+; 7                                            ; 7                             ;
+; 8                                            ; 14                            ;
+; 9                                            ; 2                             ;
+; 10                                           ; 6                             ;
+; 11                                           ; 1                             ;
+; 12                                           ; 6                             ;
+; 13                                           ; 3                             ;
 ; 14                                           ; 6                             ;
-; 15                                           ; 10                            ;
-; 16                                           ; 24                            ;
+; 15                                           ; 11                            ;
+; 16                                           ; 19                            ;
 ; 17                                           ; 11                            ;
-; 18                                           ; 11                            ;
-; 19                                           ; 20                            ;
-; 20                                           ; 18                            ;
-; 21                                           ; 8                             ;
-; 22                                           ; 11                            ;
-; 23                                           ; 8                             ;
-; 24                                           ; 11                            ;
+; 18                                           ; 10                            ;
+; 19                                           ; 17                            ;
+; 20                                           ; 14                            ;
+; 21                                           ; 11                            ;
+; 22                                           ; 9                             ;
+; 23                                           ; 6                             ;
+; 24                                           ; 8                             ;
 ; 25                                           ; 6                             ;
-; 26                                           ; 10                            ;
-; 27                                           ; 6                             ;
-; 28                                           ; 8                             ;
-; 29                                           ; 9                             ;
-; 30                                           ; 4                             ;
-; 31                                           ; 4                             ;
-; 32                                           ; 7                             ;
-; 33                                           ; 5                             ;
+; 26                                           ; 12                            ;
+; 27                                           ; 10                            ;
+; 28                                           ; 7                             ;
+; 29                                           ; 10                            ;
+; 30                                           ; 8                             ;
+; 31                                           ; 6                             ;
+; 32                                           ; 4                             ;
+; 33                                           ; 3                             ;
 ; 34                                           ; 8                             ;
-; 35                                           ; 7                             ;
-; 36                                           ; 8                             ;
+; 35                                           ; 5                             ;
+; 36                                           ; 4                             ;
+; 37                                           ; 4                             ;
 +----------------------------------------------+-------------------------------+
 
 
@@ -1732,6 +1735,25 @@ Note: For table entries with two numbers listed, the numbers in parentheses indi
 ; Low Junction Temperature  ; -40 °C ;
 ; High Junction Temperature ; 100 °C ;
 +---------------------------+--------+
+
+
++------------------------------------------------------------+
+; Estimated Delay Added for Hold Timing Summary              ;
++-----------------+----------------------+-------------------+
+; Source Clock(s) ; Destination Clock(s) ; Delay Added in ns ;
++-----------------+----------------------+-------------------+
+Note: For more information on problematic transfers, consider running the Fitter again with the Optimize hold timing option (Settings Menu) turned off.
+This will disable optimization of problematic paths and expose them for further analysis using the Timing Analyzer.
+
+
++---------------------------------------------------------------------------+
+; Estimated Delay Added for Hold Timing Details                             ;
++---------------------------+---------------------------+-------------------+
+; Source Register           ; Destination Register      ; Delay Added in ns ;
++---------------------------+---------------------------+-------------------+
+; mac_array_engine:u_mac|v2 ; mac_array_engine:u_mac|v3 ; 0.047             ;
++---------------------------+---------------------------+-------------------+
+Note: This table only shows the top 1 path(s) that have the largest delay added for hold.
 
 
 +-----------------+
@@ -1774,21 +1796,21 @@ Info (332111): Found 1 clocks
     Info (332111):   Period   Clock Name
     Info (332111): ======== ============
     Info (332111):    6.667          clk
-Info (176353): Automatically promoted node clk  File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv Line: 16
+Info (176353): Automatically promoted node clk  File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv Line: 27
     Info (176355): Automatically promoted destinations to use location or clock signal Global Clock
-Info (176353): Automatically promoted node rst_n  File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv Line: 17
+Info (176353): Automatically promoted node rst_n  File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv Line: 28
     Info (176355): Automatically promoted destinations to use location or clock signal Global Clock
     Info (176356): Following destination nodes may be non-global or may not use global or regional clocks
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[0] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[1] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[2] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[3] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[4] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[5] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[6] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[7] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[8] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
-        Info (176357): Destination node mac_array_engine:u_mac|out_dot[9] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 129
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[0] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[1] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[2] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[3] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[4] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[5] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[6] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[7] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[8] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
+        Info (176357): Destination node mac_array_engine:u_mac|out_dot[9] File: C:/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv Line: 138
         Info (176358): Non-global destination nodes limited to 10 nodes
 Info (176233): Starting register packing
 Info (176235): Finished register packing
@@ -1800,14 +1822,14 @@ Info (170189): Fitter placement preparation operations beginning
 Info (170190): Fitter placement preparation operations ending: elapsed time is 00:00:01
 Info (170191): Fitter placement operations beginning
 Info (170137): Fitter placement was successful
-Info (170192): Fitter placement operations ending: elapsed time is 00:00:09
+Info (170192): Fitter placement operations ending: elapsed time is 00:00:10
 Info (170193): Fitter routing operations beginning
 Info (170195): Router estimated average interconnect usage is 1% of the available device resources
-    Info (170196): Router estimated peak interconnect usage is 29% of the available device resources in the region that extends from location X58_Y37 to location X68_Y48
+    Info (170196): Router estimated peak interconnect usage is 18% of the available device resources in the region that extends from location X58_Y24 to location X68_Y36
 Info (170199): The Fitter performed an Auto Fit compilation.  Optimizations were skipped to reduce compilation time.
     Info (170201): Optimizations that may affect the design's routability were skipped
 Info (170194): Fitter routing operations ending: elapsed time is 00:00:04
-Info (11888): Total time spent on timing analysis during the Fitter is 1.30 seconds.
+Info (11888): Total time spent on timing analysis during the Fitter is 1.43 seconds.
 Info (334003): Started post-fitting delay annotation
 Info (334004): Delay annotation completed successfully
 Info (334003): Started post-fitting delay annotation
@@ -1815,10 +1837,10 @@ Info (334004): Delay annotation completed successfully
 Info (11218): Fitter post-fit operations ending: elapsed time is 00:00:01
 Info (144001): Generated suppressed messages file C:/ddp23_pulpenix/ddp23_pnx/fpga/tr_nonlinear_vpu_standalone/output_files/tr_nonlinear_vpu_standalone.fit.smsg
 Info: Quartus Prime Fitter was successful. 0 errors, 2 warnings
-    Info: Peak virtual memory: 6766 megabytes
-    Info: Processing ended: Mon Sep 28 15:21:29 2026
+    Info: Peak virtual memory: 6764 megabytes
+    Info: Processing ended: Mon Sep 28 16:49:34 2026
     Info: Elapsed time: 00:00:28
-    Info: Total CPU time (on all processors): 00:01:02
+    Info: Total CPU time (on all processors): 00:01:10
 
 
 +----------------------------+
