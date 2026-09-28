@@ -1,0 +1,70 @@
+# -------------------------------------------------------------------------- #
+#
+# Standalone Quartus project: tr_nonlinear_vpu alone (M2, ISCAS FPGA Fmax gap).
+#
+# Same device/tool as the existing XBOX/pulpenix SoC fit (see ../gen/), but
+# tr_nonlinear_vpu is the top level directly -- no host, no bus, no controller
+# context -- so the fitted Fmax reflects the fabric alone, not the SoC's
+# host-clock ceiling. All ports are virtual pins so pin count/placement can't
+# constrain the fit; only internal reg2reg timing matters here, same
+# convention as the ASIC (Genus) reg2reg characterization already used for
+# this design.
+#
+# RTL file list mirrors tb_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.f exactly
+# (the simulation-verified dependency set for this module) -- if that .f file
+# changes, update this list to match.
+#
+# MX_MODE is intentionally left undefined: tr_nonlinear_vpu's `ifdef MX_MODE
+# block adds two ports (mx_shared_exp/mx_shift_en) that are never referenced
+# in the module body even when the macro is set, and the real INT-datapath
+# SoC (tr_soc_top_int.sv, the one already fitted) doesn't define it either.
+#
+# -------------------------------------------------------------------------- #
+
+set_global_assignment -name FAMILY "Cyclone IV E"
+set_global_assignment -name DEVICE EP4CE115F23I7
+set_global_assignment -name TOP_LEVEL_ENTITY tr_nonlinear_vpu
+set_global_assignment -name ORIGINAL_QUARTUS_VERSION 21.1.0
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name MIN_CORE_JUNCTION_TEMP -40
+set_global_assignment -name MAX_CORE_JUNCTION_TEMP 100
+
+# Run every timing corner this speed grade supports, not just one -- the task
+# wants the worst-case (slow, hot) number, and this makes sure Quartus
+# actually computes it instead of only the default corner.
+set_global_assignment -name TIMEQUEST_MULTICORNER_ANALYSIS ON
+
+set_global_assignment -name SDC_FILE tr_nonlinear_vpu_standalone.sdc
+
+# -------------------------------------------------------------------------- #
+# RTL sources (mirrors tb_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.f)
+# -------------------------------------------------------------------------- #
+
+# mult_engine
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/vec_mul_array_engine.sv
+
+# tr_backbone
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/pre_ln_modifier.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_ln_alu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/post_ln_modifier.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_exp_alu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/round.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/quadratic_divider.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_backbone_wrapper.sv
+
+# peripheral_modules
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/alpha_stabilizer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/piped_max.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/scalar_sub.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/shared_lut_rom.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/symmetry_modifier.sv
+
+# tr_nonlinear_vpu (top)
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv
+
+# -------------------------------------------------------------------------- #
+# Virtual pins: every top-level port, so pin count/placement never limits
+# the fit -- only the internal fabric's own reg2reg timing is measured.
+# -------------------------------------------------------------------------- #
+set_instance_assignment -name VIRTUAL_PIN ON -to *
