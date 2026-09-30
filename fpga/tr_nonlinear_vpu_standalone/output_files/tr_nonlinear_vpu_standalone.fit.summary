@@ -1,11 +1,11 @@
-Fitter Status : Successful - Mon Sep 28 16:49:33 2026
+Fitter Status : Successful - Tue Sep 29 14:43:41 2026
 Quartus Prime Version : 21.1.0 Build 842 10/21/2021 SJ Lite Edition
 Revision Name : tr_nonlinear_vpu_standalone
 Top-level Entity Name : tr_nonlinear_vpu
 Family : Cyclone IV E
 Device : EP4CE115F23I7
 Timing Models : Final
-Total logic elements : 3,436 / 114,480 ( 3 % )
+Total logic elements : 3,434 / 114,480 ( 3 % )
     Total combinational functions : 3,414 / 114,480 ( 3 % )
     Dedicated logic registers : 1,020 / 114,480 ( < 1 % )
 Total registers : 1020
