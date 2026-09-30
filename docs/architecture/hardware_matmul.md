@@ -1,7 +1,7 @@
 # Hardware Matmul & Attention
 
 How the transformer's heavy compute is offloaded to the XBOX MAC array. This is
-the technical companion to [vit_block_architecture.md](../vit_block_architecture.md)
+the technical companion to [vit_block_architecture.md](vit_block_architecture.md)
 (which covers the XBOX hardware stack) and [apps/vit_inference.md](../apps/vit_inference.md)
 (which covers the app). Source: `tr_tensor.c` (firmware),
 `tr_matmul_ctrl.sv` + `tr_soc_top_int.sv` (RTL, in the `tr_ptq` submodule),

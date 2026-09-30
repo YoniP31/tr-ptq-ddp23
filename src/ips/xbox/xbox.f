@@ -15,7 +15,7 @@ $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/piped_max.s
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/scalar_sub.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/shared_lut_rom.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/symmetry_modifier.sv
-$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/vec_mul.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_baseline/tr_baseline/vec_mul.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/post_ln_modifier.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/pre_ln_modifier.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/quadratic_divider.sv
@@ -23,7 +23,7 @@ $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/round.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_backbone_wrapper.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_exp_alu.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_ln_alu.sv
-$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_swiglu/tr_swiglu.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_baseline/tr_baseline/tr_swiglu.sv
 
 // tr_soc_top_int dependencies (XLR2)
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv

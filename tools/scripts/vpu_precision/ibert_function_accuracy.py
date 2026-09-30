@@ -10,7 +10,8 @@ project's shared exp/log Taylor-Region backbone -- are read off the same
 axes.
 
 The three per-function models below (ibert_gelu_golden/ibert_softmax_golden/
-ibert_rmsnorm_golden) are direct ports of src/ips/tr_ptq/tb_soc/ibert_baseline/
+ibert_rmsnorm_golden) are direct ports of
+src/ips/tr_ptq/tb_baseline/ibert_baseline/ibert_{gelu,softmax,rmsnorm}/
 gen_{gelu,softmax,rmsnorm}_golden.py -- themselves bit-true models of
 ibert_{gelu,softmax,rmsnorm}.sv, Xcelium-verified exact-match (556/556,
 406/406, 510/510) against the real RTL. Domains:

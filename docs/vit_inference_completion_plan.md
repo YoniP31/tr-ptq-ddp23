@@ -255,9 +255,11 @@ fix is architectural, not a width increase anywhere:
 
 A follow-on investigation (originally scoped for a conference paper on the
 shared GELU/Softmax/RMSNorm fixed-point datapath) went deeper into the real
-RTL for all three primitives than the per-operator table above needed. Full
-CSVs, the retuning experiment, and code changes live in
-`docs/iscas_paper_support/`; the key findings:
+RTL for all three primitives than the per-operator table above needed. Result
+CSVs live in [`docs/iscas_paper_support/`](iscas_paper_support/README.md); the
+generating code (including the retuning experiment) is in
+`tools/scripts/vpu_precision_archive/` and `tools/scripts/vpu_precision/`. Key
+findings:
 
 **There are two separate softmax implementations, not one.** `softmax_row`
 (what this doc's earlier findings tested, and what ViT-Tiny's real firmware

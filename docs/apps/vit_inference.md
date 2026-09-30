@@ -133,5 +133,5 @@ not a datapath bug; details in
 ## 8. Related
 
 - [../architecture/hardware_matmul.md](../architecture/hardware_matmul.md) — the accelerated matmul & attention
-- [vit_block_architecture.md](../vit_block_architecture.md) — XBOX / XLR datapath *(technical)*
+- [vit_block_architecture.md](../architecture/vit_block_architecture.md) — XBOX / XLR datapath *(technical)*
 - [../known_issues.md](../known_issues.md) — caveats & troubleshooting

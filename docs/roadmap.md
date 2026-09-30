@@ -359,36 +359,10 @@ This is a long-term research direction; the current single-core design is the ba
 
 ## Repository Structure
 
-```
-ddp23_pnx/
-├── src/ips/xbox/
-│   ├── xbox.sv                ← top-level: APB decoder, mfarm + xfarm integration
-│   ├── xbox_mfarm.sv          ← shared SRAM banks + CPU/XLR arbitration
-│   ├── xbox_xfarm.sv          ← XLR instantiation, bus mux, priority arbitration
-│   ├── xbox_xlr_trsoc.sv      ← XLR2: tr_soc_top_int wrapper (matmul + VPU)
-│   ├── xbox_xlr_dma.sv        ← XLR3: intra-SRAM line DMA
-│   ├── xbox_xlr_swiglu.sv     ← XLR1: dedicated SwiGLU
-│   └── xbox_xlr_aa.sv         ← XLR0: reference / scratch
-├── src/ips/tr_ptq/            ← submodule: tr_soc_top_int, tr_nonlinear_vpu, …
-├── src/ips/pulpenix_sw/apps/
-│   ├── trsoc_test/            ← XLR2 standalone validation
-│   ├── rmsnorm_test/          ← hardware RMSNorm unit test
-│   ├── vit_block_test/        ← single pre-norm ViT encoder block
-│   ├── vit_inference/         ← Phase 7 full model (planned)
-│   └── libs/tr_tensor_lib/    ← tensor primitive library
-├── tools/
-│   ├── models/                ← bit-accurate Python reference models
-│   │   ├── vit_block.py
-│   │   ├── rmsnorm.py
-│   │   └── flash_attn.py
-│   └── scripts/               ← test data generators
-│       ├── gen_vit_block.py
-│       └── gen_rmsnorm_test.py
-└── docs/
-    ├── roadmap.md                  ← this file
-    ├── setup.md
-    └── vit_block_architecture.md   ← detailed hardware + software description
-```
+See the root [README.md](../README.md#what-is-in-this-repository) for the
+top-level layout, [tools/README.md](../tools/README.md) for the host-side
+Python tree, and [apps/README.md](apps/README.md) for the full app list —
+kept there instead of duplicated here to avoid drift.
 
 ---
 

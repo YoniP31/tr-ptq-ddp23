@@ -96,6 +96,10 @@ python3 tools/scripts/vpu_precision/gen_final.py all        # constants, errors,
 tools/scripts/vpu_precision/run_rtl_checks.sh               # RTL logs the summary needs (Xcelium)
 ```
 
+`ibert_function_accuracy.py` runs the same error-table sweep against the I-BERT
+baseline units (`ibert_gelu`/`ibert_softmax`/`ibert_rmsnorm`) for a direct
+accuracy comparison against `tr_vpu_model.py`.
+
 Tracked deliverables are in `vpu_precision/results/` (`FINAL_SUMMARY.md`,
 `final_error_{inrange,sigma16,outlier}.csv`); everything else lands in the ignored
 `vpu_precision/out/`. The RTL testbench golden generators
