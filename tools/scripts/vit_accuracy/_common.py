@@ -71,6 +71,9 @@ def _scales_from_table():
     return VitTinyScales(
         patch_mult=SCALES['patch_embed'][0], patch_shift=SCALES['patch_embed'][1],
         proj_mult=[L(i, 'proj')[0] for i in range(12)], proj_shift=[L(i, 'proj')[1] for i in range(12)],
+        projQ_mult=[L(i, 'projQ')[0] for i in range(12)], projQ_shift=[L(i, 'projQ')[1] for i in range(12)],
+        projK_mult=[L(i, 'projK')[0] for i in range(12)], projK_shift=[L(i, 'projK')[1] for i in range(12)],
+        projV_mult=[L(i, 'projV')[0] for i in range(12)], projV_shift=[L(i, 'projV')[1] for i in range(12)],
         score_mult=[L(i, 'score')[0] for i in range(12)], score_shift=[L(i, 'score')[1] for i in range(12)],
         attn_mult=[L(i, 'attn')[0] for i in range(12)], attn_shift=[L(i, 'attn')[1] for i in range(12)],
         oproj_mult=[L(i, 'oproj')[0] for i in range(12)], oproj_shift=[L(i, 'oproj')[1] for i in range(12)],
@@ -78,12 +81,18 @@ def _scales_from_table():
         ffn_down_mult=[L(i, 'fc2')[0] for i in range(12)], ffn_down_shift=[L(i, 'fc2')[1] for i in range(12)],
         patch_scale=OP_SCALES['patch_embed'],
         proj_scale=[OP_SCALES[f"L{i}_proj"] for i in range(12)],
+        projQ_scale=[OP_SCALES[f"L{i}_projQ"] for i in range(12)],
+        projK_scale=[OP_SCALES[f"L{i}_projK"] for i in range(12)],
+        projV_scale=[OP_SCALES[f"L{i}_projV"] for i in range(12)],
         oproj_scale=[OP_SCALES[f"L{i}_oproj"] for i in range(12)],
+        oproj_in_scale=[OP_SCALES[f"L{i}_oproj_in"] for i in range(12)],
         fc1_scale=[OP_SCALES[f"L{i}_fc1"] for i in range(12)],
         fc2_scale=[OP_SCALES[f"L{i}_fc2"] for i in range(12)],
         ln1_scale=[LN_SCALES[f"L{i}_ln1"] for i in range(12)],
         ln2_scale=[LN_SCALES[f"L{i}_ln2"] for i in range(12)],
-        final_norm_scale=LN_SCALES['final_norm'])
+        final_norm_scale=LN_SCALES['final_norm'],
+        score_in_scale_Q=[OP_SCALES[f"L{i}_score_in_Q"] for i in range(12)],
+        score_in_scale_K=[OP_SCALES[f"L{i}_score_in_K"] for i in range(12)])
 
 
 def load_image(path):

@@ -20,10 +20,31 @@ from infra.tr_math_hw import quant, gelu_hw as gelu_int8  # noqa: F401  (re-expo
 EXP_LUT = [round(math.exp(-i) * (1 << 24)) for i in range(256)]
 
 
-def matmul_q(A, x, mult: int, shift: int) -> np.ndarray:
-    """Mirrors tr_matmul(): INT32 accumulation + quant.  A:(R,C) x:(C,) → (R,) int8."""
+def matmul_q(A, x, mult, shift) -> np.ndarray:
+    """Mirrors tr_matmul(): INT32 accumulation + quant.  A:(R,C) x:(C,) → (R,) int8.
+
+    mult/shift: either a scalar (one shared requantizer pair, the original
+    behaviour) or a per-output-channel array of length R -- one (mult,shift)
+    pair per output row. Per-channel calibration (see
+    docs/scripts/vit_tiny/calibrate_vit_tiny.py) found that a single
+    per-tensor scale for a whole activation tensor was the dominant cause of
+    forward_int8() scoring 0% top-1 (see
+    docs/vit_inference_completion_plan.md); per-channel matches the
+    validated accuracy. The per-channel path calls the same RTL-verified
+    scalar quant() once per output row rather than changing ITS interface --
+    this also mirrors what firmware would do: requantize_engine_int already
+    tiles M=4 output lanes at a time, so a lane-specific multiplier/shift is
+    a software sequencing change around the same hardware primitive, not a
+    new op (that firmware wiring itself is tracked separately, not done here).
+    """
     acc = np.asarray(A, np.int32) @ np.asarray(x, np.int32)
-    return quant(acc, mult, shift)
+    if np.ndim(mult) == 0:
+        return quant(acc, mult, shift)
+    mult = np.asarray(mult); shift = np.asarray(shift)
+    out = np.empty(acc.shape[0], dtype=np.int8)
+    for r in range(acc.shape[0]):
+        out[r] = quant(acc[r], int(mult[r]), int(shift[r]))
+    return out
 
 
 def softmax_row(x) -> np.ndarray:
