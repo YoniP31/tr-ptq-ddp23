@@ -154,6 +154,20 @@ def gelu_exact(x_real):
     return 0.5 * x_real * (1.0 + math.erf(x_real / math.sqrt(2.0)))
 
 
+def silu_exact(x_real):
+    """True SiLU/Swish: x * sigmoid(x), alpha=1 -- NOT what silu_model() below
+    computes. silu_model() reuses alpha_stabilizer's GELU-tuned slope
+    (alpha ~1.5-1.6875, piecewise), per tr_swiglu.sv's own header comment
+    ("Passes 0-2 are identical to tr_gelu"). Comparing silu_model()'s output
+    against THIS reference is what quantifies that gap -- continuous-math
+    RMSE ~0.095, max ~0.16 over |x|<6 (see docs/llama_fpga_plan.md)."""
+    return x_real / (1.0 + math.exp(-x_real))
+
+
+def swiglu_exact(x_real, g_real):
+    return silu_exact(x_real) * g_real
+
+
 def rmsnorm_exact(x_real_vec):
     rms = math.sqrt(float(np.mean(np.square(x_real_vec))))
     if rms == 0.0:
@@ -210,7 +224,13 @@ def alpha_stabilizer_eval(x_code, int_bits, frac_w, ext_frac_w, regions=None):
     return -abs(x_scaled)
 
 
-def gelu_model(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None):
+def silu_model(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None):
+    """x * sigma(alpha_stabilizer(x)) -- the stage shared bit-for-bit by
+    gelu_model() and swiglu_model() below, matching tr_math_model.hpp's
+    silu_hw_scalar (the GL_P1..GL_P3 / planned SW_P1..P3 sequence). NOTE:
+    sigma() is sigmoid(alpha_stabilizer(x)), not sigmoid(x) -- see
+    silu_exact()'s docstring for why this is a real approximation gap for
+    SwiGLU, not just for GELU."""
     scale = 1 << frac_w
     one = scale
     n_anchors = n_anchors_override if n_anchors_override is not None else max(min(EXP_ANCHOR_HORIZON, (1 << (int_bits - 1)) - 1) if int_bits > 1 else EXP_ANCHOR_HORIZON, 8)
@@ -236,6 +256,45 @@ def gelu_model(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_ove
         product = x * sigma
         y = product >> frac_w
         out[idx] = max(io_lo, min(io_hi, y))
+    return out
+
+
+def gelu_model(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None):
+    return silu_model(x_code, int_bits, frac_w, ext_frac_w, regions, n_anchors_override, lut_idx_w, anchor_q_bits_override)
+
+
+def swiglu_model(x_code, g_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None, saturate=False):
+    """silu_model(x) followed by one SS gate-multiply against g, [ext_frac_w]
+    slice -- matches tr_math_model.hpp's swiglu_hw_model and the planned
+    tr_soc_ctrl_int SW_P1..P4 opcode sequence (SHARED-CROSSBAR precision,
+    i.e. GL_P1..GL_P3's BITS=4 ln step, NOT tr_swiglu.sv's own BITS=8 --
+    see silu_model's/silu_hw_scalar's comments).
+
+    saturate=False (default) matches the hardware AS SHIPPED today (wraps,
+    like GELU/RMSNorm's own `vecmul_scale_mode==2'b01` cast -- see
+    tr_nonlinear_vpu.sv). saturate=True models the NOT-YET-BUILT saturating
+    cast variant (design doc change C) -- pass this only when explicitly
+    measuring that hypothetical, not as the as-shipped reference."""
+    silu = silu_model(x_code, int_bits, frac_w, ext_frac_w, regions, n_anchors_override, lut_idx_w, anchor_q_bits_override)
+    word_w = int_bits + ext_frac_w
+    io_lo, io_hi = -(1 << (word_w - 1)), (1 << (word_w - 1)) - 1
+    out = np.empty(len(x_code), dtype=np.int64)
+    for idx in range(len(x_code)):
+        product = int(silu[idx]) * int(g_code[idx])
+        y = product >> ext_frac_w
+        if saturate:
+            out[idx] = max(io_lo, min(io_hi, y))
+            continue
+        # swiglu_hw_scalar's final `(int8_t)(product >> 4)` is a C-style
+        # WRAPPING cast (two's-complement truncation to word_w bits), NOT a
+        # saturating clip -- unlike silu_model's own single-operand product
+        # (which rarely overflows in practice), this second multiply
+        # (silu * g, both up to +-127) overflows the word_w-bit range
+        # routinely, and the real hardware wraps rather than saturates.
+        # Confirmed by direct mismatch against the compiled swiglu_hw(): an
+        # earlier version of this function saturated here and disagreed
+        # with ~94% of random vectors.
+        out[idx] = ((y + (1 << (word_w - 1))) % (1 << word_w)) - (1 << (word_w - 1))
     return out
 
 

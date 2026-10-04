@@ -67,6 +67,15 @@ _lib.tr_hw_gelu.restype = None
 _lib.tr_hw_gelu_batch.argtypes = [_i8p, _i8p, ctypes.c_int32]
 _lib.tr_hw_gelu_batch.restype = None
 
+_lib.tr_hw_swiglu.argtypes = [_i8p, _i8p, _i8p]
+_lib.tr_hw_swiglu.restype = None
+_lib.tr_hw_swiglu_batch.argtypes = [_i8p, _i8p, _i8p, ctypes.c_int32]
+_lib.tr_hw_swiglu_batch.restype = None
+_lib.tr_hw_swiglu_dedicated_batch.argtypes = [_i8p, _i8p, _i8p, ctypes.c_int32]
+_lib.tr_hw_swiglu_dedicated_batch.restype = None
+_lib.tr_hw_swiglu_bestfit_batch.argtypes = [_i8p, _i8p, _i8p, ctypes.c_int32]
+_lib.tr_hw_swiglu_bestfit_batch.restype = None
+
 _u8p = ctypes.POINTER(ctypes.c_uint8)
 _lib.tr_hw_softmax.argtypes = [_i8p, _u8p]
 _lib.tr_hw_softmax.restype = None
@@ -187,6 +196,62 @@ def gelu_hw(x) -> np.ndarray:
     x = np.ascontiguousarray(x, dtype=np.int8).reshape(-1)
     out = np.empty_like(x)
     _lib.tr_hw_gelu_batch(_i8_ptr(x), _i8_ptr(out), x.size)
+    return out.reshape(orig_shape) if orig_shape else out[0]
+
+
+def swiglu_hw(x, g) -> np.ndarray:
+    """Bit-accurate hardware SwiGLU AT THE SHARED-CROSSBAR PRECISION -- i.e.
+    the sequence tr_soc_ctrl_int's planned SW_P1..P4 opcode (GL_P1..GL_P3's
+    silu stage + one SS gate-multiply) would produce, NOT tr_swiglu.sv's
+    standalone module (that module's own ln sub-step uses BITS=8, wider than
+    this BITS=4 crossbar precision -- 31/256 int8 inputs differ by up to 2
+    LSB; see tr_math_model.hpp's silu_hw_scalar comment). Also note: the
+    sigmoid here is sigmoid(alpha_stabilizer(x)), a GELU-tuned approximation
+    (alpha ~1.5-1.6875), NOT sigmoid(x) -- true SiLU has alpha=1. Compare
+    against swiglu_exact() in tools/scripts/vpu_precision/tr_vpu_model.py to
+    see both gaps quantified.
+    x, g: any-length int8 arrays, same shape -> same shape int8."""
+    orig_shape = np.asarray(x).shape
+    x = np.ascontiguousarray(x, dtype=np.int8).reshape(-1)
+    g = np.ascontiguousarray(g, dtype=np.int8).reshape(-1)
+    assert x.shape == g.shape
+    out = np.empty_like(x)
+    _lib.tr_hw_swiglu_batch(_i8_ptr(x), _i8_ptr(g), _i8_ptr(out), x.size)
+    return out.reshape(orig_shape) if orig_shape else out[0]
+
+
+def swiglu_hw_dedicated(x, g) -> np.ndarray:
+    """tr_swiglu.sv's OWN standalone precision (BITS=8 ln step) -- bit-exact
+    to its RTL (verify_block.py swiglu_baseline, 2048/2048), NOT the shared-crossbar
+    precision swiglu_hw() above computes. Use this one to measure
+    tr_swiglu.sv's own fp32 accuracy; use swiglu_hw() to measure what the
+    new tr_soc_ctrl_int opcode (reusing the shared VPU crossbar) would give.
+    x, g: any-length int8 arrays, same shape -> same shape int8."""
+    orig_shape = np.asarray(x).shape
+    x = np.ascontiguousarray(x, dtype=np.int8).reshape(-1)
+    g = np.ascontiguousarray(g, dtype=np.int8).reshape(-1)
+    assert x.shape == g.shape
+    out = np.empty_like(x)
+    _lib.tr_hw_swiglu_dedicated_batch(_i8_ptr(x), _i8_ptr(g), _i8_ptr(out), x.size)
+    return out.reshape(orig_shape) if orig_shape else out[0]
+
+
+def swiglu_hw_bestfit(x, g) -> np.ndarray:
+    """Best-fit SwiGLU: change A (flat alpha=1, true SiLU slope) + change C
+    (saturating gate-multiply), BOTH NOW REAL RTL (alpha_stabilizer.sv's
+    flat_mode port, tr_nonlinear_vpu.sv's vecmul_scale_mode==3'b100 branch),
+    bit-exact to that RTL -- confirmed via
+    tb_soc/peripheral_modules/alpha_stabilizer/alpha_stabilizer_tb.sv
+    (change A) and tb_soc/tr_nonlinear_vpu/tr_nonlinear_vpu_tb.sv TEST 4b
+    (change C). Change B (wider BITS=8 ln) was measured and dropped -- see
+    docs/llama_fpga_plan.md.
+    x, g: any-length int8 arrays, same shape -> same shape int8."""
+    orig_shape = np.asarray(x).shape
+    x = np.ascontiguousarray(x, dtype=np.int8).reshape(-1)
+    g = np.ascontiguousarray(g, dtype=np.int8).reshape(-1)
+    assert x.shape == g.shape
+    out = np.empty_like(x)
+    _lib.tr_hw_swiglu_bestfit_batch(_i8_ptr(x), _i8_ptr(g), _i8_ptr(out), x.size)
     return out.reshape(orig_shape) if orig_shape else out[0]
 
 

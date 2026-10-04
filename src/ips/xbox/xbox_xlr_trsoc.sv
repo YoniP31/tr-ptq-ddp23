@@ -22,6 +22,7 @@
 //
 // host_regs control (write via APB before triggering):
 //   host_regs[0]  CMD       0x01=Softmax  0x02=GELU  0x03=RMSNorm
+//                           0x05=SiLU (SwiGLU pass 1/2)  0x06=gate-multiply (SwiGLU pass 2/2)
 //   host_regs[1]  STATUS    read-back from tr_soc_ctrl_int (bit0=busy, bit1=done)
 //   host_regs[2]  REQ_MULT  INT32 requantizer multiplier
 //   host_regs[3]  REQ_SHIFT 6-bit requantizer right-shift
@@ -29,7 +30,7 @@
 // Trigger address: XBOX_TCM_ADDR(1, 5, 0) = MEM1 line 5 word 0
 //                = 1×1024×32 + 5×32 + 0 = 32928 = 19'h080A0
 //
-// Flow:
+// Flow (CMD=1/2/3, the usual single-tile path):
 //   1. CPU writes a_mat, b_vec, c_vec, ext_sram_b to MEM0 lines 4-6
 //   2. CPU writes REQ_MULT, REQ_SHIFT, CMD to host_regs[2,3,0]
 //   3. CPU writes any value to XBOX_TCM_ADDR(1,5,0)  ← trigger
@@ -37,6 +38,21 @@
 //          waits pipeline → writes VPU CMD → waits vpu_out_valid
 //   5. HW writes result to MEM1 line 4, done flag to MEM1 line 5 word 7
 //   6. CPU polls XBOX_TCM_ADDR(1,5,7) until non-zero, then reads MEM1 line 4
+//
+// CMD=5 (SiLU) uses the SAME a_mat/c_vec/ext_sram_b staging as CMD=1/2/3
+// ("x", identical convention: a_mat=0, c_vec[0..3]=x[0..3], ext_sram_b[4..7]
+// =x[4..7]) -- but it ends by writing tr_soc_ctrl_int's internal scratch_a
+// (silu), never asserting write_ext_sram/vpu_out_valid, so there is no
+// externally-visible result: HW instead polls STATUS directly (bit1=done)
+// and skips the MEM1 line-4 write. CMD=6 (gate-multiply) needs no a_mat/
+// dot-product staging at all -- it reads scratch_a (silu, left over from
+// the CMD=5 call) and ext_sram_b (now holding "g", ALL 8 lanes -- the same
+// MEM0 line 6 register, repurposed) directly, so HW skips straight from
+// IDLE to the ext_sram_b read and then to VPU_CMD, same WRITE_OUT tail as
+// CMD=1/2/3 since CMD=6 DOES produce a real, externally-visible result.
+// Software sequence for one SwiGLU op: write x -> CMD=5 -> trigger -> poll
+// done -> write g to MEM0 line 6 -> CMD=6 -> trigger -> poll done -> read
+// MEM1 line 4. See docs/llama_fpga_plan.md.
 
 module xbox_xlr_trsoc #(
     parameter NUM_MEMS           = 2,
@@ -277,7 +293,9 @@ module xbox_xlr_trsoc #(
         case (current_state)
 
             IDLE: if (trig_detected)
-                next_state = (latched_cmd == 8'h04) ? MM_CFG_ROWS : READ_A;
+                next_state = (latched_cmd == 8'h04) ? MM_CFG_ROWS :
+                             (latched_cmd == 8'h06) ? READ_SB :     // gate-multiply: no a_mat/dot staging needed
+                                                        READ_A;
 
             // --- Read a_mat from MEM0 line 4 ---
             READ_A: begin
@@ -304,7 +322,10 @@ module xbox_xlr_trsoc #(
                 next_state = SB_ACCESS;
             end
             SB_ACCESS: next_state = SB_SAMPLE;
-            SB_SAMPLE: next_state = INIT_MULT;
+            // CMD=6 (gate-multiply) needs no requantizer/dot-product staging
+            // at all -- it only reads ext_sram_b (now holding "g") and the
+            // controller's own scratch_a (silu, left over from CMD=5).
+            SB_SAMPLE: next_state = (latched_cmd == 8'h06) ? VPU_CMD : INIT_MULT;
 
             // --- Write REQ_MULT to MMIO ---
             INIT_MULT: begin
@@ -342,9 +363,19 @@ module xbox_xlr_trsoc #(
                 next_state = VPU_WAIT;
             end
 
-            // --- Wait for vpu_out_valid pulse ---
+            // --- Wait for completion ---
+            // CMD=5 (SiLU) ends by writing tr_soc_ctrl_int's internal
+            // scratch_a, never asserting write_ext_sram -- vpu_out_valid
+            // would never pulse, hanging this state forever. Poll STATUS
+            // (bit1=done) directly instead, and skip WRITE_OUT: there is no
+            // externally-visible result to write back for this command.
             VPU_WAIT: begin
-                if (vpu_out_valid) next_state = WRITE_OUT;
+                if (latched_cmd == 8'h05) begin
+                    mmio_addr = 8'h04;  // ADDR_STATUS
+                    if (mmio_rdata[1]) next_state = WRITE_DONE;
+                end else begin
+                    if (vpu_out_valid) next_state = WRITE_OUT;
+                end
             end
 
             // --- Write vpu_data_out to MEM1 line 4 ---
