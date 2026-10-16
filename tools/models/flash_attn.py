@@ -40,6 +40,11 @@ class FlashAttnCfg:
     score_mult:  int = 1;  score_shift: int = 3
     # attn output: INT32 weighted sum -> INT8
     attn_mult:   int = 1;  attn_shift:  int = 7
+    # Causal masking (roadmap.md §8.8): when True, query position s only
+    # attends to keys 0..s (autoregressive decoding, e.g. LLaMA), not the
+    # full bidirectional seq_len range. False (default) is the original
+    # ViT-Tiny behaviour, unchanged.
+    causal:      bool = False
 
 
 def _dot_quant(k_j, q, mult, shift):
@@ -48,7 +53,7 @@ def _dot_quant(k_j, q, mult, shift):
     return int(quant(acc, mult, shift))
 
 
-def flash_attn_query(Q_vec, K, V_T, cfg):
+def flash_attn_query(Q_vec, K, V_T, cfg, query_pos=None):
     """
     Flash attention for a single query vector.
 
@@ -56,12 +61,21 @@ def flash_attn_query(Q_vec, K, V_T, cfg):
     K     : (seq_len, head_dim) int8   key matrix
     V_T   : (head_dim, seq_len) int8   value matrix, already transposed
     cfg   : FlashAttnCfg
+    query_pos : this query's position in the sequence. Required when
+        cfg.causal=True (keys j > query_pos are skipped, not just masked to
+        0 weight -- a skipped tile needs no compute, matching a real
+        autoregressive decode loop where future keys don't exist yet).
+        Ignored when cfg.causal=False (the original, bidirectional
+        behaviour, unchanged).
 
     Returns (head_dim,) int8.
     """
     c = cfg
     seq_len  = K.shape[0]
     head_dim = V_T.shape[0]
+    if c.causal:
+        assert query_pos is not None, "query_pos is required when cfg.causal=True"
+        seq_len = min(seq_len, query_pos + 1)
 
     m = None                                    # running INT8 max score (None = uninitialised)
     l = 0                                       # Q24 exp-sum
@@ -104,26 +118,31 @@ def flash_attn_head(Q, K, V_T, cfg):
     V_T : (head_dim, seq_len) int8
     Returns (seq_len, head_dim) int8.
     """
-    return np.stack([flash_attn_query(Q[s], K, V_T, cfg) for s in range(cfg.seq_len)])
+    return np.stack([flash_attn_query(Q[s], K, V_T, cfg, query_pos=s) for s in range(cfg.seq_len)])
 
 
 # ── Standard (non-flash) reference for cross-checking ────────────────────────
 
-def standard_attn_query(Q_vec, K, V_T, cfg):
+def standard_attn_query(Q_vec, K, V_T, cfg, query_pos=None):
     """
     Equivalent reference using softmax_row then matmul.
     Materialises the full score row — O(seq_len) memory.
     Results should agree with flash_attn_query within +-2 LSB.
+    query_pos: same causal-masking semantics as flash_attn_query.
     """
     c = cfg
+    seq_len = K.shape[0]
+    if c.causal:
+        assert query_pos is not None, "query_pos is required when cfg.causal=True"
+        seq_len = min(seq_len, query_pos + 1)
     scores = np.array(
-        [_dot_quant(K[j], Q_vec, c.score_mult, c.score_shift) for j in range(K.shape[0])],
+        [_dot_quant(K[j], Q_vec, c.score_mult, c.score_shift) for j in range(seq_len)],
         dtype=np.int8,
     )
     attn = softmax_row(scores)                 # (seq_len,) int8, range [0, 127]
-    return matmul_q(V_T, attn, c.attn_mult, c.attn_shift)
+    return matmul_q(V_T[:, :seq_len], attn, c.attn_mult, c.attn_shift)
 
 
 def standard_attn_head(Q, K, V_T, cfg):
     """Standard attention for all query positions."""
-    return np.stack([standard_attn_query(Q[s], K, V_T, cfg) for s in range(cfg.seq_len)])
+    return np.stack([standard_attn_query(Q[s], K, V_T, cfg, query_pos=s) for s in range(cfg.seq_len)])
