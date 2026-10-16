@@ -22,7 +22,8 @@
 //
 // host_regs control (write via APB before triggering):
 //   host_regs[0]  CMD       0x01=Softmax  0x02=GELU
-//                           0x05=SiLU (SwiGLU pass 1/2)  0x06=gate-multiply (SwiGLU pass 2/2)
+//                           SwiGLU (two-pass, host-sequenced): 0x05=silu group, 0x06=max-tracking group,
+//                           0x0B=row gain, 0x0C=apply group
 //                           RMSNorm (tiled, host-sequenced): 0x07=sum-of-squares first tile, 0x08=next tile,
 //                           0x09=scale (once per row), 0x0A=apply (per tile)
 //   host_regs[1]  STATUS    read-back from tr_soc_ctrl_int (bit0=busy, bit1=done)
@@ -42,20 +43,13 @@
 //   5. HW writes result to MEM1 line 4, done flag to MEM1 line 5 word 7
 //   6. CPU polls XBOX_TCM_ADDR(1,5,7) until non-zero, then reads MEM1 line 4
 //
-// CMD=5 (SiLU) uses the SAME a_mat/c_vec/ext_sram_b staging as CMD=1/2/3
-// ("x", identical convention: a_mat=0, c_vec[0..3]=x[0..3], ext_sram_b[4..7]
-// =x[4..7]) -- but it ends by writing tr_soc_ctrl_int's internal scratch_a
-// (silu), never asserting write_ext_sram/vpu_out_valid, so there is no
-// externally-visible result: HW instead polls STATUS directly (bit1=done)
-// and skips the MEM1 line-4 write. CMD=6 (gate-multiply) needs no a_mat/
-// dot-product staging at all -- it reads scratch_a (silu, left over from
-// the CMD=5 call) and ext_sram_b (now holding "g", ALL 8 lanes -- the same
-// MEM0 line 6 register, repurposed) directly, so HW skips straight from
-// IDLE to the ext_sram_b read and then to VPU_CMD, same WRITE_OUT tail as
-// CMD=1/2/3 since CMD=6 DOES produce a real, externally-visible result.
-// Software sequence for one SwiGLU op: write x -> CMD=5 -> trigger -> poll
-// done -> write g to MEM0 line 6 -> CMD=6 -> trigger -> poll done -> read
-// MEM1 line 4. See docs/llama_fpga_plan.md.
+// SwiGLU (rows of n = 8*groups elements; see tr_soc_ctrl_int.sv) is sequenced by the host in two passes:
+//   pass 1, per 8-lane group: stage gate x, CMD=0x05, trigger, poll;  stage up u, CMD=0x06, trigger, poll
+//   once per row:             CMD=0x0B, trigger, poll; the row gain e (signed) is written to MEM1 line 4 word 2
+//   pass 2, per group:        stage x, CMD=0x05;  stage u, CMD=0x0C, trigger, poll, read MEM1 line 4 (int8 result)
+// "Stage" = the SAME a_mat/c_vec/ext_sram_b convention as CMD=1/2: a_mat=0, c_vec[0..3]=v[0..3], ext_sram_b[4..7]=v[4..7].
+// CMDs 0x05 and 0x06 leave their result inside the controller (scratch_a / running max), so HW polls STATUS and
+// skips the result write; 0x0C ends with write_ext_sram like CMD=1/2.
 //
 // RMSNorm (row of N = 8*tiles elements, N a power of two) is sequenced by the host:
 //   write RMS_LOG2N -> per tile: stage x (same convention as CMD=5), CMD=0x07 (first) / 0x08 (rest),
@@ -308,8 +302,8 @@ module xbox_xlr_trsoc #(
 
             IDLE: if (trig_detected)
                 next_state = (latched_cmd == 8'h04) ? MM_CFG_ROWS :
-                             (latched_cmd == 8'h06) ? READ_SB :     // gate-multiply: no a_mat/dot staging needed
                              (latched_cmd == 8'h09) ? RMS_CFG :     // RMSNorm scale: no staging, just log2N
+                             (latched_cmd == 8'h0B) ? VPU_CMD :     // SwiGLU row gain: no staging
                                                         READ_A;
 
             // --- Read a_mat from MEM0 line 4 ---
@@ -337,10 +331,7 @@ module xbox_xlr_trsoc #(
                 next_state = SB_ACCESS;
             end
             SB_ACCESS: next_state = SB_SAMPLE;
-            // CMD=6 (gate-multiply) needs no requantizer/dot-product staging
-            // at all -- it only reads ext_sram_b (now holding "g") and the
-            // controller's own scratch_a (silu, left over from CMD=5).
-            SB_SAMPLE: next_state = (latched_cmd == 8'h06) ? VPU_CMD : INIT_MULT;
+            SB_SAMPLE: next_state = INIT_MULT;
 
             // --- Write REQ_MULT to MMIO ---
             INIT_MULT: begin
@@ -387,23 +378,33 @@ module xbox_xlr_trsoc #(
             end
 
             // --- Wait for completion ---
-            // CMD=5 (SiLU) ends by writing tr_soc_ctrl_int's internal
-            // scratch_a (and RMSNorm CMDs 7/8/9 by updating the MAC accumulator / inv_rms
-            // register), never asserting write_ext_sram -- vpu_out_valid
+            // SwiGLU CMDs 5/6 (scratch_a / running max), RMSNorm CMDs 7/8/9 (MAC accumulator /
+            // inv_rms register) and SwiGLU CMD 0xB (row gain) never assert write_ext_sram -- vpu_out_valid
             // would never pulse, hanging this state forever. Poll STATUS
             // (bit1=done) directly instead, and skip WRITE_OUT: there is no
             // externally-visible result to write back for this command.
             VPU_WAIT: begin
-                if (latched_cmd == 8'h05 || latched_cmd == 8'h07 || latched_cmd == 8'h08 || latched_cmd == 8'h09) begin
+                if (latched_cmd == 8'h05 || latched_cmd == 8'h06 || latched_cmd == 8'h07 || latched_cmd == 8'h08 || latched_cmd == 8'h09) begin
                     mmio_addr = 8'h04;  // ADDR_STATUS
                     if (mmio_rdata[1]) next_state = WRITE_DONE;
+                end else if (latched_cmd == 8'h0B) begin
+                    mmio_addr = 8'h04;
+                    if (mmio_rdata[1]) next_state = WRITE_OUT;   // report the row gain
                 end else begin
                     if (vpu_out_valid) next_state = WRITE_OUT;
                 end
             end
 
             // --- Write vpu_data_out to MEM1 line 4 ---
-            WRITE_OUT: begin
+            WRITE_OUT: if (latched_cmd == 8'h0B) begin
+                // SwiGLU row gain e (sign-extended) at word 2 of the result line
+                mmio_addr             = 8'h1C;   // ADDR_SW_E
+                to_mem[MEM1].addr     = LINE_RESULT;
+                to_mem[MEM1].wr       = 1;
+                to_mem[MEM1].wdata[2] = mmio_rdata;
+                to_mem[MEM1].be[2]    = 4'hf;
+                next_state = WRITE_DONE;
+            end else begin
                 to_mem[MEM1].addr     = LINE_RESULT;
                 to_mem[MEM1].wr       = 1;
                 to_mem[MEM1].wdata[0] = {vpu_result[3], vpu_result[2],

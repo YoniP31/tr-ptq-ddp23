@@ -224,8 +224,8 @@ def swiglu(gate_i8: np.ndarray, up_i8: np.ndarray, K: Knobs = RECOMMENDED, stati
         e = np.full(prod.shape[:-1] + (1,), int(static_e), dtype=np.int64)
     else:
         e = np.zeros(prod.shape[:-1] + (1,), dtype=np.int64)
-    sh = total - e
-    y = (prod + (1 << (sh - 1))) >> sh
+    sh = total - e                                       # e > total (tiny rows) means a LEFT shift by -sh
+    y = np.where(sh > 0, (prod + (1 << np.maximum(sh - 1, 0))) >> np.maximum(sh, 0), prod << np.maximum(-sh, 0))
     return np.clip(y, -128, 127).astype(np.int8), e
 
 
