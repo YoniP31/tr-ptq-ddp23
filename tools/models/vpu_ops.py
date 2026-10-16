@@ -33,6 +33,7 @@ class Knobs:
     ln_out_bits: Optional[int] = None    # None: unit BITS + 4
     # ---- RMSNorm ----
     rms_k: int = 3                       # extra fractional bits of the mean fed to ln
+    rms_inv_cap: int = 0                 # 0 = off. RECOMMENDED/FALLBACK use 4095 (hardware inv_rms register is 12 bits: growth-branch reciprocal is capped (unreachable for max|x|=127 rows)
     rms_inv_bits: int = 8                # extra bits kept on inv_rms (0 = narrow exp, 8 = full raw product)
     rms_dynamic_shift: bool = True       # output shift = bit_length(inv_rms) (else fixed Q4.4, clip |x/rms|<=8)
     rms_round: bool = True               # rounded mean shift and halving (else floor)
@@ -51,11 +52,11 @@ class Knobs:
 
 # Best accuracy under the shared-datapath constraint: ONE ln unit (B=6) for all three operators, all must-haves on.
 RECOMMENDED = Knobs(ln_mode="pwl", ln_segments=2, ln_coef_bits=8, ln_unified_bits=6,
-                    rms_k=2, rms_inv_bits=4, rms_dynamic_shift=False, rms_round=True,
+                    rms_k=2, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
                     sw_frac_w=6, sw_scratch_bits=12, sw_gain="dynamic", sm_renorm=False, sm_tile_skip=True)
 # Cheapest setting of every knob that stays close to RECOMMENDED: 1-segment ln, B=5, FRAC_W=5, k=1, 10-bit silu scratch.
 FALLBACK = Knobs(ln_mode="pwl", ln_segments=1, ln_coef_bits=6, ln_unified_bits=5,
-                 rms_k=1, rms_inv_bits=4, rms_dynamic_shift=False, rms_round=True,
+                 rms_k=1, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
                  sw_frac_w=5, sw_scratch_bits=10, sw_gain="dynamic", sm_renorm=False, sm_tile_skip=True)
 
 
@@ -135,6 +136,8 @@ def rmsnorm(x_real: np.ndarray, gamma: np.ndarray, K: Knobs = RECOMMENDED) -> np
     ew = e_raw >> (8 - b)
     if growth:
         inv = ((1 << (2 * FW + 2 * b)) + (ew >> 1)) // max(ew, 1)
+        if K.rms_inv_cap:
+            inv = min(inv, K.rms_inv_cap)
         if b == 0:
             inv = min(inv, (1 << (2 * FW - 1)) - 1)
     else:

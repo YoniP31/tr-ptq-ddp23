@@ -21,16 +21,19 @@
 //                  word 7 read  → done flag (non-zero = done)
 //
 // host_regs control (write via APB before triggering):
-//   host_regs[0]  CMD       0x01=Softmax  0x02=GELU  0x03=RMSNorm
+//   host_regs[0]  CMD       0x01=Softmax  0x02=GELU
 //                           0x05=SiLU (SwiGLU pass 1/2)  0x06=gate-multiply (SwiGLU pass 2/2)
+//                           RMSNorm (tiled, host-sequenced): 0x07=sum-of-squares first tile, 0x08=next tile,
+//                           0x09=scale (once per row), 0x0A=apply (per tile)
 //   host_regs[1]  STATUS    read-back from tr_soc_ctrl_int (bit0=busy, bit1=done)
 //   host_regs[2]  REQ_MULT  INT32 requantizer multiplier
 //   host_regs[3]  REQ_SHIFT 6-bit requantizer right-shift
+//   host_regs[6]  RMS_LOG2N log2(RMSNorm row length), forwarded to the controller by CMD 0x09
 //
 // Trigger address: XBOX_TCM_ADDR(1, 5, 0) = MEM1 line 5 word 0
 //                = 1×1024×32 + 5×32 + 0 = 32928 = 19'h080A0
 //
-// Flow (CMD=1/2/3, the usual single-tile path):
+// Flow (CMD=1/2/0x0A, the usual single-tile path):
 //   1. CPU writes a_mat, b_vec, c_vec, ext_sram_b to MEM0 lines 4-6
 //   2. CPU writes REQ_MULT, REQ_SHIFT, CMD to host_regs[2,3,0]
 //   3. CPU writes any value to XBOX_TCM_ADDR(1,5,0)  ← trigger
@@ -53,6 +56,13 @@
 // Software sequence for one SwiGLU op: write x -> CMD=5 -> trigger -> poll
 // done -> write g to MEM0 line 6 -> CMD=6 -> trigger -> poll done -> read
 // MEM1 line 4. See docs/llama_fpga_plan.md.
+//
+// RMSNorm (row of N = 8*tiles elements, N a power of two) is sequenced by the host:
+//   write RMS_LOG2N -> per tile: stage x (same convention as CMD=5), CMD=0x07 (first) / 0x08 (rest),
+//   trigger, poll done -> CMD=0x09, trigger, poll done (no staging; HW first forwards RMS_LOG2N to the
+//   controller) -> per tile: stage x, CMD=0x0A, trigger, poll done, read MEM1 line 4.
+// 0x07/0x08/0x09 produce no external result (they update the MAC accumulator / inv_rms register inside
+// tr_soc_ctrl_int), so like CMD=5 they poll STATUS and skip WRITE_OUT.
 
 module xbox_xlr_trsoc #(
     parameter NUM_MEMS           = 2,
@@ -133,6 +143,7 @@ module xbox_xlr_trsoc #(
         INIT_SHIFT,
         DOT_KICK,
         DOT_WAIT,
+        RMS_CFG,
         VPU_CMD,
         VPU_WAIT,
         WRITE_OUT,
@@ -150,6 +161,7 @@ module xbox_xlr_trsoc #(
     logic [5:0]  latched_req_shift;
     logic [15:0] latched_mm_rows;    // host_regs[4]: matmul output row-tiles
     logic [15:0] latched_mm_ctiles;  // host_regs[5]: matmul contraction tiles
+    logic [4:0]  latched_rms_log2n;  // host_regs[6]: RMSNorm log2(row length)
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -158,12 +170,14 @@ module xbox_xlr_trsoc #(
             latched_req_shift <= 6'd0;
             latched_mm_rows   <= 16'd1;
             latched_mm_ctiles <= 16'd1;
+            latched_rms_log2n <= 5'd0;
         end else begin
             if (host_regs_valid_pulse[0]) latched_cmd       <= host_regs[0][7:0];
             if (host_regs_valid_pulse[2]) latched_req_mult  <= host_regs[2];
             if (host_regs_valid_pulse[3]) latched_req_shift <= host_regs[3][5:0];
             if (host_regs_valid_pulse[4]) latched_mm_rows   <= host_regs[4][15:0];
             if (host_regs_valid_pulse[5]) latched_mm_ctiles <= host_regs[5][15:0];
+            if (host_regs_valid_pulse[6]) latched_rms_log2n <= host_regs[6][4:0];
         end
     end
 
@@ -295,6 +309,7 @@ module xbox_xlr_trsoc #(
             IDLE: if (trig_detected)
                 next_state = (latched_cmd == 8'h04) ? MM_CFG_ROWS :
                              (latched_cmd == 8'h06) ? READ_SB :     // gate-multiply: no a_mat/dot staging needed
+                             (latched_cmd == 8'h09) ? RMS_CFG :     // RMSNorm scale: no staging, just log2N
                                                         READ_A;
 
             // --- Read a_mat from MEM0 line 4 ---
@@ -355,6 +370,14 @@ module xbox_xlr_trsoc #(
                     next_state = VPU_CMD;
             end
 
+            // --- RMSNorm scale: forward log2(row length) to the controller, then fire the op ---
+            RMS_CFG: begin
+                mmio_wen   = 1;
+                mmio_addr  = 8'h18;   // ADDR_RMS_LOG2N
+                mmio_wdata = {27'b0, latched_rms_log2n};
+                next_state = VPU_CMD;
+            end
+
             // --- Write VPU CMD to MMIO (fires the nonlinear op) ---
             VPU_CMD: begin
                 mmio_wen   = 1;
@@ -365,12 +388,13 @@ module xbox_xlr_trsoc #(
 
             // --- Wait for completion ---
             // CMD=5 (SiLU) ends by writing tr_soc_ctrl_int's internal
-            // scratch_a, never asserting write_ext_sram -- vpu_out_valid
+            // scratch_a (and RMSNorm CMDs 7/8/9 by updating the MAC accumulator / inv_rms
+            // register), never asserting write_ext_sram -- vpu_out_valid
             // would never pulse, hanging this state forever. Poll STATUS
             // (bit1=done) directly instead, and skip WRITE_OUT: there is no
             // externally-visible result to write back for this command.
             VPU_WAIT: begin
-                if (latched_cmd == 8'h05) begin
+                if (latched_cmd == 8'h05 || latched_cmd == 8'h07 || latched_cmd == 8'h08 || latched_cmd == 8'h09) begin
                     mmio_addr = 8'h04;  // ADDR_STATUS
                     if (mmio_rdata[1]) next_state = WRITE_DONE;
                 end else begin
