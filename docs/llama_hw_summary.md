@@ -1,6 +1,6 @@
 # Llama-3.2-1B on the shared VPU datapath — summary for RTL/design
 
-Audience: an RTL/design engineer who knows `tr_nonlinear_vpu` but not this investigation. Status: software-validated, no RTL changed.
+Audience: an RTL/design engineer who knows `tr_nonlinear_vpu` but not this investigation. Status: software-validated; RTL implemented and verified bit-exact for `tr_ln_alu`, RMSNorm and SwiGLU (softmax tile pending) — see §10.
 Longer history and dead ends: `docs/llama_fpga_plan.md`.
 
 ## 1. Result
@@ -45,15 +45,14 @@ Recommended value / fallback value. "Shared" = used by more than one operator.
 | block | change | RECOMMENDED / FALLBACK | shared? |
 |---|---|---|---|
 | `tr_ln_alu` | Replace `yq=(k>>1)+(k>>3)+(k>>4)` (three floored shifts) and the single-line `log2(1+f)≈f` by a piecewise-linear mantissa fit: segment from the top mantissa bit(s); `yq=(aq·L·2^B + A_s·fk + B_s·2^B + 2^(c-1))>>c` (fk = mantissa fraction, A_s/B_s/L = slope/intercept/ln2 at c fractional bits). **One unit for all operators**: BITS=B; an operator with fewer fractional bits feeds `xq<<(B-op_bits)` and rounds the result back. Output width B+4. | 2 segments, B=6, c=8 / 1 segment, B=5, c=6 | **shared** (RMSNorm, SwiGLU, softmax SM_P3) |
-| exp ALU / alpha | SwiGLU sigmoid chain (alpha→exp→+1→ln→exp) at a wider fractional width, mode-selected; anchors (8×Q0.8) and flat-alpha mode unchanged. RMSNorm keeps 4 extra fractional bits of the raw exp product for `inv_rms`. | FRAC_W 6 / 5 (other operators stay at 4) | shared (mode bit) |
-| sum / MAC path | RMSNorm: `LOG2_N` register; mean shift `S>>(FRAC_W+LOG2_N-k)` with +half rounding; rounded halving; `W_MAC=16` saturation unchanged (worst case 13 bits). | k=2 / k=1 | RMSNorm only |
-| output stage | RMSNorm: fixed Q4.4 output, rounded shift (`FRAC_W+4`). SwiGLU: product kept wide, **one** rounded requantization with a per-token gain `e`: `y=(prod+half)>>(FRAC_W+4-e)`, int8 saturate, `e=floor(log2(127·2^(FRAC_W+4)/max|prod|))`, e∈[-8,12]. | — | SwiGLU only (variable shifter + row max). `scratch_a` is only N=8 lanes × W bits, so the row max cannot be held there: realize the gain by **online rescale** (recommended, one chain pass: 8-lane groups written at the running gain, earlier int8 outputs right-shifted when the running max lowers it; ~3.2 events/row, ~0.4× row length re-shifted) or by a **two-pass** run of CMD=5+CMD=6 per 8-group (+1.0 chain executions, bit-identical to `dynamic`). |
-| `scratch_a` | SwiGLU `silu(x)` intermediate stored wide instead of quantized to int8 (full width 8+FRAC_W). | 12 bits / 10 bits | shared memory, SwiGLU uses it |
+| exp ALU / alpha | **As built:** the SwiGLU sigmoid chain is *not* run on the shared backbone. `silu` needs σ only at the 256 int8 gate codes, so a 256×6-bit `sigma_rom` (peripheral module, = the chain's FRAC_W=6 output) replaces alpha→exp→+1→ln→exp for SwiGLU. `alpha_stabilizer` is GELU-only again (the flat-alpha mode was removed). RMSNorm keeps 4 extra fractional bits of the raw exp product for `inv_rms` (12-bit register). | FRAC_W 6 / 5 equivalent (ROM contents) | `sigma_rom`: SwiGLU only (only non-shared addition) |
+| sum / MAC path | RMSNorm: `RMS_LOG2N` register; mean `mk=round(S>>(FRAC_W+LOG2N-k))`, saturated to `W_MAC=16`; the MAC accumulates S across 8-lane tiles (`clear_acc` per first tile). Rounded halving. | k=2 / k=1 | RMSNorm only |
+| output stage | RMSNorm: wide `inv_rms` (12 bits, FRAC_W+4 fractional bits) broadcast into the vecmul b operand (now 12 bits wide), rounded `>>(FRAC_W+4)` int8 saturate (vecmul scale mode 101). SwiGLU: product kept wide (20-bit bus `vpu_wide_out`), per-row gain `e=floor(log2(127·2^10/max|prod|))`, e∈[-8,12], `y=sat8(round_shift(4·silu_s·up, 10-e))` (scale mode 110). **Gain realization chosen: two-pass** (pass 1 tracks the row max, pass 2 requantizes), see §10. | — | vecmul b operand widening: shared; the gain logic: SwiGLU only |
+| `scratch_a` | Widened to 12 bits (8 lanes); holds `silu_s=sat12(round(x·σ>>2))` between the silu and up passes. GELU keeps using the low 8 bits. | 12 bits / 10 bits | shared memory, SwiGLU uses the extra bits |
 | softmax tile | Tile primitive unchanged except its `ln`. Expose the tile's `z=max+ln(S)` (int8; = SM_P4 `sub_val2`). Firmware: int32 row max → Q4.4 requantize per head, skip tiles whose valid keys are all −128, logsumexp over tile `z`, rescale, P·V. | — | `z` register only; rest is firmware |
-| control | Mode bit per new behaviour; existing opcodes (GELU etc.) stay bit-exact. | | |
+| control | Host-sequenced tile flows (the VPU stays N=8 wide): RMSNorm cmds 7/8/9/0xA, SwiGLU cmds 5/6/0xB/0xC, `RMS_LOG2N` register; the old single-tile RMSNorm (CMD=3) is gone. GELU/softmax/matmul opcodes unchanged and bit-exact. | | |
 
-Suggested realization of the SwiGLU row max (not tested as hardware): run the elementwise unit twice — pass 1 only tracks `max|prod|`,
-pass 2 requantizes — so no wide buffer for the 8192-wide row is needed.
+The SwiGLU row max is realized as the two-pass scheme (pass 1 only tracks `max|prod|`, pass 2 requantizes), so no wide buffer for the 8192-wide row is needed; online rescale was not built.
 
 ## 4. Accuracy
 
@@ -164,8 +163,8 @@ Gain-realization study: `tools/scripts/llama32_1b/swiglu_gain_study.py` (Knobs `
 - **Correction of an earlier result.** An earlier RMSNorm evaluation applied layer 0's gamma to every layer; that wrongly made the int8
   output clip look dominant (and a dynamic output shift essential). With each layer's real gamma the clip is worth ~2 pt and the dynamic
   shift is not needed. Superseded sections in `llama_fpga_plan.md` carry a correction note.
-- The 2-segment `ln` constants are a float fit quantized to 6–8 bits in software only; not RTL-verified.
-- SwiGLU's per-token gain needs a max over the full 8192-wide row. Software-validated realizations: two-pass (exact, 2× SwiGLU time) or online rescale (needs an int8 re-shift path over already-written outputs; ~0.4× row length extra traffic; −0.2 pt corr e2e). Static gain and bound-based gains do not work. Not RTL-verified. Study: `tools/scripts/llama32_1b/swiglu_gain_study.py`; Knobs `sw_gain` = bound / bound_xmax / online, `sw_gain_offset`, `sw_online_start`.
+- The 2-segment `ln` constants are RTL-verified bit-exact (tr_ln_alu, exhaustive over the input width). The FALLBACK ln (1 segment, c=6) breaks GELU at saturation (ln(1)=1 LSB instead of 0 → up to 8 LSB error at large x); it is not in the RTL and needs a `ln(1)=0` constraint before use.
+- SwiGLU's per-token gain is realized as the two-pass scheme in RTL (verified bit-exact on rows up to 8192). Online rescale (−0.2 pt corr e2e, needs an int8 re-shift path) was studied but not built. Static / bound-based gains do not work. Study: `tools/scripts/llama32_1b/swiglu_gain_study.py`.
 - Controller math (logsumexp, rescale, P·V) is modelled in float; an integer firmware version is unvalidated.
 - Evidence base is 4 short prompts (plus an 80-token attention check); no perplexity. The Einstein prompt is borderline (even exact
   SiLU flips between `' '` and `' Germany'`), so token matches there are noisy.
@@ -173,3 +172,24 @@ Gain-realization study: `tools/scripts/llama32_1b/swiglu_gain_study.py` (Knobs `
   improve end-to-end results, so they are left clipped.
 - RECOMMENDED is ~0.005 corr below the earlier, more expensive bundle (0.9687 vs 0.9741 on the same 4 prompts): that is the price of
   one shared ln unit and no dynamic RMSNorm shift.
+
+## 10. RTL implementation (as built)
+
+Repo state: submodule `src/ips/tr_ptq` branch `tr-vpu_rtl` (commits after the ISCAS snapshot `tr-vpu_rtl-ISCAS-20261013`), platform wrapper
+`src/ips/xbox/xbox_xlr_trsoc.sv`, branch `llama-research`. Every block has a C++ golden in `emulation/tr_math_model.hpp` and a `verify_block.py` flow
+(`cd tr_ptq/workspace; python3 ../verification/verify_block.py <block>`); the C++ golden equals `vpu_ops.py` (cross-checked on random + real Llama rows).
+
+| piece | RTL | golden / check |
+|---|---|---|
+| `tr_ln_alu` PWL ln (SEGMENTS=2, COEF_BITS=8 defaults) | `tr_ln_alu.sv` | `tr_pwl_ln_scalar`; `verify_block.py ln`, `LN_CFG="W,B,SEG,C,OUT"` sweeps (10 configs, up to 2^20 inputs), 0 mismatches |
+| shared ln at BITS=6 for all operators | `tr_backbone_wrapper.sv` (`ln_pre_scaled`, round-back, saturate) | `tr_vpu_ln`; gelu / softmax / swiglu / rmsnorm regressions exact |
+| RMSNorm, tiled (cmds 7 sumsq-first, 8 sumsq-next, 9 scale, 0xA apply; `ADDR_RMS_LOG2N`=0x18, `host_regs[6]`) | `tr_soc_ctrl_int.sv`, `tr_nonlinear_vpu.sv`, `vec_mul_array_engine.sv` (WB=12), `post_ln_modifier.sv` (mode 11), growth reciprocal ROM (241×12) | `rms_acc_tile/rms_scale/rms_apply_tile`; 160 rows, N=8..2048, 65,696 elements exact; also through `xbox_xlr_trsoc` |
+| SwiGLU, two-pass (cmds 5 silu group, 6 max group, 0xB row gain, 0xC apply; `ADDR_SW_E`=0x1C) | `sigma_rom.sv`, `tr_soc_ctrl_int.sv` (12-bit `scratch_a`, running max, gain logic), `tr_nonlinear_vpu.sv` (wide bus, scale mode 110) | `sw_silu/sw_abs_prod/sw_gain/sw_apply`; 40 rows, n=8..8192, 76,200 elements exact; 32 rows (n≤1024) through the xbox wrapper |
+
+Deviations from the software spec: (1) `inv_rms` is capped at 4095 (12-bit register; unreachable for per-token-quantized rows, `rms_inv_cap` knob in
+`vpu_ops.py`); (2) SwiGLU's sigmoid is a ROM, not a chain on the shared backbone (same values); (3) tiny SwiGLU rows with `e>10` use a left shift (fixed
+in `vpu_ops.py`, golden unchanged); (4) `scratch_b` is no longer used by RMSNorm (the wide `inv_rms` lives in a controller register).
+
+Not done yet: softmax tile (`z` exposure) and its ln hookup at the unified unit (the RTL softmax already runs through the B=6 unit and is exact against the
+updated model); synthesis / area / timing of the widened vecmul and ROMs; the MX variants (`tr_soc_top_mx`, `tr_soc_ctrl_mx`) and the `*_energy_tb`
+benches were not updated for the new ports; the `vpu_ops.py` FALLBACK configuration is not realized in RTL.
