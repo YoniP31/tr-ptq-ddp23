@@ -1,6 +1,6 @@
 # Llama-3.2-1B on the shared VPU datapath — summary for RTL/design
 
-Audience: an RTL/design engineer who knows `tr_nonlinear_vpu` but not this investigation. Status: software-validated; RTL implemented and verified bit-exact for `tr_ln_alu`, RMSNorm and SwiGLU (softmax tile pending) — see §10.
+Audience: an RTL/design engineer who knows `tr_nonlinear_vpu` but not this investigation. Status: software-validated; RTL implemented and verified bit-exact for `tr_ln_alu`, RMSNorm, SwiGLU and the softmax tile — see §10.
 Longer history and dead ends: `docs/llama_fpga_plan.md`.
 
 ## 1. Result
@@ -183,13 +183,15 @@ Repo state: submodule `src/ips/tr_ptq` branch `tr-vpu_rtl` (commits after the IS
 |---|---|---|
 | `tr_ln_alu` PWL ln (SEGMENTS=2, COEF_BITS=8 defaults) | `tr_ln_alu.sv` | `tr_pwl_ln_scalar`; `verify_block.py ln`, `LN_CFG="W,B,SEG,C,OUT"` sweeps (10 configs, up to 2^20 inputs), 0 mismatches |
 | shared ln at BITS=6 for all operators | `tr_backbone_wrapper.sv` (`ln_pre_scaled`, round-back, saturate) | `tr_vpu_ln`; gelu / softmax / swiglu / rmsnorm regressions exact |
-| RMSNorm, tiled (cmds 7 sumsq-first, 8 sumsq-next, 9 scale, 0xA apply; `ADDR_RMS_LOG2N`=0x18, `host_regs[6]`) | `tr_soc_ctrl_int.sv`, `tr_nonlinear_vpu.sv`, `vec_mul_array_engine.sv` (WB=12), `post_ln_modifier.sv` (mode 11), growth reciprocal ROM (241×12) | `rms_acc_tile/rms_scale/rms_apply_tile`; 160 rows, N=8..2048, 65,696 elements exact; also through `xbox_xlr_trsoc` |
-| SwiGLU, two-pass (cmds 5 silu group, 6 max group, 0xB row gain, 0xC apply; `ADDR_SW_E`=0x1C) | `sigma_rom.sv`, `tr_soc_ctrl_int.sv` (12-bit `scratch_a`, running max, gain logic), `tr_nonlinear_vpu.sv` (wide bus, scale mode 110) | `sw_silu/sw_abs_prod/sw_gain/sw_apply`; 40 rows, n=8..8192, 76,200 elements exact; 32 rows (n≤1024) through the xbox wrapper |
+| RMSNorm, tiled (cmds 7 sumsq-first, 8 sumsq-next, 9 scale, 0xA apply; `ADDR_RMS_LOG2N`=0x18, `host_regs[6]`) | `tr_soc_ctrl_int.sv`, `tr_nonlinear_vpu.sv`, `vec_mul_array_engine.sv` (WB=12), `post_ln_modifier.sv` (mode 11), growth reciprocal `recip_rom.sv` (241×12, selected inside the VPU) | `rms_acc_tile/rms_scale/rms_apply_tile`; 160 rows, N=8..2048, 65,696 elements exact; also through `xbox_xlr_trsoc` |
+| SwiGLU, two-pass (cmds 5 silu group, 6 max group, 0xB row gain, 0xC apply; `ADDR_SW_E`=0x1C) | `sigma_rom.sv`, `tr_soc_ctrl_int.sv` (12-bit `scratch_a`, running max, gain logic; the group max reuses the shared `piped_max`, widened to 20 bits, via `mux_max_sel`), `tr_nonlinear_vpu.sv` (wide bus, scale mode 110) | `sw_silu/sw_abs_prod/sw_gain/sw_apply`; 40 rows, n=8..8192, 76,200 elements exact; 32 rows (n≤1024) through the xbox wrapper |
+| softmax tile (cmd 1, unchanged SM_P1..P4 through the unified ln) + exposed `z` (`ADDR_SM_Z`=0x20; xbox: MEM1 line 4 word 2) | `tr_soc_ctrl_int.sv` (`sm_z` = sat8(max+ln S), the SM_P4 offset), `xbox_xlr_trsoc.sv` | `softmax_hw_model_ex`; 384 tiles (random, attention-like with masked lanes, fully masked, equal, z-clamping): probs + z exact; also through the xbox wrapper. The C++ tile equals the 1500 real attention tiles of the golden file (probs and z) |
 
 Deviations from the software spec: (1) `inv_rms` is capped at 4095 (12-bit register; unreachable for per-token-quantized rows, `rms_inv_cap` knob in
 `vpu_ops.py`); (2) SwiGLU's sigmoid is a ROM, not a chain on the shared backbone (same values); (3) tiny SwiGLU rows with `e>10` use a left shift (fixed
 in `vpu_ops.py`, golden unchanged); (4) `scratch_b` is no longer used by RMSNorm (the wide `inv_rms` lives in a controller register).
 
-Not done yet: softmax tile (`z` exposure) and its ln hookup at the unified unit (the RTL softmax already runs through the B=6 unit and is exact against the
-updated model); synthesis / area / timing of the widened vecmul and ROMs; the MX variants (`tr_soc_top_mx`, `tr_soc_ctrl_mx`) and the `*_energy_tb`
-benches were not updated for the new ports; the `vpu_ops.py` FALLBACK configuration is not realized in RTL.
+Softmax orchestration (int32 row max → Q4.4 requantize per head, clipped-tile skip, logsumexp over `z`, rescale, P·V) stays CPU/firmware, as in the software model.
+
+Not done yet: synthesis / area / timing of the widened vecmul and ROMs; the MX variants (`tr_soc_top_mx`, `tr_soc_ctrl_mx`) were not updated for the new ports (the
+`tr_nonlinear_vpu_{gelu,softmax,rmsnorm}_energy_tb` pilots were: their outputs equal the C++ golden for the stimulus, the RMSNorm one now runs the tiled flow for one tile; a new `tr_nonlinear_vpu_swiglu_energy_tb` runs the two-pass SwiGLU for one 8-lane group, also equal to the golden); the `vpu_ops.py` FALLBACK configuration is not realized in RTL.

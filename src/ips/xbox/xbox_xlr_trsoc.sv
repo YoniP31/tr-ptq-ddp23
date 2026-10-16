@@ -21,7 +21,7 @@
 //                  word 7 read  → done flag (non-zero = done)
 //
 // host_regs control (write via APB before triggering):
-//   host_regs[0]  CMD       0x01=Softmax  0x02=GELU
+//   host_regs[0]  CMD       0x01=Softmax (also writes the tile's z = max+ln(S) to MEM1 line 4 word 2)  0x02=GELU
 //                           SwiGLU (two-pass, host-sequenced): 0x05=silu group, 0x06=max-tracking group,
 //                           0x0B=row gain, 0x0C=apply group
 //                           RMSNorm (tiled, host-sequenced): 0x07=sum-of-squares first tile, 0x08=next tile,
@@ -413,6 +413,12 @@ module xbox_xlr_trsoc #(
                                           vpu_result[5], vpu_result[4]};
                 to_mem[MEM1].be[0]    = 4'hf;
                 to_mem[MEM1].be[1]    = 4'hf;
+                if (latched_cmd == 8'h01) begin
+                    // Softmax: also report the tile's z = sat8(max + ln(S)) at word 2 (CPU combines tiles with it)
+                    mmio_addr             = 8'h20;   // ADDR_SM_Z
+                    to_mem[MEM1].wdata[2] = mmio_rdata;
+                    to_mem[MEM1].be[2]    = 4'hf;
+                end
                 next_state = WRITE_DONE;
             end
 
