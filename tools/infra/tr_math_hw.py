@@ -24,12 +24,14 @@ _EMU_DIR = os.path.normpath(os.path.join(
 _SO_PATH = os.path.join(_EMU_DIR, "libtr_math_model.so")
 _SRC_PATH = os.path.join(_EMU_DIR, "tr_math_model_capi.cpp")
 _HDR_PATH = os.path.join(_EMU_DIR, "tr_math_model.hpp")
+_CUH_PATH = os.path.join(_EMU_DIR, "stable_code", "mrcp_quant", "optimized_layers", "common", "tr_math.cuh")
 
 
 def _ensure_built():
     if (os.path.exists(_SO_PATH)
             and os.path.getmtime(_SO_PATH) > os.path.getmtime(_SRC_PATH)
-            and os.path.getmtime(_SO_PATH) > os.path.getmtime(_HDR_PATH)):
+            and os.path.getmtime(_SO_PATH) > os.path.getmtime(_HDR_PATH)
+            and os.path.getmtime(_SO_PATH) > os.path.getmtime(_CUH_PATH)):
         return
     mock_cuda_dir = os.path.join(_EMU_DIR, "mock_cuda")
     os.makedirs(mock_cuda_dir, exist_ok=True)

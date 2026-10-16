@@ -29,6 +29,7 @@ class Knobs:
     ln_mode: str = "pwl"                 # 'shipped' (3 floored shifts) | 'fix1' (one rounded x11/16) | 'pwl' (piecewise-linear mantissa)
     ln_segments: int = 2                 # pwl only: 1, 2, 4
     ln_coef_bits: Optional[int] = None   # pwl only: fractional bits of slope/intercept/ln2 constants (None = float)
+    ln_zero_one: bool = False            # pwl only: force the first segment's intercept to 0 so that ln(1) = 0 exactly
     ln_unified_bits: Optional[int] = None  # None: each operator uses its own BITS; int: ONE ln unit of this BITS
     ln_out_bits: Optional[int] = None    # None: unit BITS + 4
     # ---- RMSNorm ----
@@ -62,10 +63,14 @@ FALLBACK = Knobs(ln_mode="pwl", ln_segments=1, ln_coef_bits=6, ln_unified_bits=5
 
 # ---------------------------------------------------------------- shared ln unit
 @lru_cache(maxsize=None)
-def _segments(n):
+def _segments(n, zero_first=False):
     edges = np.linspace(0.0, 1.0, n + 1)
-    return [tuple(np.polyfit(g, np.log1p(g), 1)) for g in
-            (np.linspace(edges[i], edges[i + 1], 2000, endpoint=False) for i in range(n))]
+    grids = [np.linspace(edges[i], edges[i + 1], 2000, endpoint=False) for i in range(n)]
+    segs = [tuple(np.polyfit(g, np.log1p(g), 1)) for g in grids]
+    if zero_first:                                   # least-squares line through the origin: ln(1+0) = 0 exactly
+        g = grids[0]
+        segs[0] = (float(np.sum(g * np.log1p(g)) / np.sum(g * g)), 0.0)
+    return segs
 
 
 def _ln_core(xq: int, bits: int, out_bits: int, K: Knobs) -> int:
@@ -86,7 +91,7 @@ def _ln_core(xq: int, bits: int, out_bits: int, K: Knobs) -> int:
         fk = k1 - (1 << bits)                                    # mantissa fraction f * 2^bits
         lg = int(math.log2(K.ln_segments))
         seg = (fk >> (bits - lg)) if bits >= lg else 0
-        a, b = _segments(K.ln_segments)[seg]
+        a, b = _segments(K.ln_segments, K.ln_zero_one)[seg]
         if K.ln_coef_bits is None:
             yq = round((aq * math.log(2) + a * (fk / float(1 << bits)) + b) * (1 << bits))
         else:
@@ -109,19 +114,19 @@ def ln_unit(xq: int, op_bits: int, K: Knobs) -> int:
 
 
 def _ln_key(K):
-    return (K.ln_mode, K.ln_segments, K.ln_coef_bits, K.ln_unified_bits, K.ln_out_bits)
+    return (K.ln_mode, K.ln_segments, K.ln_coef_bits, K.ln_unified_bits, K.ln_out_bits, K.ln_zero_one)
 
 
 # ---------------------------------------------------------------- RMSNorm
-def rmsnorm(x_real: np.ndarray, gamma: np.ndarray, K: Knobs = RECOMMENDED) -> np.ndarray:
-    """RMSNorm over one token vector (power-of-2 length). Returns float rmsnorm(x)*gamma; the output of the hardware
-    is the int8 code y_code at per-token scale (returned already multiplied by that scale)."""
-    n = x_real.shape[0]
+def rms_trace(x_code: np.ndarray, K: Knobs = RECOMMENDED) -> dict:
+    """The scalar part of RMSNorm for one int8 code vector (= what the tiled hardware flow computes once per row):
+    S (sum of squares, accumulated across tiles), mk (rounded mean at FW+k fractional bits, W_MAC-saturated), log_s
+    (ln at Q4.4), half (-0.5 ln, rounded), growth (sign-guard flip), ew (exp result at 8 fractional bits) and inv (wide
+    inv_rms, the register the apply tiles multiply by)."""
+    n = x_code.shape[0]
     log2n = int(round(math.log2(n)))
     k = K.rms_k
-    in_scale = np.max(np.abs(x_real)) / 127.0
-    x_code = np.clip(np.round(x_real / in_scale), -128, 127).astype(np.int64)
-    S = int(np.sum(x_code ** 2))
+    S = int(np.sum(x_code.astype(np.int64) ** 2))
     shift = FW + log2n - k
     mk = ((S + (1 << (shift - 1))) >> shift) if K.rms_round else (S >> shift)
     mk = min(mk & 0xFFFFFFFF, (1 << K.rms_w_mac) - 1)
@@ -142,6 +147,16 @@ def rmsnorm(x_real: np.ndarray, gamma: np.ndarray, K: Knobs = RECOMMENDED) -> np
             inv = min(inv, (1 << (2 * FW - 1)) - 1)
     else:
         inv = ew
+    return dict(S=S, mk=mk, log_s=log_s, half=half, growth=growth, ew=ew, inv=inv)
+
+
+def rmsnorm(x_real: np.ndarray, gamma: np.ndarray, K: Knobs = RECOMMENDED) -> np.ndarray:
+    """RMSNorm over one token vector (power-of-2 length). Returns float rmsnorm(x)*gamma; the output of the hardware
+    is the int8 code y_code at per-token scale (returned already multiplied by that scale)."""
+    in_scale = np.max(np.abs(x_real)) / 127.0
+    x_code = np.clip(np.round(x_real / in_scale), -128, 127).astype(np.int64)
+    inv = rms_trace(x_code, K)["inv"]
+    b = K.rms_inv_bits
     if K.rms_dynamic_shift:
         sh = max(1, int(inv).bit_length())
         y = np.clip((x_code * inv + (1 << (sh - 1))) >> sh, -128, 127)
@@ -154,7 +169,7 @@ def rmsnorm(x_real: np.ndarray, gamma: np.ndarray, K: Knobs = RECOMMENDED) -> np
 # ---------------------------------------------------------------- SwiGLU
 @lru_cache(maxsize=None)
 def _sigma_table(fw: int, lnkey) -> np.ndarray:
-    K = Knobs(ln_mode=lnkey[0], ln_segments=lnkey[1], ln_coef_bits=lnkey[2], ln_unified_bits=lnkey[3], ln_out_bits=lnkey[4])
+    K = Knobs(ln_mode=lnkey[0], ln_segments=lnkey[1], ln_coef_bits=lnkey[2], ln_unified_bits=lnkey[3], ln_out_bits=lnkey[4], ln_zero_one=lnkey[5])
     aq = max(fw, 8)
     anch = _vpu.exp_anchor_table(8, aq)
     tab = np.zeros(256, dtype=np.int64)
@@ -166,6 +181,20 @@ def _sigma_table(fw: int, lnkey) -> np.ndarray:
         rc = _vpu.exp_eval(nl, fw, anch, aq, None)
         tab[x + 128] = ((1 << fw) - rc) if x < 0 else rc
     return tab
+
+
+def swiglu_silu(gate_i8: np.ndarray, K: Knobs = RECOMMENDED) -> np.ndarray:
+    """The wide silu intermediate the hardware keeps in scratch_a: sat(round(x * sigma >> drop)) in K.sw_scratch_bits bits
+    (FW_sw+4 fractional bits less the dropped ones). With sw_scratch_bits=12, FRAC_W=6 this is x*sigma rounded >>2."""
+    fw = K.sw_frac_w
+    x = np.asarray(gate_i8, dtype=np.int64)
+    w = x * _sigma_table(fw, _ln_key(K))[x + 128]
+    n = K.sw_scratch_bits
+    if n is None or n >= 8 + fw:
+        return w
+    drop = 8 + fw - n
+    lim = 1 << (n - 1)
+    return np.clip((w + (1 << (drop - 1))) >> drop, -lim, lim - 1)
 
 
 def swiglu_prod(gate_i8: np.ndarray, up_i8: np.ndarray, K: Knobs = RECOMMENDED) -> np.ndarray:
@@ -257,7 +286,7 @@ def static_gain(prod_row_max: float, total: int) -> int:
 # ---------------------------------------------------------------- softmax / attention
 @lru_cache(maxsize=None)
 def _ln16(lnkey) -> np.ndarray:
-    K = Knobs(ln_mode=lnkey[0], ln_segments=lnkey[1], ln_coef_bits=lnkey[2], ln_unified_bits=lnkey[3], ln_out_bits=lnkey[4])
+    K = Knobs(ln_mode=lnkey[0], ln_segments=lnkey[1], ln_coef_bits=lnkey[2], ln_unified_bits=lnkey[3], ln_out_bits=lnkey[4], ln_zero_one=lnkey[5])
     return np.array([ln_unit(v, FW, K) if v > 0 else 0 for v in range(65536)], dtype=np.int64).clip(-128, 127)
 
 
