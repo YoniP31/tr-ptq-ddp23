@@ -1,4 +1,9 @@
+# ISCAS-20261013 snapshot: tr_ptq is pinned to TR-PTQ commit 4a38114 (tag tr-vpu_rtl-ISCAS-20261013).
+# The gitlink SHA is what `git submodule update --init --recursive` checks out. `branch` is only
+# followed by `git submodule update --remote`; it points at the frozen ISCAS-20261013 branch (same
+# commit as the tag) so --remote cannot move the submodule either.
 [submodule "src/ips/tr_ptq"]
 	path = src/ips/tr_ptq
 	url = git@github.com:enics-labs/TR-PTQ.git
-	branch = tr-vpu_rtl
+	branch = ISCAS-20261013
+	update = checkout
