@@ -35,7 +35,7 @@ which trade area against accuracy, and which are not worth building.
 Nearly all of the original error came from a few causes in shared blocks (the logarithm unit and the
 output/requantization stage), not from per-operator logic. One logarithm unit serves all three operators.
 
-Hardware: `tr_soc_top_int` at 3.3 ns, 178,000 cell area, of which the VPU is 46,706 (default build, no GELU).
+Hardware: `tr_soc_top_int` at 3.3 ns, 178,000 cell area, of which the VPU is 46,706.
 
 ## Where things live
 
@@ -54,10 +54,9 @@ Hardware: `tr_soc_top_int` at 3.3 ns, 178,000 cell area, of which the VPU is 46,
 | Ref | Meaning |
 |---|---|
 | `llama-research` (this repository) | this work |
-| `ISCAS-20261013` (this repository) | frozen ViT-Tiny snapshot; its RTL submodule is pinned to the tag below |
+| `ISCAS-20261013` (this repository) | frozen ViT-Tiny snapshot; its RTL submodule is pinned to the tag below. ViT, GELU and the paper baselines live only there |
 | tag `tr-vpu_rtl-ISCAS-20261013` (TR-PTQ) | paper-era RTL (single-tile RMSNorm, GELU always built) |
 | tag `tr-vpu_synthesis-ISCAS-20261013` (TR-PTQ) | paper-era synthesis reports |
 
-The ViT firmware in `pulpenix_sw/apps/libs/tr_tensor_lib` targets the ISCAS snapshot. It issues the removed RMSNorm
-command `0x03` and needs the GELU build, so it does not run on `llama-research` as is
-([limitations](hardware-spec.md#limitations)).
+`llama-research` carries no ViT code, data, documents or GELU hardware: the two works use different RTL, and the ISCAS
+branch is the place to reproduce the paper.

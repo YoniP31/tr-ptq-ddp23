@@ -1,6 +1,6 @@
 # Known Issues & Gotchas
 
-Scope: platform and ViT-flow caveats. Status: current for the platform; the ViT accuracy entries are superseded by [../vit/accuracy-findings.md](../vit/accuracy-findings.md).
+Scope: platform caveats. Status: current.
 
 Caveats, sharp edges, and "why is it broken" answers — kept **out** of the user
 guides so those stay clean. Organized by area; each entry is *symptom → cause →
@@ -36,18 +36,11 @@ bitstream. Ensure `set_global_assignment -name VERILOG_MACRO "DDR_INTRFC=1"` is
 present/uncommented in the `.qsf` before synthesis. (In sim, pass
 `XRUN_FLAGS="+define+DDR_INTRFC"`.)
 
-**Weight load takes ~15–20 min over UART.**
-→ Expected for the full 5.69 MB blob at 115200 baud. The residency sentinel caches
-it in DDR across resets, so subsequent runs skip the load. A 1-byte-per-line hex
-format used to force a per-byte read-modify-write (24 h!); the current 16-byte/line
-format uses the fast word path.
-
-**DDR addressing bugs (`vit_inference`).**
-→ The DDR layout (`tools/data/weight_layout.h`) uses byte offsets; the streaming
-matmul helpers require 16-byte-aligned addresses and column counts that are
-multiples of 8/16. Off-by-a-tensor bugs read the wrong weights and silently
-degrade the model — the firmware reads `W_Q[0]` back after load as a sanity check
-(all-zero ⇒ broken load/addressing).
+**DDR addressing bugs.**
+→ The streaming matmul helpers require 16-byte-aligned addresses and column counts that are
+multiples of 8/16. An off-by-a-tensor address reads the wrong weights and silently degrades the
+model; read the first weights back after a load as a sanity check (all zero means a broken load or
+address).
 
 ---
 
@@ -77,10 +70,9 @@ script).
 ## Firmware & memory
 
 **Linker error: `section .stack ... overlaps section .bss`.**
-→ The data memory (~192 KB TCDM) is nearly full with the ViT-Tiny buffers. Any
-sizeable static/`.bss` addition overflows. Reuse the already-allocated large
-buffers (e.g. `K_buf`/`V_buf`/`X_norm` are dead by Phase 3) instead of adding new
-ones; keep test arrays sized to the largest *actual* case.
+→ The data memory (~192 KB TCDM) is nearly full. Any sizeable static/`.bss` addition
+overflows. Reuse already-allocated large buffers instead of adding new ones; keep test
+arrays sized to the largest *actual* case.
 
 **A hardware matmul path gives wrong (but deterministic-per-build) results.**
 → Historically a **stale-done race**: with back-to-back XBOX fires, the `done=0`
@@ -91,31 +83,12 @@ guard.
 
 ---
 
-## Numerics & model accuracy
+## Numerics
 
 **Requantization rounds, it doesn't truncate.**
 → The hardware `requantize_engine_int` computes `Saturate((acc·mult + (1<<(S-1))) >>> S)`
 (round-half-up). The software `_quant` was aligned to match. A software reference
 that truncates will diverge by ±1 LSB wherever the bias tips a boundary.
 
-**The encoder is a near-no-op / the class barely responds to the input.**
-→ The hardware RMSNorm has a **valid input range**: per-8-group Σx² must be roughly
-above ~3000, or `rmsnorm_hw` collapses toward 0, zeroing Q/K/V. The calibrated
-activation scales (and the zero-placeholder / low-contrast inputs) produce Σx² well
-below that, so the encoder collapses. This is a **calibration/scale limitation, not
-a datapath bug** — the patch embedding is bit-exact to the host reference.
-
-**The INT8 class doesn't match the float model.**
-→ Per-tensor INT8 quantization plus saturating INT8 residual adds are lossy;
-activations saturate over 12 layers and the classifier is only weakly
-input-sensitive. Improving this is a calibration task (per-channel scales,
-activation/residual rescaling), independent of the hardware — which faithfully
-executes whatever INT8 model it is given.
-
-**The full-inference class is not a meaningful classification (yet).**
-→ The FPGA full-run input path streams a real image now, but combined with the two
-points above the result is input-dependent but not accurate. Treat it as a
-functional/datapath demonstration until the calibration work lands.
-
-Llama-specific limitations (removed RMSNorm command `0x03`, GELU build switch, MX variants) are in
+Limitations of the Llama configuration (MX variants, the DDR tile buffer, open items) are in
 [../llama/hardware-spec.md](../llama/hardware-spec.md#limitations).

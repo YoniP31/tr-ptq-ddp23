@@ -3,7 +3,7 @@
 Scope: timing, area and power of the Llama RTL in 65 nm. Audience: RTL and physical-design engineers.
 Status: `tr_soc_top_int` meets 3.3 ns. Flow, scripts and raw reports are in the TR-PTQ repository, branch
 `tr-vpu_synthesis` (`README.md` there explains how to run).
-Conditions: Cadence Genus 25.12, `ss_typical_max_0p90v_125c`, clock 3.3 ns, default build (no GELU). Areas are Genus
+Conditions: Cadence Genus 25.12, `ss_typical_max_0p90v_125c`, clock 3.3 ns. Areas are Genus
 cell area in library units.
 
 ## Result
@@ -60,7 +60,7 @@ Compare areas only between runs that meet timing.
 | VPU alone | `e65eb37` | in2reg -10 ps, area 56,721 | RMSNorm mean shifter written shifter-first (`c43234e`) |
 | top level | `56c819e` | met, area 178,000 | none |
 
-Other changes made on the way, all bit-exact: GELU-only logic removed from the default build, `vecmul_out_cast` split into
+Other changes made on the way, all bit-exact: GELU-only logic removed (later deleted from the source), `vecmul_out_cast` split into
 its own module, ln input width 18 to 13 bits, vec-mul and cast width 32 to 20 bits, SwiGLU gain capped at 10.
 
 ## Reading these numbers
@@ -78,5 +78,4 @@ its own module, ln input width 18 to 13 bits, vec-mul and cast width 32 to 20 bi
 |---|---|
 | clock sweep on `tr_soc_top_int` | real timing margin; area against period |
 | unified shift-round-saturate path in `vecmul_out_cast` (softmax, RMSNorm and SwiGLU modes share one shifter) | 2 to 3k, about 1.5% of the chip |
-| GELU-build synthesis | area and timing for the ViT configuration |
 | energy per operator from the pilots | needs VCD runs |

@@ -1,6 +1,6 @@
 # -------------------------------------------------------------------------- #
 #
-# Standalone Quartus project: tr_nonlinear_vpu alone (M2, ISCAS FPGA Fmax gap).
+# Standalone Quartus project: tr_nonlinear_vpu alone (true Fmax, free of the host-clock ceiling).
 #
 # Same device/tool as the existing XBOX/pulpenix SoC fit (see ../gen/), but
 # tr_nonlinear_vpu is the top level directly -- no host, no bus, no controller
@@ -47,22 +47,18 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/vecmul_out_cast.sv
 
 # tr_backbone
-set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/pre_ln_modifier.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_ln_alu.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/post_ln_modifier.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_exp_alu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/round.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/quadratic_divider.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_backbone_wrapper.sv
 
 # peripheral_modules
-set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/alpha_stabilizer.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/sigma_rom.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/recip_rom.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/piped_max.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/scalar_sub.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/shared_lut_rom.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/symmetry_modifier.sv
 
 # tr_nonlinear_vpu (top)
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv

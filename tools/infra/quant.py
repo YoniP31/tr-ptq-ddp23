@@ -1,18 +1,16 @@
 """
 infra/quant.py — INT8 quantization primitives matching tr_tensor.c exactly.
 
-quant() and gelu_int8() delegate to infra/tr_math_hw.py (the compiled,
+quant() delegates to infra/tr_math_hw.py (the compiled,
 RTL-verified hardware model) rather than hand-porting the math a second time —
-that duplication is exactly what let the old gelu_int8 silently drift from
-real hardware (wrong shape AND wrong fixed-point scale; see
-docs/platform/known_issues.md). softmax_row/saturating_add model the firmware's
+that duplication lets a hand-written model silently drift from real hardware. softmax_row/saturating_add model the firmware's
 CPU-side (not VPU-hardware) ops and stay hand-written here since there is no
 separate hardware datapath for them to drift from.
 """
 
 import math
 import numpy as np
-from infra.tr_math_hw import quant, gelu_hw as gelu_int8  # noqa: F401  (re-exported)
+from infra.tr_math_hw import quant  # noqa: F401  (re-exported)
 
 # ── EXP_LUT ──────────────────────────────────────────────────────────────────
 # Matches _exp_lut[] in tr_tensor.c.
@@ -60,11 +58,6 @@ def softmax_row(x) -> np.ndarray:
         return np.zeros(len(x), dtype=np.int8)
     out = np.array([(int(e) * 127 + total // 2) // total for e in exps], np.int32)
     return np.clip(out, 0, 127).astype(np.int8)
-
-
-def matmul_gelu_q(A, x, mult: int, shift: int) -> np.ndarray:
-    """Mirrors tr_matmul_gelu(): INT32 matmul → requantize → VPU GELU."""
-    return gelu_int8(quant(np.asarray(A, np.int32) @ np.asarray(x, np.int32), mult, shift))
 
 
 def saturating_add(a, b) -> np.ndarray:

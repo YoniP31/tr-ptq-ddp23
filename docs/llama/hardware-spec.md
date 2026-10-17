@@ -57,16 +57,17 @@ Probabilities are held on the output only while the command is in its done state
 Row gain: real `ffn_h = y_i8 * up_scale / 2^e`. The cap `e <= 10` keeps the shift non-negative; real rows have
 `e` between -3 and 2.
 
-## Build flavors
+## Scope of the build
 
-`GELU_EN` (macro `GELU_ENABLE`, default off) selects GELU support. The default build omits everything only GELU needs:
-the ln unit on lanes 1 to 7, `pre_ln_modifier`, `alpha_stabilizer`, `symmetry_modifier`, `scratch_b`, two vec-mul cast
-modes. Lane 0 keeps the ln because softmax and RMSNorm read it. Details: `src/ips/tr_ptq/docs/architecture.md`.
+This branch builds no GELU and carries no ViT code. Only lane 0 of the backbone has an ln unit (softmax and RMSNorm read lane 0
+only; every other use bypasses the ln), the post-ln stage supports bypass and the rounded `-0.5x`, and the vec-mul cast has
+the modes listed above. GELU, the single-tile RMSNorm command `0x03` and the paper baselines remain in the tag
+`tr-vpu_rtl-ISCAS-20261013`. Details: `src/ips/tr_ptq/docs/architecture.md`.
 
 ## Verification
 
 Regression: `cd src/ips/tr_ptq/workspace; python3 ../verification/verify_block.py <block>`.
-All rows below are bit-exact in the default build; the GELU build also passes `gelu` and `gelu_fused`.
+All rows below are bit-exact.
 
 | Piece | Test | Size |
 |---|---|---|
@@ -90,13 +91,9 @@ Energy pilot testbenches for all four operators in `tb_soc/tr_nonlinear_vpu/`.
 
 ## Limitations
 
-- **ViT firmware.** The single-tile RMSNorm command `0x03` no longer exists and GELU is off by default. The library
-  `src/ips/pulpenix_sw/apps/libs/tr_tensor_lib` still issues `0x03` and GELU. Options: port the firmware to the
-  tiled sequence (`RMS_LOG2N = 3`, commands `0x07`, `0x09`, `0x0A`) and build with `GELU_ENABLE`, or add a
-  compatibility command. The `ISCAS-20261013` branch keeps the old behaviour.
-- **MX variants** (`tr_soc_top_mx`, `tr_soc_ctrl_mx`) have not been updated to the new commands, ports and registers.
-- **`FALLBACK`** (cheaper configuration) exists only in software. Its one-segment ln returns `ln(1) = 1 LSB`, which breaks
-  GELU at saturation. The `ln_zero_one` knob fixes that but costs accuracy on the Llama operators, so it is off.
+- **MX variants** (`tr_soc_top_mx`, `tr_soc_ctrl_mx`) have not been updated to the new commands, ports and registers; they still carry the removed GELU states and no longer elaborate against the current VPU.
+- **Firmware tile buffer.** `tr_tensor_lib` stages DDR weight tiles in a buffer sized for 768 columns, too small for Llama rows (2048 and 8192).
+- **`FALLBACK`** (cheaper configuration) exists only in software.
 - **Softmax orchestration** (int32 row maximum, requantization per head, skipping fully masked tiles, log-sum-exp over
   tile `z`, rescale, P times V) runs on the CPU; its integer version is not validated ([roadmap](ROADMAP.md)).
 - `softmax_baseline` (a standalone paper-era module) mismatches its model by up to 13; it did before this work.

@@ -20,22 +20,14 @@ Repository: tr-ptq-ddp23. Hardware environment: ddp23_pnx. Each page starts with
 | [platform/setup.md](platform/setup.md) | first-time environment setup |
 | [platform/build_and_run.md](platform/build_and_run.md) | build and run any app, simulation and FPGA |
 | [platform/fpga_synthesis.md](platform/fpga_synthesis.md) | Quartus synthesis and board bring-up |
+| [platform/apps.md](platform/apps.md) | every firmware app: what it does and how to run it |
+| [platform/hardware_matmul.md](platform/hardware_matmul.md) | streaming matmul on the XBOX MAC array |
 | [platform/known_issues.md](platform/known_issues.md) | caveats and sharp edges |
-
-## ViT-Tiny (frozen at the paper snapshot)
-
-| Page | Content |
-|---|---|
-| [vit/roadmap.md](vit/roadmap.md) | phased plan and architecture decisions |
-| [vit/accuracy-findings.md](vit/accuracy-findings.md) | why INT8 ViT-Tiny failed and the validated fix |
-| [vit/architecture/](vit/architecture/) | XBOX hardware stack, hardware matmul and attention |
-| [vit/apps/](vit/apps/README.md) | every app: what it does and how to run it |
-| [vit/iscas_paper_support/](vit/iscas_paper_support/README.md) | data behind the paper's primitive analysis |
 
 ## Elsewhere
 
 | Where | Content |
 |---|---|
-| [../tools/README.md](../tools/README.md) | host-side Python: models, vector generators, weight preparation |
+| [../tools/README.md](../tools/README.md) | host-side Python: models, study scripts, vector generators |
 | [../src/ips/tr_ptq/README.md](../src/ips/tr_ptq/README.md) | accelerator RTL: architecture, verification, module reference |
 | TR-PTQ repository, branch `tr-vpu_synthesis` | Genus synthesis flow and reports |

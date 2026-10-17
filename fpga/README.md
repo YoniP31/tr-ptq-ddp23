@@ -88,7 +88,7 @@ Check `map.log`, `fit.log`. FIT should take ~15 min; seconds means it failed.
 ..\ddp23_pnx\fpga\setup_win.ps1     # once per terminal; defines ddp23_* commands
 
 ddp23_prog_fpga_hir                  # load .sof over USB-Blaster JTAG
-ddp23_clx_app  vit_inference         # compile + load + execute (UART console)
+ddp23_clx_app  trsoc_matmul_test    # compile + load + execute (UART console)
 ```
 
 Individual steps: `ddp23_comp_app <app>`, `ddp23_load_app <app>`, `ddp23_execute`,

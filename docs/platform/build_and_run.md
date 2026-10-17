@@ -8,7 +8,7 @@ This is the single reference for building and running any app in this repo, in
 - **Simulation** (Cadence Xcelium/`xrun`) on the Linux server — fast iteration, no board.
 - **FPGA** (Cyclone IV, Windows + USB-Blaster + UART) — the real hardware.
 
-For what each app *does*, see [apps/](../vit/apps/README.md). For first-time environment
+For what each app *does*, see [apps.md](apps.md). For first-time environment
 setup, see [setup.md](setup.md). For synthesizing the bitstream, see
 [fpga_synthesis.md](fpga_synthesis.md).
 
@@ -44,7 +44,7 @@ Firmware `-D` defines go through `INCDIR` (it reaches both the app and the
 shared library build):
 
 ```csh
-ddp23_make APP=vit_inference INCDIR="-DSIM_QUICK_TEST"
+ddp23_make APP=trsoc_matmul_test INCDIR="-DTR_SCALAR_FALLBACK"
 ```
 
 > `.build_flags` tracks `INCDIR`/`CDEFINES`, so changing a define forces a
@@ -70,8 +70,8 @@ Set the `APP_CDEFINES` environment variable **before** `ddp23_comp_app` (it is
 applied to the app *and* the libs, which compile in one gcc invocation):
 
 ```powershell
-$env:APP_CDEFINES="-DTR_PROFILE_PHASES"
-ddp23_comp_app vit_inference
+$env:APP_CDEFINES="-DTR_SCALAR_FALLBACK"
+ddp23_comp_app trsoc_matmul_test
 # ...
 Remove-Item Env:APP_CDEFINES        # clear it when done (it is sticky per session)
 ```
@@ -87,35 +87,14 @@ These are C `-D` defines. In sim pass via `INCDIR="-D..."`; on FPGA via
 
 | Flag | Effect | Default |
 |---|---|---|
-| `TR_USE_HW_MATMUL` | Run matmul / attention / GELU / RMSNorm on the XBOX accelerator. | **on** (define `TR_SCALAR_FALLBACK` to opt out) |
+| `TR_USE_HW_MATMUL` | Run the matmul on the XBOX accelerator. | **on** (define `TR_SCALAR_FALLBACK` to opt out) |
 | `TR_SCALAR_FALLBACK` | Force the pure-software reference datapath (for A/B accuracy checks). | off |
-| `TR_PROFILE_PHASES` | Per-encoder-block cycle breakdown (`[PH] p1=… qproj=… attn=… …`). Measurement only. | off |
 
-App-specific flags are documented in each app's page under [apps/](../vit/apps/README.md).
-
----
-
-## 4. Data prep for `vit_inference`
-
-The full ViT-Tiny app needs its INT8 weights (and optionally a real image) in DDR.
-Host tools generate the DDR blobs:
-
-```bash
-# once: download + quantize + pack the ViT-Tiny weights (writes weights_hex.txt)
-tools/scripts/vit_tiny/prepare_vit_weights.sh
-
-# per image: quantize an image into the INT8 patch stream (writes image_hex.txt)
-python3 tools/scripts/vit_tiny/gen_image.py --image photo.jpg
-```
-
-The firmware streams `weights_hex.txt` (cached in DDR via a residency sentinel)
-and `image_hex.txt` (re-streamed every run) over UART. See
-[apps/vit_inference.md](../vit/apps/vit_inference.md) for the full pipeline and
-[../tools/README.md](../../tools/README.md) for the host tools.
+App-specific flags are documented in each app's page in [apps.md](apps.md).
 
 ---
 
-## 5. Where things run
+## 4. Where things run
 
 | Step | Target | Command |
 |---|---|---|

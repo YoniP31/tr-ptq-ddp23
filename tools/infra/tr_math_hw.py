@@ -64,10 +64,6 @@ _lib.tr_hw_rmsnorm_signguard_fixed.restype = None
 _lib.tr_hw_rmsnorm_signguard_fixed_batch.argtypes = [_i8p, _i8p, ctypes.c_int32]
 _lib.tr_hw_rmsnorm_signguard_fixed_batch.restype = None
 
-_lib.tr_hw_gelu.argtypes = [_i8p, _i8p]
-_lib.tr_hw_gelu.restype = None
-_lib.tr_hw_gelu_batch.argtypes = [_i8p, _i8p, ctypes.c_int32]
-_lib.tr_hw_gelu_batch.restype = None
 
 _lib.tr_hw_swiglu.argtypes = [_i8p, _i8p, _i8p]
 _lib.tr_hw_swiglu.restype = None
@@ -131,10 +127,10 @@ def rmsnorm_hw_batch(x: np.ndarray) -> np.ndarray:
 def softmax_hw(x: np.ndarray) -> np.ndarray:
     """Bit-accurate hardware VPU softmax over N=8 elements -- the real
     RTL-verified SM_P1..SM_P4 FSM (tr_soc_ctrl_int.sv, CMD=0x01), sharing the
-    same exp/ln backbone as gelu_hw/rmsnorm_hw. NOT infra/quant.py's
+    same exp/ln backbone as rmsnorm_hw. NOT infra/quant.py's
     softmax_row(), which is a separate, hand-written CPU/firmware model with
-    no RTL backing. Input is Q4.4 (same fixed domain as gelu_hw, real range
-    +-8), NOT raw-int8 nats -- it shares gelu_hw's tr_exp_alu_product_raw
+    no RTL backing. Input is Q4.4 (same fixed domain as the other hw models, real range
+    +-8), NOT raw-int8 nats -- it shares the tr_exp_alu_product_raw
     backbone, which always interprets its argument as Q4.4.
     x:(8,) int8 -> (8,) uint8 in [0,255] (Q0.8 unsigned -- softmax outputs
     are always in [0,1], so the full byte is spent as fraction)."""
@@ -189,16 +185,6 @@ def rmsnorm_hw_signguard_fixed_batch(x: np.ndarray) -> np.ndarray:
     out = np.empty_like(x)
     _lib.tr_hw_rmsnorm_signguard_fixed_batch(_i8_ptr(x), _i8_ptr(out), n_groups)
     return out.reshape(orig_shape)
-
-
-def gelu_hw(x) -> np.ndarray:
-    """Bit-accurate hardware VPU GELU. x: any-length int8 array -> same shape int8.
-    Purely element-wise (no cross-lane coupling)."""
-    orig_shape = np.asarray(x).shape
-    x = np.ascontiguousarray(x, dtype=np.int8).reshape(-1)
-    out = np.empty_like(x)
-    _lib.tr_hw_gelu_batch(_i8_ptr(x), _i8_ptr(out), x.size)
-    return out.reshape(orig_shape) if orig_shape else out[0]
 
 
 def swiglu_hw(x, g) -> np.ndarray:

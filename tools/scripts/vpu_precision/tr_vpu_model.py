@@ -150,10 +150,6 @@ def exp_eval(x_code: int, frac_w: int, anchors: list, anchor_q_bits: int, lut_id
 
 
 # ---------------------------------------------------------------- exact references / stimulus
-def gelu_exact(x_real):
-    return 0.5 * x_real * (1.0 + math.erf(x_real / math.sqrt(2.0)))
-
-
 def silu_exact(x_real):
     """True SiLU/Swish: x * sigmoid(x), alpha=1 -- NOT what silu_model() below
     computes. silu_model() reuses alpha_stabilizer's GELU-tuned slope
@@ -257,10 +253,6 @@ def silu_model(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_ove
         y = product >> frac_w
         out[idx] = max(io_lo, min(io_hi, y))
     return out
-
-
-def gelu_model(x_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None):
-    return silu_model(x_code, int_bits, frac_w, ext_frac_w, regions, n_anchors_override, lut_idx_w, anchor_q_bits_override)
 
 
 def swiglu_model(x_code, g_code, int_bits, frac_w, ext_frac_w, regions=None, n_anchors_override=None, lut_idx_w=None, anchor_q_bits_override=None, saturate=False):

@@ -78,12 +78,12 @@ burn the `.jic`: `..\ddp23_pnx\fpga\utils\burn_flash.bat`.
 
 ```powershell
 # from <work-root>\runspace
-ddp23_comp_app  vit_inference
-ddp23_load_app  vit_inference
+ddp23_comp_app  trsoc_matmul_test
+ddp23_load_app  trsoc_matmul_test
 ddp23_execute
 # shortcuts:
-ddp23_lx_app    vit_inference     # load + execute
-ddp23_clx_app   vit_inference     # compile + load + execute
+ddp23_lx_app    trsoc_matmul_test     # load + execute
+ddp23_clx_app   trsoc_matmul_test     # compile + load + execute
 ```
 
 App C defines go through `$env:APP_CDEFINES` before `ddp23_comp_app` (see
@@ -93,7 +93,7 @@ App C defines go through `$env:APP_CDEFINES` before `ddp23_comp_app` (see
 
 ```powershell
 # from ddp23_pnx\fpga\gen
-..\utils\update_memories.cmd vit_inference    # swaps boot .mif, re-emits .sof/.jic
+..\utils\update_memories.cmd trsoc_matmul_test    # swaps boot .mif, re-emits .sof/.jic
 ```
 
 so the board runs the app straight out of reset (no UART load).

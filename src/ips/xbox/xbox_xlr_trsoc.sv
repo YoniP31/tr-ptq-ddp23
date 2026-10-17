@@ -21,7 +21,7 @@
 //                  word 7 read  → done flag (non-zero = done)
 //
 // host_regs control (write via APB before triggering):
-//   host_regs[0]  CMD       0x01=Softmax (also writes the tile's z = max+ln(S) to MEM1 line 4 word 2)  0x02=GELU
+//   host_regs[0]  CMD       0x01=Softmax (also writes the tile's z = max+ln(S) to MEM1 line 4 word 2)
 //                           SwiGLU (two-pass, host-sequenced): 0x05=silu group, 0x06=max-tracking group,
 //                           0x0B=row gain, 0x0C=apply group
 //                           RMSNorm (tiled, host-sequenced): 0x07=sum-of-squares first tile, 0x08=next tile,
@@ -159,7 +159,7 @@ module xbox_xlr_trsoc #(
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            latched_cmd       <= 8'h02; // default: GELU
+            latched_cmd       <= 8'h01; // default: softmax
             latched_req_mult  <= 32'd1;
             latched_req_shift <= 6'd0;
             latched_mm_rows   <= 16'd1;

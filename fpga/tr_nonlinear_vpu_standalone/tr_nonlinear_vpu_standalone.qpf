@@ -3,7 +3,7 @@
 # Quartus Prime
 # Version 21.1.0
 #
-# Standalone fit of tr_nonlinear_vpu for M2 (ISCAS paper FPGA Fmax gap).
+# Standalone fit of tr_nonlinear_vpu for its true Fmax.
 # Not part of the XBOX/pulpenix SoC flow in ../gen/ -- this project has
 # tr_nonlinear_vpu as its own top level, on the same device, for a clean
 # fabric-only Fmax characterization free of the host-clock ceiling.

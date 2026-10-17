@@ -174,7 +174,7 @@ ddp23_make APP=helloworld
 ## Next steps
 
 - [Build & run](build_and_run.md) — how to build/run any app, in sim and on the FPGA, with all flags.
-- [Apps](../vit/apps/README.md) — what each app does.
+- [Apps](apps.md) — what each app does.
 - [FPGA synthesis & bring-up](fpga_synthesis.md) — when you have the board.
 
 ---

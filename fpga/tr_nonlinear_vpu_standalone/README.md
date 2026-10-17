@@ -1,4 +1,4 @@
-# Standalone `tr_nonlinear_vpu` FPGA fit (M2)
+# Standalone `tr_nonlinear_vpu` FPGA fit
 
 Fits `tr_nonlinear_vpu` alone — not through the XBOX/pulpenix SoC in `../gen/` —
 to get its true Fmax free of the host-clock ceiling. Same device/tool as the

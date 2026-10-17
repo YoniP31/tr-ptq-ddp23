@@ -1,11 +1,8 @@
-# Hardware Matmul & Attention
+# Hardware matmul
 
-Scope: matmul offload to the XBOX MAC array. Audience: firmware and RTL engineers. Status: frozen at the paper snapshot.
+Scope: matmul offload to the XBOX MAC array. Audience: firmware and RTL engineers. Status: current.
 
-How the transformer's heavy compute is offloaded to the XBOX MAC array. This is
-the technical companion to [vit_block_architecture.md](vit_block_architecture.md)
-(which covers the XBOX hardware stack) and [apps/vit_inference.md](../apps/vit_inference.md)
-(which covers the app). Source: `tr_tensor.c` (firmware),
+How the transformer's matmuls are offloaded to the XBOX MAC array. Source: `tr_tensor.c` (firmware),
 `tr_matmul_ctrl.sv` + `tr_soc_top_int.sv` (RTL, in the `tr_ptq` submodule),
 `xbox_xlr_trsoc.sv` (the XBOX wrapper).
 
@@ -14,7 +11,7 @@ the technical companion to [vit_block_architecture.md](vit_block_architecture.md
 ## 1. The problem
 
 XLR2's `dot_product_engine` is a MAC array of `M=4` lanes × `N=8` wide (32 INT8
-MACs/cycle, INT32 accumulate). The single-tile path (`trsoc_test`) only ever runs
+MACs/cycle, INT32 accumulate). The single-tile path only ever runs
 one 4×8 tile per trigger, so a full `rows×cols` matmul on the CPU-driven single-tile
 path is MMIO-bound and barely faster than scalar C. The win is to let the hardware
 **stream the whole contraction** itself.
@@ -61,7 +58,7 @@ Dims/scales come from `host_regs`: `[4]`=row-tiles, `[5]`=ctiles, `[2]`=req_mult
 All three are numerically identical to the scalar `tr_matmul`
 (`clamp((acc·mult) >> shift)`), tile the output in SRAM-sized blocks, and fall back
 to software for shapes that don't fit (`rows%4`, `cols%8`, `cols/8 > 112`).
-Validated by [apps/trsoc_matmul_test](../apps/README.md#trsoc_matmul_test).
+Validated by [trsoc_matmul_test](apps.md#trsoc_matmul_test).
 
 ## 3. Weight-stationarity
 
@@ -70,43 +67,14 @@ CPU-driven) and actually **slower** than scalar. `tr_matmul_ws_hw` fixes it: it
 stages each weight row-block into SRAM **once** and fires all tokens against it, so
 each weight is read from DDR once, not once per token. Only the small activation
 vector is re-staged per token; staging uses 32-bit word writes. This is what makes
-the projections and FFN a net win, and it is used for Phase-1 (K/V) and Phase-3
-(FFN) in `tr_vit_block_ddr`.
+the projections and FFN a net win.
 
-## 4. Attention on the accelerator
-
-Flash/online attention doesn't map to this hardware (streaming softmax + INT64
-accumulation, and the VPU softmax is an 8-element one-shot). Instead attention is
-**materialized per query token** (one 197-score row at a time — never the N×N
-matrix):
-
-1. `scores = Kₕ · Qₕ` — CPU INT32 dot products.
-2. **Max-normalized** weights: `p_j = round(exp_lut[max−s_j]·127/2²⁴) ∈ [0,127]`.
-   Max-normalizing (largest weight = 127) preserves resolution; a sum-normalized
-   softmax would crush a spread 197-way distribution to 0/1 and lose the signal.
-3. `outₕ = Vₕᵀ · p` on the MAC array (`_attn_av_hw`) — Vᵀ staged weight-stationary
-   per head, `seq` zero-padded to 200.
-
-The `÷Σp` normalization is folded into a **per-token dynamic requant multiplier**
-(`_attn_av_mult`, `MULT = round(127·attn_mult·2²⁴ / (Σp·2^attn_shift))`, `SHIFT=24`).
-Host-validated to within **±1 LSB** of `tr_flash_attn_query`. This moves the
-O(seq²) attention matmuls onto the MAC array and removes the INT64 inner loop.
-
-## 5. Two correctness details that matter
+## 4. Two correctness details that matter
 
 - **Requant is round-half-up**, not truncation: `Saturate((acc·mult + (1<<(S−1))) >>> S)`.
   The software `_quant` matches it. A truncating reference diverges by ±1 LSB.
 - **Stale-done race:** with thousands of back-to-back fires, the `done=0` clear must
   be *observed* before triggering, or the poll reads the previous fire's `done=1`
   and reads stale results. `_mm_fire_block` waits for the clear to land. This only
-  surfaced with the dense attention/FFN fire loops; the sparse single-tile path
+  surfaced with dense back-to-back fire loops; the sparse single-tile path
   never hit it.
-
-## 6. Result
-
-Everything except the CPU-side score dot products and row-softmax runs on the
-accelerator (matmul, attention AV, GELU, RMSNorm). On the 10 MHz FPGA build,
-per-block time went 48.6 s (scalar) → 34.7 s (weight-stationary matmul) → 17.4 s
-(hardware attention), with the class held (the ±1-LSB attention delta is within the
-INT8 model's own noise — see [known_issues.md](../../platform/known_issues.md)). The 10 MHz
-clock is the remaining ceiling; true real-time is out of reach on this device.
