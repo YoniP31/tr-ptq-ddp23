@@ -1,4 +1,7 @@
-# Project Roadmap — Quantized Transformer Inference on FPGA
+# ViT-Tiny roadmap: quantized transformer inference on FPGA
+
+Scope: the ViT-Tiny inference work on the PULPenix platform (phases 1 to 10). Status: frozen at the paper snapshot
+(branch `ISCAS-20261013`); the Llama work is tracked in [../llama/ROADMAP.md](../llama/ROADMAP.md).
 
 ## Vision
 
@@ -44,28 +47,28 @@ The architecture is hierarchical and model-agnostic: hardware provides primitive
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | XLR2: xbox_xlr_trsoc RTL | ✅ Done |
-| 2 | Software tensor library (tr_tensor) | ✅ Done |
-| 3 | XLR3: xbox_xlr_dma RTL | ✅ Done |
-| 4 | Single ViT block — matmul + GELU + softmax | ✅ Done |
-| 4b | Flash attention (online softmax, no N×N matrix) | ✅ Done |
-| 4c | Pre-norm RMSNorm in ViT block | ✅ Done |
-| 5 | Multi-block inference + real ViT input | ✅ Done |
-| 6 | DDR weight loading + FPGA bring-up | ✅ Done |
-| 7 | Full ViT-Tiny inference on FPGA (real image, on-accelerator) | ✅ Done |
-| 8 | Hardware matmul + on-accelerator attention (streaming CMD=0x04, weight-stationary, materialized AV) | ✅ Done |
-| 9 | INT8 calibration quality (activation/residual rescaling for RMSNorm range, per-channel scales) | 🔲 Next |
-| 10 | Further optimizations (see §8) | 🔲 Future |
+| 1 | XLR2: xbox_xlr_trsoc RTL | Done |
+| 2 | Software tensor library (tr_tensor) | Done |
+| 3 | XLR3: xbox_xlr_dma RTL | Done |
+| 4 | Single ViT block — matmul + GELU + softmax | Done |
+| 4b | Flash attention (online softmax, no N×N matrix) | Done |
+| 4c | Pre-norm RMSNorm in ViT block | Done |
+| 5 | Multi-block inference + real ViT input | Done |
+| 6 | DDR weight loading + FPGA bring-up | Done |
+| 7 | Full ViT-Tiny inference on FPGA (real image, on-accelerator) | Done |
+| 8 | Hardware matmul + on-accelerator attention (streaming CMD=0x04, weight-stationary, materialized AV) | Done |
+| 9 | INT8 calibration quality (activation/residual rescaling for RMSNorm range, per-channel scales) | Next |
+| 10 | Further optimizations (see §8) | Future |
 
 > Full inference runs end-to-end on the accelerator with a real image; the
 > classification is input-dependent but not yet accurate — the INT8 model's
 > activations fall below the hardware RMSNorm valid range and saturate, a
 > **calibration** limitation (Phase 9), not a datapath bug. See
-> [known_issues.md](known_issues.md) and [architecture/hardware_matmul.md](architecture/hardware_matmul.md).
+> [known_issues.md](../platform/known_issues.md) and [architecture/hardware_matmul.md](architecture/hardware_matmul.md).
 
 ---
 
-## Phase 1 — XLR2 ✅
+## Phase 1 — XLR2
 
 XBOX wrapper for `tr_soc_top_int`. CPU drives the full compute engine (linear + nonlinear) via XBOX memory-mapped interface.
 
@@ -73,7 +76,7 @@ XBOX wrapper for `tr_soc_top_int`. CPU drives the full compute engine (linear + 
 
 ---
 
-## Phase 2 — Software Tensor Library ✅
+## Phase 2 — Software Tensor Library
 
 C library tiling arbitrary-size matrix operations over the M=4, N=8 hardware.
 
@@ -93,7 +96,7 @@ void tr_dma_copy      (int src_mem, int src_line, int dst_mem, int dst_line, int
 
 ---
 
-## Phase 3 — XLR3: DMA ✅
+## Phase 3 — XLR3: DMA
 
 Intra-SRAM line copy engine. Copies N full 32-byte lines between any (src_mem, src_line) → (dst_mem, dst_line). Foundation for double-buffering in the tiling loop.
 
@@ -101,7 +104,7 @@ Intra-SRAM line copy engine. Copies N full 32-byte lines between any (src_mem, s
 
 ---
 
-## Phase 4 — Single ViT Block ✅
+## Phase 4 — Single ViT Block
 
 Pre-norm transformer encoder block running end-to-end in simulation.
 
@@ -124,7 +127,7 @@ Config: seq_len=4, dim=16, n_heads=2, ffn_dim=32. Quantization scales calibrated
 
 ---
 
-## Phase 5 — Multi-Block + Real ViT Input ✅
+## Phase 5 — Multi-Block + Real ViT Input
 
 **Goal:** Chain multiple ViT blocks and feed real image patch tokens as input.
 
@@ -154,7 +157,7 @@ Config: seq_len=4, dim=16, n_heads=2, ffn_dim=32. Quantization scales calibrated
 
 ---
 
-## Phase 6 — DDR Weight Loading + FPGA Bring-up ✅
+## Phase 6 — DDR Weight Loading + FPGA Bring-up
 
 **Goal:** Load real ViT-Tiny INT8 weights from DDR and run one block on physical FPGA.
 
@@ -183,7 +186,7 @@ Config: seq_len=4, dim=16, n_heads=2, ffn_dim=32. Quantization scales calibrated
 
 ---
 
-## Phase 7 — Full ViT-Tiny Inference ✅
+## Phase 7 — Full ViT-Tiny Inference
 
 **Goal:** Load real ViT-Tiny weights (5.7M INT8 params) from DDR and classify a test image.
 
@@ -198,7 +201,7 @@ This is the **main paper result**: first full transformer forward pass on PULPen
 
 ---
 
-## Phase 8 — Optimizations & Architecture Choices 🔲  *next*
+## Phase 8 — Optimizations & Architecture Choices (next)
 
 These are independent improvements that can be taken in any order after Phase 7 runs.
 Each has a concrete implementation path and a measurable impact.
@@ -280,7 +283,7 @@ Each has a concrete implementation path and a measurable impact.
 
 ---
 
-### 8.8 Flash Attention: Extend to Causal / Masked ✅ Partial
+### 8.8 Flash Attention: Extend to Causal / Masked (partial)
 
 **What:** The current `tr_flash_attn_query` implements full bidirectional attention (all tokens attend to all). For autoregressive (causal) models, only the past tokens are attended to.
 
@@ -359,8 +362,8 @@ This is a long-term research direction; the current single-core design is the ba
 
 ## Repository Structure
 
-See the root [README.md](../README.md#what-is-in-this-repository) for the
-top-level layout, [tools/README.md](../tools/README.md) for the host-side
+See the root [README.md](../../README.md) for the
+top-level layout, [tools/README.md](../../tools/README.md) for the host-side
 Python tree, and [apps/README.md](apps/README.md) for the full app list —
 kept there instead of duplicated here to avoid drift.
 

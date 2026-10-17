@@ -359,7 +359,7 @@ def socStartFgetHexF(file_id, num_bytes , buf_addr) :
             # TIME_LIMIT_SECONDS budget (see the main loop below) -- a full
             # weight reload (~15-20 min) would otherwise exceed a timeout
             # sized for inference alone and get killed mid-load, forcing a
-            # retry that never makes progress (see docs/known_issues.md).
+            # retry that never makes progress (see docs/platform/known_issues.md).
             pySh.ddr_load_total_time += time.time() - pySh.ddr_load_t0
             pySh.ddr_load_t0 = None   # reset for the next load
     except Exception :

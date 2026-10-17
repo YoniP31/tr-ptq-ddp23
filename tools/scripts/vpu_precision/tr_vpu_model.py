@@ -160,7 +160,7 @@ def silu_exact(x_real):
     (alpha ~1.5-1.6875, piecewise), per tr_swiglu.sv's own header comment
     ("Passes 0-2 are identical to tr_gelu"). Comparing silu_model()'s output
     against THIS reference is what quantifies that gap -- continuous-math
-    RMSE ~0.095, max ~0.16 over |x|<6 (see docs/llama_fpga_plan.md)."""
+    RMSE ~0.095, max ~0.16 over |x|<6 (see docs/llama/overview.md)."""
     return x_real / (1.0 + math.exp(-x_real))
 
 

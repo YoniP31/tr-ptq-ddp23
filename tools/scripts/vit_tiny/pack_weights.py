@@ -100,7 +100,7 @@ def pack() -> None:
     emit("W_head",     _load("head_W"))                  # (1000, 192)
 
     # Final LayerNorm affine params + patch-embed bias -- float32, computed in
-    # software (RISC-V core), not the XBOX HW sequencer. See docs/known_issues.md.
+    # software (RISC-V core), not the XBOX HW sequencer. See docs/platform/known_issues.md.
     emit("norm_weight", _load_float("norm_weight"))      # (192,) f32
     emit("norm_bias",   _load_float("norm_bias"))        # (192,) f32
     emit("patch_b",     _load_float("patch_b"))          # (192,) f32
@@ -116,7 +116,7 @@ def pack() -> None:
         emit(f"W_down_{i}", _load(f"layer_{i}_W_down")) # (192, 768)
 
         # Per-block LayerNorm affine params + linear biases -- float32,
-        # computed in software (RISC-V core). See docs/known_issues.md.
+        # computed in software (RISC-V core). See docs/platform/known_issues.md.
         emit(f"norm1_w_{i}", _load_float(f"layer_{i}_norm1_weight"))  # (192,) f32
         emit(f"norm1_b_{i}", _load_float(f"layer_{i}_norm1_bias"))    # (192,) f32
         emit(f"norm2_w_{i}", _load_float(f"layer_{i}_norm2_weight"))  # (192,) f32

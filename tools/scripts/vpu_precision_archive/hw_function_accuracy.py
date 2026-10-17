@@ -3,7 +3,7 @@
 tools/scripts/vpu_precision_archive/hw_function_accuracy.py — numerical accuracy of the
 fixed-point hardware/firmware primitives (gelu_hw, softmax_row, softmax_hw,
 rmsnorm_hw) against exact float golden references, independent of the
-ViT-Tiny end-to-end pipeline. See docs/vit_inference_completion_plan.md for
+ViT-Tiny end-to-end pipeline. See docs/vit/accuracy-findings.md for
 how this fits into the broader investigation, and the ISCAS paper-support
 writeup for how these CSVs are used.
 
@@ -35,7 +35,7 @@ accuracy:
     resolution instead.
   - rmsnorm_hw: per-8-group Sigma x^2 -- the parameter governing numerical
     validity (see known_issues.md and the RMSNorm finding in
-    docs/vit_inference_completion_plan.md).
+    docs/vit/accuracy-findings.md).
 
 Usage:
   python3 tools/scripts/vpu_precision_archive/hw_function_accuracy.py --csv-dir out/
@@ -128,7 +128,7 @@ def softmax_row_sweep(spreads=(1, 2, 3, 5, 8, 10, 12, 15, 18, 20, 25, 30, 40, 60
     n=197 is ViT-Tiny's real seq_len (CLS + 14x14 patches); 8 and 32 are the
     two "others" requested for contrast. Measured real operating spread
     (from actual ViT-Tiny Q/K, properly 1/sqrt(head_dim)-scaled): ~5-10 nats
-    -- see docs/vit_inference_completion_plan.md. Sweep covers 1-180 nats,
+    -- see docs/vit/accuracy-findings.md. Sweep covers 1-180 nats,
     i.e. down to well below and up past 1 decade beyond that range and past
     the 18-nat cutoff.
     """
@@ -337,7 +337,7 @@ def rmsnorm_sweep(sumsq_targets=None, n_trials=400, seed=0, hw_fn=None):
     ViT-Tiny -- see Section 3) operating max. The documented floor is
     ~3000 (known_issues.md); ViT-Tiny's own activations, IF routed through
     rmsnorm_hw, measure median Sigma x^2 ~13584 (see
-    docs/vit_inference_completion_plan.md) -- used here as the stand-in
+    docs/vit/accuracy-findings.md) -- used here as the stand-in
     "operating max" since no real RMSNorm-normalized checkpoint is
     available (Section 3).
 

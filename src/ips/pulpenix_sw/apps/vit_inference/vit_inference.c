@@ -384,7 +384,7 @@ int main(void)
                               VIT_DIM, VIT_PATCH_PIXELS,
                               PATCH_MULT, PATCH_SHIFT);
                 /* Bias-add (software, RISC-V core) -- previously omitted
-                 * entirely, see docs/known_issues.md. Streamed from DDR
+                 * entirely, see docs/platform/known_issues.md. Streamed from DDR
                  * (not preloaded) to keep this app's added TCDM footprint
                  * small -- see tr_vit_block_ddr's TCDM budget note. */
                 tr_sw_add_bias_ddr(&X(tok, 0), DDR_ADDR_PATCH_B, VIT_DIM, OP_SCALE_PATCH_EMBED);
@@ -503,13 +503,13 @@ int main(void)
          * pretrained head's weights were trained expecting real-LayerNorm-
          * normalized input (mean-subtract, variance-normalize, learned
          * affine); the HW RMSNorm-per-8-group primitive has neither and was
-         * measured to collapse accuracy to 0% (docs/known_issues.md).
+         * measured to collapse accuracy to 0% (docs/platform/known_issues.md).
          *
          * W_head is used as-is (int8, not dequantized): scaling every
          * class's accumulator by the same positive constant (the missing
          * weight_scale) does not change the argmax. W_head's bias is not yet
          * added here (a per-class additive term, unlike the uniform-scalar
-         * weight case) — a known simplification, see docs/known_issues.md. */
+         * weight case) — a known simplification, see docs/platform/known_issues.md. */
         {
             float norm_scale = LN_SCALE_FINAL_NORM;
             _ddr_read((void *)norm_w, DDR_ADDR_NORM_WEIGHT, VIT_DIM);

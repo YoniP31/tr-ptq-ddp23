@@ -77,13 +77,13 @@ class VitTinyWeights:
     norm_bias:   np.ndarray = None   # (dim,) final LayerNorm affine shift
 
     # Per-block LayerNorm affine params (real LayerNorm, not the RMSNorm
-    # approximation -- see docs/known_issues.md). n_layers × (dim,) each.
+    # approximation -- see docs/platform/known_issues.md). n_layers × (dim,) each.
     norm1_weight: List[np.ndarray] = None   # pre-attention norm
     norm1_bias:   List[np.ndarray] = None
     norm2_weight: List[np.ndarray] = None   # pre-FFN norm
     norm2_bias:   List[np.ndarray] = None
 
-    # Linear-layer biases, previously omitted entirely (see docs/known_issues.md).
+    # Linear-layer biases, previously omitted entirely (see docs/platform/known_issues.md).
     b_Q:    List[np.ndarray] = None   # n_layers × (dim,)
     b_K:    List[np.ndarray] = None
     b_V:    List[np.ndarray] = None
@@ -278,7 +278,7 @@ def _layernorm_vec(x: np.ndarray, weight: np.ndarray, bias: np.ndarray,
     normalize, learned per-channel affine. This is what the pretrained
     checkpoint actually uses at every norm point (norm1/norm2/norm) -- NOT
     the RMSNorm-per-8-group approximation, which was found to collapse
-    accuracy to 0% (see docs/known_issues.md). Computed in software (host/
+    accuracy to 0% (see docs/platform/known_issues.md). Computed in software (host/
     RISC-V), not the XBOX HW sequencer -- see forward_int8."""
     m = x.mean()
     v = x.var()
@@ -351,7 +351,7 @@ def forward_float(img_uint8: np.ndarray,
     # Final LayerNorm (standard ViT applies one before the head; the
     # pretrained head's weights were trained expecting normalized input --
     # omitting this was measured to collapse accuracy to 0/15 on real
-    # labeled images, see docs/known_issues.md). Real LayerNorm, not the
+    # labeled images, see docs/platform/known_issues.md). Real LayerNorm, not the
     # RMSNorm approximation used at the per-block norm points: RMSNorm has
     # no mean-subtraction or learned affine scale/bias, and empirically
     # that's NOT a good enough approximation.
@@ -366,7 +366,7 @@ def forward_float(img_uint8: np.ndarray,
 class VitTinyScales:
     """Per-layer INT8 requantizer scales. Lists have n_layers elements.
 
-    Per docs/vit_inference_completion_plan.md's root-cause finding (a single
+    Per docs/vit/accuracy-findings.md's root-cause finding (a single
     per-tensor scale for a whole activation tensor was the dominant cause of
     0% top-1; per-channel matches the validated 84% oracle),
     patch/proj/oproj/ffn_gate/ffn_down's mult/shift/op-scale are now
@@ -394,7 +394,7 @@ class VitTinyScales:
     # mismatch) through the exact same flash_attn_query + calibrated
     # score/attn scales gave 0.95 correlation with float attention output;
     # the shared-per-channel version gave 0.05. See
-    # docs/vit_inference_completion_plan.md.
+    # docs/vit/accuracy-findings.md.
     projQ_mult:  List[object] = field(default_factory=lambda: [1]*12)
     projQ_shift: List[object] = field(default_factory=lambda: [14]*12)
     projK_mult:  List[object] = field(default_factory=lambda: [1]*12)
@@ -436,7 +436,7 @@ class VitTinyScales:
     # Scalar scale Q/K must be rescaled to (dequant their real per-channel
     # proj_scale, requant to this) right before the attention score dot
     # product -- the "attention score" exception from
-    # docs/vit_inference_completion_plan.md (the dot product contracts over
+    # docs/vit/accuracy-findings.md (the dot product contracts over
     # head_dim, Q/K's channel axis). See calibrate_vit_tiny.py's
     # _derive_score_scales. Defaults to 1.0 (a no-op-ish fallback) only for
     # an un-calibrated VitTinyScales(); real callers must populate these from
@@ -467,7 +467,7 @@ def _layernorm_int8(x_int8_row: np.ndarray, weight: np.ndarray, bias: np.ndarray
     matmul's calibration assumed).
 
     in_scale: the residual stream's scale, if it is PER-CHANNEL rather than a
-    single shared scalar (see docs/vit_inference_completion_plan.md -- the
+    single shared scalar (see docs/vit/accuracy-findings.md -- the
     residual stream now carries the per-channel scale of whichever op last
     wrote it, e.g. oproj_scale/fc2_scale). The invariance above does NOT hold
     per-channel (x'[d] = c[d]*x[d] with a DIFFERENT c per channel skews
@@ -483,7 +483,7 @@ def _layernorm_int8(x_int8_row: np.ndarray, weight: np.ndarray, bias: np.ndarray
     This mirrors what should run on the RISC-V core (not the XBOX HW
     sequencer): the HW only has an RMSNorm-per-8-group primitive, which was
     measured to collapse accuracy to 0% for this checkpoint's actual weights
-    -- see docs/known_issues.md.
+    -- see docs/platform/known_issues.md.
     """
     if in_scale is None:
         x = x_int8_row.astype(np.float64)
@@ -509,7 +509,7 @@ def _rescale_to(x_i8: np.ndarray, in_scale, out_scale) -> np.ndarray:
     """Dequantize x_i8 with in_scale (scalar or per-channel) then requantize
     to out_scale (which may use a different, e.g. scalar, scale) -- rescales
     an activation across a scale-CHANGING boundary. Used for the two
-    "exceptions" in docs/vit_inference_completion_plan.md: an op's output is
+    "exceptions" in docs/vit/accuracy-findings.md: an op's output is
     per-channel (in_scale), but its very next use contracts over the channel
     axis (the attention score dot product specifically; linear-projection
     inputs are handled by never leaving the scalar ln1/ln2 domain in the
@@ -526,7 +526,7 @@ def _add_residual_pc(a_i8: np.ndarray, a_scale, b_i8: np.ndarray, b_scale,
     this case via dequant(a_scale) + dequant(b_scale) -> requant(out_scale).
 
     Needed once the residual stream and each op's output use their own
-    per-channel scale (see docs/vit_inference_completion_plan.md): a plain
+    per-channel scale (see docs/vit/accuracy-findings.md): a plain
     raw-int8 saturating_add is only valid when both operands already share
     one scale (as pos_embed/cls_token were fixed to share patch_scale, see
     fix_pos_embed_cls_scale) -- here they generally don't, so this always
@@ -552,7 +552,7 @@ def _vit_block_int8(x: np.ndarray, x_scale, weights: "VitTinyWeights", scales: "
     is fc2_scale[i], the new current residual-stream scale.
 
     Per-channel activation scales (per
-    docs/vit_inference_completion_plan.md's root-cause finding) now apply
+    docs/vit/accuracy-findings.md's root-cause finding) now apply
     EVERYWHERE except the two "exceptions": right before a matmul that
     contracts over the channel axis (every linear projection's activation
     input, and the attention score Q.K dot product), an op's output is
@@ -725,7 +725,7 @@ def forward_int8(img_uint8: np.ndarray,
 
     # 12 encoder blocks. Per-block norms are computed in SOFTWARE (real
     # LayerNorm, not the HW RMSNorm primitive) -- see _layernorm_int8 and
-    # docs/known_issues.md. Everything else (matmuls, attention, GELU) still
+    # docs/platform/known_issues.md. Everything else (matmuls, attention, GELU) still
     # runs through the RTL-verified HW models (matmul_q, flash_attn_query,
     # gelu_hw, quant).
     for i in range(cfg.n_layers):
@@ -755,7 +755,7 @@ def forward_int8(img_uint8: np.ndarray,
     # with the other weight matrices), dequantize it first -- using it
     # directly as if it were already float silently inflates every logit by
     # ~(127/weight_scale), which used to swamp the real signal even after
-    # every other fix (docs/known_issues.md).
+    # every other fix (docs/platform/known_issues.md).
     W_head = weights.W_head
     if np.asarray(W_head).dtype == np.int8:
         import importlib.util
@@ -773,7 +773,7 @@ def forward_int8(img_uint8: np.ndarray,
 #
 # forward_int8()/_vit_block_int8() above PERSIST the residual stream x as a
 # raw int8 array (+ scale) across every op and every block. Investigation
-# (docs/vit_inference_completion_plan.md) found this is what actually breaks
+# (docs/vit/accuracy-findings.md) found this is what actually breaks
 # attention: each op's own int8 quantization is individually fine (matches a
 # validated external BERT/GLUE int8-softmax+int8-GELU reference), but
 # persisting x in low precision lets every layer's error compound into the

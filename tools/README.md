@@ -7,11 +7,13 @@ headers, test vectors, and DDR weight images that the firmware apps consume.
 tools/
 ├── infra/                 shared library: quantization (quant.py), C emission (emit.py),
 │                          compiled hardware-model wrapper (tr_math_hw.py)
-├── models/                INT8 reference models in NumPy (rmsnorm, flash_attn, vit_block, vit_tiny)
+├── models/                INT8 reference models in NumPy (rmsnorm, flash_attn, vit_block, vit_tiny) and the
+│                          Llama VPU reference (vpu_ops, vpu_softmax_attn, llama32_1b)
 ├── scripts/
 │   ├── vit_tiny/          ViT-Tiny inference weight pipeline      → vit_inference app
 │   ├── vit_accuracy/      ViT-Tiny INT8 accuracy investigation    (diagnostics, not part of the build)
 │   ├── testgen/           per-unit-test stimulus generators       → *_test apps
+│   ├── llama32_1b/        Llama-3.2-1B study: activation capture, ablation, end-to-end check, golden vectors
 │   ├── vpu_precision/     tr_nonlinear_vpu numerical model, frozen constants, error tables
 │   └── vpu_precision_archive/   earlier VPU precision analysis rounds (v1-v4), frozen for provenance
 ├── data/                  generated outputs (mostly git-ignored — see data/README.md)
@@ -66,13 +68,13 @@ tools/scripts/vit_tiny/prepare_vit_weights.sh          # steps 3–4 (weights al
 tools/scripts/vit_tiny/prepare_vit_weights.sh --full   # steps 1–4 (re-export + re-calibrate; needs PyTorch)
 ```
 
-See [`../docs/apps/vit_inference.md`](../docs/apps/vit_inference.md) for how the firmware
+See [`../docs/vit/apps/vit_inference.md`](../docs/vit/apps/vit_inference.md) for how the firmware
 consumes these and the DDR addressing details.
 
 ### `scripts/vit_accuracy/` — why was ViT-Tiny INT8 accuracy 0%, and what fixes it
 
 Investigation scripts, not part of the build. They share loaders through `_common.py`
-and are described in `docs/vit_inference_completion_plan.md`.
+and are described in [`../docs/vit/accuracy-findings.md`](../docs/vit/accuracy-findings.md).
 
 | Script | Question it answers |
 |--------|---------------------|
@@ -108,6 +110,23 @@ import `tr_vpu_model.py` from here. `vpu_precision_archive/` holds the earlier a
 rounds (`precision_sweep`, `precision_analysis`, `_v2`-`_v4`, `hw_function_accuracy`,
 `gelu_retune_experiment`, `gen_post_rtl_error_table`); their outputs are regenerable
 into an ignored `out/` there.
+
+---
+
+### `scripts/llama32_1b/` and the Llama models: Llama-3.2-1B on the VPU
+
+The Python reference of the VPU datapath (`models/vpu_ops.py`) and the study scripts. Usage, reproduction commands
+and results: [`../docs/llama/accuracy-study.md`](../docs/llama/accuracy-study.md); the golden vectors for a port:
+[`../docs/llama/handoff.md`](../docs/llama/handoff.md).
+
+| Script | Purpose |
+|---|---|
+| `gather_activations.py` | capture real activations once (cache is git-ignored) |
+| `ablate.py` | operator-level knob ablation |
+| `stage_ablation.py` | replace one pipeline stage by exact float |
+| `e2e_eval.py` | 16-layer logit check against fp16 |
+| `swiglu_gain_study.py` | SwiGLU row-gain realizations |
+| `export_golden.py` | golden vectors and tables for a port |
 
 ---
 

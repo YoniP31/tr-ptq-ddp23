@@ -1,5 +1,5 @@
 """tools/models/vpu_ops.py -- RMSNorm, SwiGLU and softmax-attention as models of ONE shared VPU datapath, driven by a
-small Knobs record. This is the reference the CUDA port should follow (docs/llama_hw_summary.md).
+small Knobs record. This is the reference the CUDA port should follow (docs/llama/hardware-spec.md).
 
 Sharing is structural: every operator calls the same ln_unit(); there is no per-operator ln. The exp backbone is the
 existing tr_vpu_model one. Operators are plain integer pipelines; each knob is visible where it is used.

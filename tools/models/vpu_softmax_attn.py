@@ -2,7 +2,7 @@
 VPU's fixed N=8 softmax primitive (SM_P1..SM_P4, tr_math_model.hpp softmax_hw_model_ex),
 orchestrated by a CPU as a flash-style tiled/online softmax.
 
-Division of labour modelled here (docs/llama_fpga_plan.md §10):
+Division of labour modelled here (docs/llama/overview.md):
   hardware (bit-exact):  per 8-key tile: max, sum exp(x-max), ln(S), probs Q0.8 uint8, and z = max+ln(S) (int8, Q4.4)
   CPU / controller:      QK^T accumulate (int32), row-max subtraction, requantize scores to Q4.4 int8,
                          cross-tile logsumexp of the tile z values, tile rescale, P.V accumulate.
@@ -71,7 +71,7 @@ def attention_vpu(Q: np.ndarray, K: np.ndarray, V: np.ndarray, qkv_quant=True, s
                   softmax="vpu", tile_skip=True, renormalize=False, static_scales=None, return_probs=False,
                   ln16=None):
     """Causal GQA attention with the softmax on the VPU's N=8 primitive; every stage is switchable
-    so each approximation can be ablated against exact float (docs/llama_fpga_plan.md §10).
+    so each approximation can be ablated against exact float (docs/llama/overview.md).
 
     qkv_quant   : per-head int8 Q/K/V (scores then accumulate exactly in int; static_scales=(sq,sk,sv) arrays
                   of per-head scales, else dynamic max over the sequence).

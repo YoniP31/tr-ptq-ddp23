@@ -35,4 +35,4 @@ Global tensor-lib flags: `TR_SCALAR_FALLBACK` (software path) via
 ```bash
 python3 tools/scripts/testgen/compare.py vit_block <sim_log>
 ```
-See [../../tools/README.md](../../tools/README.md) for the testgen scripts.
+See [../../tools/README.md](../../../tools/README.md) for the testgen scripts.

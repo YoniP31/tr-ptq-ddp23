@@ -20,7 +20,7 @@
 // diff'd element-by-element against the RTL-verified reference model
 // (tools/infra/tr_math_hw.py) instead of the [:4]-sample TR_VIT_DEBUG gives.
 // Scoped to stages that don't need other tokens' data (no attention output
-// yet) -- see docs/known_issues.md for why (attention needs all-token K/V,
+// yet) -- see docs/platform/known_issues.md for why (attention needs all-token K/V,
 // too much to dump in one pass; this narrows the search before going there).
 // TR_DEBUG_TOKEN selects which token (default 1 = first real image patch;
 // token 0 = CLS, doesn't depend on the image).
@@ -836,7 +836,7 @@ static float _rsqrtf(float x)
 // has an RMSNorm-per-8-group primitive (tr_rmsnorm, no mean-subtraction, no
 // learned affine weight/bias), which was measured to collapse real-image
 // classification accuracy to 0% for this checkpoint's actual weights (the
-// checkpoint uses real LayerNorm at every norm point). See docs/known_issues.md
+// checkpoint uses real LayerNorm at every norm point). See docs/platform/known_issues.md
 // and tools/models/vit_tiny.py's _layernorm_int8/_add_bias_int8, which this
 // mirrors bit-for-bit (same float math, same round-half-away-from-zero
 // requantization).
@@ -899,7 +899,7 @@ static inline void _ddr_read_f32(float *dst, uint32_t ddr_addr, int n)
 // switched to a one-load-per-block resident buffer after this being called
 // once per TOKEN (not per block) turned out to add ~30-50k extra UART DDR
 // round-trips over a 12-block run -- a ~5x real-hardware slowdown for what
-// was meant to be a memory-footprint optimization (docs/known_issues.md).
+// was meant to be a memory-footprint optimization (docs/platform/known_issues.md).
 // Chunk size is a STACK buffer (freed on return), so it doesn't compete with
 // the tight static .bss budget the way a resident array would -- widened to
 // cut round-trip count without that risk.
@@ -989,7 +989,7 @@ void tr_vit_block_ddr(int8_t *x,
     // from DDR on every use to save TCDM, which technically fit but was
     // ruinously slow: K/V alone re-fetched the same 768 B ~28,000 times over
     // a 12-block run via UART, turning a ~100s inference into ~530s on real
-    // hardware; see docs/known_issues.md). W_gate's bias is the one exception
+    // hardware; see docs/platform/known_issues.md). W_gate's bias is the one exception
     // still streamed per-tile (tr_sw_add_bias_ddr) since it's only called a
     // handful of times per block (once per FFN token-tile, not per-token) and
     // keeping its full 768-float array resident isn't worth the TCDM cost.

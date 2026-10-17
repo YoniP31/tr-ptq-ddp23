@@ -1,5 +1,7 @@
 # FPGA Synthesis & Bring-up
 
+Scope: Quartus synthesis and board bring-up on the Cyclone IV (not the 65 nm ASIC flow, which lives in the TR-PTQ synthesis branch). Status: current.
+
 Take the design from RTL to a running bitstream on the board.
 
 > **Board:** Cyclone IV E — EP4CE115F23I7, Quartus Prime 21.1 Lite.
@@ -8,10 +10,10 @@ Take the design from RTL to a running bitstream on the board.
 > Windows laptop the board is attached to. Simulation stays on Linux; both share
 > this one repo.
 
-The Quartus project lives in [`fpga/`](../fpga/) and references the live RTL/app
+The Quartus project lives in [`fpga/`](../../fpga/) and references the live RTL/app
 sources directly (`../../src/ips/…`) — editing RTL or an app updates sim **and**
 FPGA. One-time Windows prerequisites (Quartus, Git, Python+pyserial, the Windows
-GCC toolchain) are in [`fpga/README.md`](../fpga/README.md).
+GCC toolchain) are in [`fpga/README.md`](../../fpga/README.md).
 
 ---
 
@@ -36,7 +38,7 @@ Before any command, activate the PowerShell commands once per shell:
 ## Flow
 
 ### 1. Regenerate the source list — only if accelerator RTL changed
-The Quartus `.qsf` RTL list is generated from [`src/ips/xbox/xbox.f`](../src/ips/xbox/xbox.f)
+The Quartus `.qsf` RTL list is generated from [`src/ips/xbox/xbox.f`](../../src/ips/xbox/xbox.f)
 (the same file the simulator uses). After adding/removing an RTL file in `xbox.f`:
 
 ```powershell

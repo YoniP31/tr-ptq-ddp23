@@ -73,7 +73,7 @@ def export(cfg: VitTinyCfg = VIT_TINY_CFG) -> None:
 
     # Final LayerNorm affine params + all linear biases -- float-only
     # (computed in software around the HW matmuls, see forward_int8/
-    # docs/known_issues.md); not part of the int8 weight set.
+    # docs/platform/known_issues.md); not part of the int8 weight set.
     np.save(os.path.join(float_dir, "norm_weight.npy"), weights.norm_weight)
     np.save(os.path.join(float_dir, "norm_bias.npy"),   weights.norm_bias)
     np.save(os.path.join(float_dir, "patch_b.npy"), weights.b_patch)

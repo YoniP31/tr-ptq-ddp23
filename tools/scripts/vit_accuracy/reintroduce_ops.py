@@ -156,7 +156,7 @@ def _rmsnorm_real(x_rows, weight, bias, sumsq_log=None, use_fixed=None):
     the actual deployed-hardware primitive -- currently NOT used by
     forward_int8() at all (see vit_tiny.py's "Per-block norms are computed in
     SOFTWARE (real LayerNorm, not the HW RMSNorm primitive)" and
-    docs/known_issues.md: it was already measured to collapse this
+    docs/platform/known_issues.md: it was already measured to collapse this
     checkpoint's accuracy to 0%, because Σx² per 8-group needs to clear ~3000
     for the hardware's log/exp backbone to stay numerically valid). This
     re-tests that finding on the per-channel foundation, which gives each
@@ -212,7 +212,7 @@ def _block(x, wf, w8, wscale, cfg, i, rt, real_gelu, real_attn, real_av, real_sc
             # matmul, avoiding the conflict entirely -- confirmed to fully
             # recover accuracy for the analogous score case (80.0% vs 63.3%
             # for the naive mixed-scale version, at n=30 -- see
-            # docs/vit_inference_completion_plan.md).
+            # docs/vit/accuracy-findings.md).
             scale_in_pt = max(np.max(np.abs(in_val)), 1e-8) / 127.0
             in_i8 = np.clip(np.round(in_val / scale_in_pt), -127, 127).astype(np.int8)
             acc = in_i8.astype(np.int32) @ W_i8.T.astype(np.int32)
@@ -312,7 +312,7 @@ def _block(x, wf, w8, wscale, cfg, i, rt, real_gelu, real_attn, real_av, real_sc
             # harness (a missing 1/sqrt(head_dim) attention-scaling factor)
             # was found and corrected: 24/30 (80.0%) vs the naive mixed-scale
             # version's 19/30 (63.3%) at n=30 -- matches/exceeds the float
-            # baseline. See docs/vit_inference_completion_plan.md. (An
+            # baseline. See docs/vit/accuracy-findings.md. (An
             # earlier, pre-bugfix run of this branch wrongly looked worse
             # than naive -- that was the harness bug, not a property of this
             # approach.)
@@ -350,7 +350,7 @@ def _block(x, wf, w8, wscale, cfg, i, rt, real_gelu, real_attn, real_av, real_sc
                     # +-127 range, pushing ~99% of keys past the 18-nat
                     # cutoff into hard zero and collapsing softmax to
                     # near-single-key attention -- see
-                    # docs/vit_inference_completion_plan.md.
+                    # docs/vit/accuracy-findings.md.
                     scores_sm_i8 = np.clip(np.round(scores_f), -127, 127).astype(np.int8)
                     attn_i8 = np.stack([softmax_row(scores_sm_i8[q]) for q in range(seq_len)])
                     attn = attn_i8.astype(np.float64) / 127.0

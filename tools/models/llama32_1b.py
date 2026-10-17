@@ -1,5 +1,5 @@
 """tools/models/llama32_1b.py -- Llama-3.2-1B-Instruct golden model, built up
-incrementally per docs/llama_fpga_plan.md (one hardware-emulation function
+incrementally per docs/llama/overview.md (one hardware-emulation function
 introduced and validated against the fp16 checkpoint at a time, same
 methodology as vit_tiny.py).
 
@@ -9,7 +9,7 @@ functions yet -- establishes ground-truth input for every later step.
 Dependencies: `tokenizers` (pip-installed this session; not present by
 default -- see tools/data/llama32_1b/hf_checkpoints/README or ask if missing).
 Weights live in tools/data/llama32_1b/hf_checkpoints/{fp16,int8_w8a8}/
-(downloaded separately, not committed to git -- see docs/llama_fpga_plan.md).
+(downloaded separately, not committed to git -- see docs/llama/overview.md).
 """
 import math
 import os
@@ -33,13 +33,13 @@ from models.flash_attn import FlashAttnCfg, flash_attn_query  # noqa: E402
 # SwiGLU's SiLU stage is NOT scale-invariant (unlike RMSNorm) -- its
 # nonlinearity is baked into a fixed Q4.4 domain (real range +-7.9375), so
 # the gate-proj input MUST be quantized at exactly this scale, not a free
-# oracle scale. Checked first (docs/llama_fpga_plan.md §5 Step 2): this
+# oracle scale. Checked first (docs/llama/overview.md Step 2): this
 # model's real gate_proj output fits comfortably within that range (100%
 # within +-7.9 across the tokens tested, max absmax 6.97) -- no
 # RMSNorm-width-style surprise here.
 SWIGLU_Q44_SCALE = 1.0 / 16.0
 
-# From config.json -- see docs/llama_fpga_plan.md §1.
+# From config.json -- see docs/llama/overview.md
 HIDDEN_SIZE = 2048
 INTERMEDIATE_SIZE = 8192
 N_LAYERS = 16
@@ -60,7 +60,7 @@ BOS_TOKEN_ID = 128000  # <|begin_of_text|> -- see EXACT_TOKEN_IDS below
 # is the same every single time) and whose RMSNorm lands in the sign-guarded
 # "growth" branch's coarser reciprocal approximation due to extreme outlier
 # kurtosis (measured: 198.8 vs ~3 for ordinary content tokens) -- cheap fix
-# from docs/llama_fpga_plan.md §8: compute these in exact float once instead
+# from docs/llama/overview.md: compute these in exact float once instead
 # of through the approximate hardware pipeline every time. Confirmed this
 # matters beyond RMSNorm alone: some attention heads are strong BOS
 # "attention-sink" heads (measured up to 99.3% softmax weight on position 0),
@@ -145,7 +145,7 @@ def rmsnorm_hw_wide(x_real: np.ndarray, weight: np.ndarray, frac_w: int = 4) -> 
     Real hardware would need this as a genuine RTL change (an extra
     configurable pre-shift before the ln call) to run this width in one
     opcode -- not how RM_P1..P4 is built today. See
-    docs/llama_fpga_plan.md.
+    docs/llama/overview.md.
 
     One real, separate limitation this does NOT fix: when mean(x^2) < 1
     (the "growth" regime, needing the sign-guarded reciprocal-of-exp
@@ -185,7 +185,7 @@ def rmsnorm_hw_wide(x_real: np.ndarray, weight: np.ndarray, frac_w: int = 4) -> 
 def ln_eval_fix1(xq: int, bits: int, out_bits: int) -> int:
     """tr_vpu_model.ln_eval with the x0.6875 multiply realized as ONE rounded
     multiply-shift ((k*11+8)>>4) instead of three independently floored shifts
-    (docs/llama_fpga_plan.md §5, "Two software fixes")."""
+    (docs/llama/overview.md)."""
     if xq <= 0:
         return 0
     msb = xq.bit_length() - 1
@@ -204,7 +204,7 @@ def ln_eval_fix1(xq: int, bits: int, out_bits: int) -> int:
 def rmsnorm_hw_wide_v2(x_real: np.ndarray, weight: np.ndarray, frac_w: int = 4,
                         mean_extra_bits: int = 3, anchor_q_bits: int = 8,
                         w_mac: int = 16) -> np.ndarray:
-    """rmsnorm_hw_wide with the fixes found by docs/llama_fpga_plan.md §8's
+    """rmsnorm_hw_wide with the fixes found by docs/llama/overview.md's
     RMSNorm study (real-data median rel-RMSE 23.7% -> ~4.4%, floor 2.1%):
 
     1. DYNAMIC OUTPUT SHIFT (the big one). The old output was Q4.4 int8,
@@ -263,7 +263,7 @@ def quantize_weight_per_row(W: np.ndarray, n_bits: int = 127):
     """Per-output-row (per-channel) INT8 weight quantization -- the
     convention validated on ViT-Tiny's Q/K/V projections (a single
     per-tensor scale was the dominant cause of forward_int8() scoring 0%
-    top-1; see docs/vit_inference_completion_plan.md)."""
+    top-1; see docs/vit/accuracy-findings.md)."""
     row_scale = np.max(np.abs(W), axis=1) / n_bits
     row_scale[row_scale == 0] = 1.0
     W_i8 = np.clip(np.round(W / row_scale[:, None]), -128, 127).astype(np.int8)
@@ -286,7 +286,7 @@ def linear_hw(x_real: np.ndarray, W_real: np.ndarray, out_scale: float, x_scale:
     pick one itself. For now (software PoC, pre-calibration) callers use
     an oracle scale derived from the float reference, to isolate "is the
     matmul primitive composition correct" from "is the calibration good"
-    (real calibration is docs/llama_fpga_plan.md §5 Step 5).
+    (real calibration is docs/llama/overview.md Step 5).
     """
     W_i8, w_row_scale = quantize_weight_per_row(W_real)
     x_scale = x_scale if x_scale is not None else np.max(np.abs(x_real)) / 127.0
@@ -353,7 +353,7 @@ def per_head_scale(exact: np.ndarray, n_heads: int, axis_seq: int = 0) -> np.nda
     activation range (measured on real data: one KV head's K used only
     37.6% of the global max, another's V only 38.4% -- same
     per-tensor-vs-per-channel issue already found and fixed once this
-    session for ViT-Tiny's Q/K/V; see docs/llama_fpga_plan.md)."""
+    session for ViT-Tiny's Q/K/V; see docs/llama/overview.md)."""
     exact = exact.reshape(exact.shape[0], n_heads, HEAD_DIM)
     head_max = np.max(np.abs(exact), axis=(0, 2))
     return np.repeat(head_max, HEAD_DIM) / 127.0
@@ -425,13 +425,13 @@ def swiglu_ffn_hw(x_norm: np.ndarray, W_gate: np.ndarray, W_up: np.ndarray, W_do
     not assuming a formula).
 
     down_smooth_scale: if given, a SmoothQuant per-channel factor
-    (intermediate_size,) for down_proj's input (docs/llama_fpga_plan.md §5)
+    (intermediate_size,) for down_proj's input (docs/llama/overview.md)
     -- W_down passed in must already be pre-multiplied by this same factor
     by the caller (calibrate_llama.py's s_down), so this only needs to
     divide ffn_h_hw to complete the exact x'=x/s, W'=W*s identity. None
     (default) preserves the original, un-smoothed behavior exactly.
 
-    exact_silu: diagnostic ablation (docs/llama_fpga_plan.md §5 follow-up)
+    exact_silu: diagnostic ablation (docs/llama/overview.md follow-up)
     -- if True, compute the SiLU*up composition in true float
     (silu(gate_hw)*up_hw) instead of swiglu_hw_bestfit()'s int8
     approximation. gate_hw/up_hw are unchanged either way (still
@@ -461,7 +461,7 @@ def swiglu_ffn_hw(x_norm: np.ndarray, W_gate: np.ndarray, W_up: np.ndarray, W_do
 
 def _fit_ln_segments(n_segments: int):
     """Best-fit line per segment for ln(1+f), f in [0,1) (continuous fit; not yet
-    bit-width-constrained -- feasibility study, see docs/llama_fpga_plan.md §5)."""
+    bit-width-constrained -- feasibility study, see docs/llama/overview.md)."""
     edges = np.linspace(0.0, 1.0, n_segments + 1)
     return [np.polyfit(g, np.log1p(g), 1)
             for g in (np.linspace(edges[i], edges[i + 1], 2000, endpoint=False) for i in range(n_segments))]
@@ -517,7 +517,7 @@ def _silu_sigma_table(frac_w: int, ln_fn, gate_shift: int = 0) -> np.ndarray:
 
 def swiglu_hw_v2(gate_i8: np.ndarray, up_i8: np.ndarray, frac_w: int = 6, ln_fn=None,
                   dynamic_gain: bool = True, gate_shift: int = 0):
-    """SwiGLU with the fixes found by the SiLU study (docs/llama_fpga_plan.md §5):
+    """SwiGLU with the fixes found by the SiLU study (docs/llama/overview.md):
     sigmoid chain run at frac_w=6 (was 4), 2-segment ln, the gate-multiply kept
     wide (no early int8 quantization of silu(x)), and ONE requantization at the
     end with a per-token output gain 2^e (real = y_i8 * up_scale / 2^e), chosen
@@ -595,7 +595,7 @@ def transformer_block_hw(x_hw: np.ndarray, ids: list, w: dict) -> np.ndarray:
     layer's weights (load_layer_weights()).
 
     Calibration note: every out_scale here is an ORACLE scale (pre-
-    calibration, per docs/llama_fpga_plan.md §5 Step 5), but derived
+    calibration, per docs/llama/overview.md Step 5), but derived
     LOCALLY -- from the exact float computation applied to x_hw itself
     (this block's actual hw input), not from a separate all-exact reference
     model. This is the same convention validated in Step 6's single-block
@@ -661,7 +661,7 @@ def transformer_block_hw_calibrated(x_hw: np.ndarray, ids: list, w: dict, calib:
                                      exact_rmsnorm: bool = False, exact_silu: bool = False) -> np.ndarray:
     """Same block as transformer_block_hw, but using FIXED, precomputed
     calibration scales (calib, from tools/scripts/llama32_1b/calibrate_llama.py
-    -- docs/llama_fpga_plan.md §5 Step 5) instead of a local oracle re-derived
+    -- docs/llama/overview.md Step 5) instead of a local oracle re-derived
     from the exact float reference every call. This is the realistic/
     deployable path: no ground truth is needed at inference time, only at
     calibration time (same split ViT-Tiny's calibrate_vit_tiny.py makes
@@ -674,7 +674,7 @@ def transformer_block_hw_calibrated(x_hw: np.ndarray, ids: list, w: dict, calib:
     these are derived (percentile-based over a calibration prompt set, not
     a single oracle input).
 
-    SmoothQuant (docs/llama_fpga_plan.md §5's depth-collapse finding):
+    SmoothQuant (docs/llama/overview.md's depth-collapse finding):
     linear_hw()'s activation input is quantized with one PER-TENSOR dynamic
     scale, so a few large, consistent channels crush everything else's
     precision -- exactly what calibration alone (q/k/v/o/up/down_scale,
@@ -687,7 +687,7 @@ def transformer_block_hw_calibrated(x_hw: np.ndarray, ids: list, w: dict, calib:
 
     exact_rmsnorm / exact_silu: diagnostic ablation toggles (both default
     False, preserving the existing hardware-faithful behavior exactly) --
-    docs/llama_fpga_plan.md §5's follow-up: neither local-oracle nor real
+    docs/llama/overview.md's follow-up: neither local-oracle nor real
     (SmoothQuant+percentile) calibration fixed the depth-collapse, which
     points at plain round-to-nearest rounding, not scale choice. Before
     committing to a bigger fix (GPTQ-style compensation), pinpoint WHICH
@@ -765,7 +765,7 @@ def lm_head_hw(x_final_hw: np.ndarray, final_norm_weight: np.ndarray, embed_tabl
     the realistic/deployable path. If None (default), falls back to a
     local oracle derived from this call's own exact float logits (kept for
     the diagnostic oracle comparison already reported, see
-    docs/llama_fpga_plan.md §5 Step 2's chaining finding)."""
+    docs/llama/overview.md Step 2's chaining finding)."""
     x_norm = rmsnorm_pipeline(x_final_hw, final_norm_weight, token_id)
     if out_scale is None:
         logits_exact = x_norm @ embed_table.T
@@ -776,7 +776,7 @@ def lm_head_hw(x_final_hw: np.ndarray, final_norm_weight: np.ndarray, embed_tabl
 def load_w8a8_layer_weights(layer_idx: int, ckpt_dir: str = CKPT_W8A8) -> dict:
     """One transformer layer's weights from the production W8A8 checkpoint
     (RedHatAI/Llama-3.2-1B-Instruct-quantized.w8a8, SmoothQuant+GPTQ,
-    published 98.7% accuracy recovery vs. fp16 -- docs/llama_fpga_plan.md
+    published 98.7% accuracy recovery vs. fp16 -- docs/llama/overview.md
     §1) -- already-quantized per-channel int8 weights + their own scales,
     used AS-IS (no re-derivation, no calibration pass of our own needed).
     Confirmed via direct inspection of the safetensors (not assumed):
@@ -823,7 +823,7 @@ def linear_w8a8_hw(x_real: np.ndarray, W_i8: np.ndarray, w_row_scale: np.ndarray
     keeps activations in float/bf16 between Linear layers (no int8
     restaging of the OUTPUT -- that's specific to OUR hardware's
     int8-chained SRAM datapath between fixed-function ops, not part of how
-    a GPU/CPU int8 kernel is built). docs/llama_fpga_plan.md §5's
+    a GPU/CPU int8 kernel is built). docs/llama/overview.md's
     follow-up: this isolates "how much does swapping in OUR hardware's own
     nonlinear approximations cost" from "did we calibrate the linear ops
     correctly" -- the latter is now simply inherited from a
@@ -847,7 +847,7 @@ def transformer_block_w8a8_hw(x_hw: np.ndarray, ids: list, w: dict,
     (SmoothQuant+GPTQ-calibrated) int8 Linear weights as-is
     (load_w8a8_layer_weights() + linear_w8a8_hw()), with OUR hardware's
     nonlinear primitives (RMSNorm, SiLU) swapped in by default --
-    docs/llama_fpga_plan.md §5's follow-up, directly answering "how much
+    docs/llama/overview.md's follow-up, directly answering "how much
     does our hardware specifically cost, given an otherwise-accurate
     backbone" with our own calibration/SmoothQuant work removed from the
     picture entirely (§5's version of this question still had our own
@@ -870,7 +870,7 @@ def transformer_block_w8a8_hw(x_hw: np.ndarray, ids: list, w: dict,
     every activation quantization in this function) to feed
     swiglu_hw_bestfit's own int8 inputs. swiglu_fn: if given, called as
     swiglu_fn(gate_i8, up_i8) -> int8 instead of the default
-    swiglu_hw_bestfit -- lets a candidate fix (e.g. docs/llama_fpga_plan.md
+    swiglu_hw_bestfit -- lets a candidate fix (e.g. docs/llama/overview.md
     §5's ln_eval/output-precision fixes) be dropped in without touching
     this function's own control flow. Ignored when exact_silu=True.
 

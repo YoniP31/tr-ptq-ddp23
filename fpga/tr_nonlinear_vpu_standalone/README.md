@@ -4,7 +4,7 @@ Fits `tr_nonlinear_vpu` alone — not through the XBOX/pulpenix SoC in `../gen/`
 to get its true Fmax free of the host-clock ceiling. Same device/tool as the
 existing SoC fit (Cyclone IV E EP4CE115F23I7, Quartus Prime 21.1 Lite),
 Windows only (this repo is shared between Linux sim and Windows FPGA, same as
-the main [`fpga_synthesis.md`](../../docs/fpga_synthesis.md) flow).
+the main [`fpga_synthesis.md`](../../docs/platform/fpga_synthesis.md) flow).
 
 ## Run it
 

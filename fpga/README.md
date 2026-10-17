@@ -5,7 +5,7 @@ onto the **Altera Cyclone IV E (EP4CE115F23I7)** board. It used to live in a
 separate repo (`ddp23_pnx_fpga_win`); it now lives here so the FPGA build uses the
 **same RTL and the same C apps as simulation** — no stale copies.
 
-> Read [`../docs/fpga_synthesis.md`](../docs/fpga_synthesis.md) for the full
+> Read [`../docs/platform/fpga_synthesis.md`](../docs/platform/fpga_synthesis.md) for the full
 > conceptual guide (what gets synthesized, the pre-synth VQM, single-sourcing,
 > bring-up). This file is the **Windows command quick-reference**.
 
@@ -79,7 +79,7 @@ Outputs land in `fpga\gen\output_files\` (`fpgnix_hir.sof` / `.jic` / `.svf`).
 Check `map.log`, `fit.log`. FIT should take ~15 min; seconds means it failed.
 
 > SoC/core (non-XBOX) changes need a regenerated `vqm_msystem_wrap.vqm` — see
-> `../docs/fpga_synthesis.md` §"The VQM". XBOX-only changes do **not**.
+> `../docs/platform/fpga_synthesis.md` §"The VQM". XBOX-only changes do **not**.
 
 ## Program the board & run an app
 

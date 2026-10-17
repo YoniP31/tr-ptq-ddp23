@@ -1,5 +1,7 @@
 # Known Issues & Gotchas
 
+Scope: platform and ViT-flow caveats. Status: current for the platform; the ViT accuracy entries are superseded by [../vit/accuracy-findings.md](../vit/accuracy-findings.md).
+
 Caveats, sharp edges, and "why is it broken" answers — kept **out** of the user
 guides so those stay clean. Organized by area; each entry is *symptom → cause →
 fix*. (These could migrate to a bug tracker; for now they live in-repo, versioned
@@ -115,29 +117,5 @@ executes whatever INT8 model it is given.
 points above the result is input-dependent but not accurate. Treat it as a
 functional/datapath demonstration until the calibration work lands.
 
-
-## Llama VPU changes (branch `llama-research`)
-
-**Firmware that issues RMSNorm CMD=0x03 no longer works on this branch.**
-→ Single-tile RMSNorm (CMD=0x03) was replaced by the tiled flow (cmds 0x07/0x08/0x09/0x0A, `RMS_LOG2N` register), because the
-Llama-width RMSNorm (2048 elements) needs a programmable mean shift and a wide `inv_rms`. The ViT-Tiny library
-`src/ips/pulpenix_sw/apps/libs/tr_tensor_lib/tr_tensor.c` (`tr_rmsnorm`, `tr_matmul_rmsnorm` → `CMD_RMSNORM`) still issues 0x03:
-the controller ignores it and the xbox waits for a result that never comes. The ISCAS snapshot branch (`ISCAS-20261013`,
-submodule pinned to the tagged RTL) keeps the old behaviour. Options: port the firmware to the new sequence (log2N = 3, one tile:
-0x07, 0x09, 0x0A) or add a compatibility command 0x03 that runs it.
-
-**The 12-bit `inv_rms` cap.**
-→ RMSNorm's growth-branch `inv_rms` is capped at 4095 (register width). It is unreachable for per-token-quantized rows
-(max|x| = 127 gives a mean-square of at least 127²/N), but rows with a much smaller max can differ from an uncapped model.
-`rms_inv_cap` in `tools/models/vpu_ops.py` mirrors it.
-
-**The FALLBACK configuration is software-only and breaks GELU at saturation.**
-→ The 1-segment ln (c=6, B=5) has an intercept of 3/64, so `ln(1)` comes out as 1 LSB instead of 0 and sigma(x) at large x is
-off by up to 8 LSB for GELU. It is not in the RTL (the ln unit supports it parametrically, the rest does not).
-
-**Two builds: no-GELU (default) and GELU.**
-→ `GELU_EN` (default 0; macro `GELU_ENABLE` sets 1) is a compile-time switch through `tr_soc_top_int`, `tr_soc_ctrl_int`, `tr_nonlinear_vpu` and `tr_backbone_wrapper`. The default no-GELU (Llama) build drops `alpha_stabilizer`, `symmetry_modifier`, `pre_ln_modifier`, the ln unit and post-ln logic on lanes 1..7, `scratch_b`, the GELU controls and the GELU-only vec-mul cast modes. Command 2 (GELU) does nothing in that build, so ViT-style firmware (`tr_tensor.c`, which also uses GELU) needs `GELU_ENABLE`. The GELU testbench filelists (`tr_gelu_int`, `tr_gelu_fused_int`, `tr_soc_top_int`, `tr_nonlinear_vpu` and the GELU energy pilot) already add `+define+GELU_ENABLE`; other flows can pass it with `RTL_DEFINES=GELU_ENABLE python3 ../verification/verify_block.py <block>`. For Genus add `-define GELU_ENABLE` to `read_hdl`, or elaborate with `-parameters {{GELU_EN 1}}`. Synthesis scripts that pass nothing now build the no-GELU design.
-
-**MX variants (`tr_soc_top_mx`, `tr_soc_ctrl_mx`) are not updated** for the new ports, commands and registers.
-
-**`softmax_baseline` (`rtl_baseline/tr_softmax.sv`) shows a max error of 13 against its model** — it already did before the Llama changes.
+Llama-specific limitations (removed RMSNorm command `0x03`, GELU build switch, MX variants) are in
+[../llama/hardware-spec.md](../llama/hardware-spec.md#limitations).

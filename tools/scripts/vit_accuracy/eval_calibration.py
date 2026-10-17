@@ -18,7 +18,7 @@ over a calibration image set, and reports:
   - per-layer RMSNorm Σx² collapse fraction (fraction of the 8-element groups
     fed to rmsnorm_hw below the ~3000 valid-range floor — see
     tools/models/rmsnorm.py). This is the root cause tracked in
-    docs/known_issues.md ("the encoder is a near-no-op").
+    docs/platform/known_issues.md ("the encoder is a near-no-op").
   - post-block activation saturation fraction (|x| in {-128,127}).
 
 Usage (from repo root):

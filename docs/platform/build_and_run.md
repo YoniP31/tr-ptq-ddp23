@@ -1,12 +1,14 @@
 # Building & Running Apps
 
+Scope: building and running any app in simulation and on the FPGA. Audience: all users. Status: current.
+
 This is the single reference for building and running any app in this repo, in
 **both** targets:
 
 - **Simulation** (Cadence Xcelium/`xrun`) on the Linux server — fast iteration, no board.
 - **FPGA** (Cyclone IV, Windows + USB-Blaster + UART) — the real hardware.
 
-For what each app *does*, see [apps/](apps/README.md). For first-time environment
+For what each app *does*, see [apps/](../vit/apps/README.md). For first-time environment
 setup, see [setup.md](setup.md). For synthesizing the bitstream, see
 [fpga_synthesis.md](fpga_synthesis.md).
 
@@ -89,7 +91,7 @@ These are C `-D` defines. In sim pass via `INCDIR="-D..."`; on FPGA via
 | `TR_SCALAR_FALLBACK` | Force the pure-software reference datapath (for A/B accuracy checks). | off |
 | `TR_PROFILE_PHASES` | Per-encoder-block cycle breakdown (`[PH] p1=… qproj=… attn=… …`). Measurement only. | off |
 
-App-specific flags are documented in each app's page under [apps/](apps/README.md).
+App-specific flags are documented in each app's page under [apps/](../vit/apps/README.md).
 
 ---
 
@@ -108,8 +110,8 @@ python3 tools/scripts/vit_tiny/gen_image.py --image photo.jpg
 
 The firmware streams `weights_hex.txt` (cached in DDR via a residency sentinel)
 and `image_hex.txt` (re-streamed every run) over UART. See
-[apps/vit_inference.md](apps/vit_inference.md) for the full pipeline and
-[../tools/README.md](../tools/README.md) for the host tools.
+[apps/vit_inference.md](../vit/apps/vit_inference.md) for the full pipeline and
+[../tools/README.md](../../tools/README.md) for the host tools.
 
 ---
 

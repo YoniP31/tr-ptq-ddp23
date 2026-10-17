@@ -1,6 +1,8 @@
 # First-time Setup Guide
 
-Follow these steps once to set up the ddp23_pulpenix environment on your machine. After completing this guide, your environment will be ready to build and simulate all apps in the repository.
+Scope: one-time installation of the tr-ptq-ddp23 environment. Audience: new users. Status: current.
+
+Follow these steps once to set up the tr-ptq-ddp23 environment on your machine. After completing this guide, your environment will be ready to build and simulate all apps in the repository.
 
 ---
 
@@ -172,7 +174,7 @@ ddp23_make APP=helloworld
 ## Next steps
 
 - [Build & run](build_and_run.md) — how to build/run any app, in sim and on the FPGA, with all flags.
-- [Apps](apps/README.md) — what each app does.
+- [Apps](../vit/apps/README.md) — what each app does.
 - [FPGA synthesis & bring-up](fpga_synthesis.md) — when you have the board.
 
 ---

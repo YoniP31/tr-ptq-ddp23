@@ -97,7 +97,7 @@ void tr_add(int8_t *x, const int8_t *b, int n);
 // affine weight/bias) -- replaces the HW RMSNorm-per-8-group primitive, which
 // has no mean-subtraction or affine and was measured to collapse real-image
 // classification accuracy to 0% for this checkpoint's actual weights (which
-// use real LayerNorm at every norm point). See docs/known_issues.md.
+// use real LayerNorm at every norm point). See docs/platform/known_issues.md.
 // x/out: (n,) int8. weight/bias: (n,) float32. out_scale: float scale the
 // int8 output is requantized to (see scales.h's LN_SCALE_* arrays).
 void tr_sw_layernorm(const int8_t *x, int8_t *out, int n,
@@ -131,7 +131,7 @@ typedef struct {
     // affine) replaces the HW RMSNorm-per-8-group primitive at both per-block
     // norm points, and every linear layer's bias (previously omitted
     // entirely) is added via dequant->add->requant around the HW matmul.
-    // See docs/known_issues.md. DDR addresses of the float32 norm/bias data
+    // See docs/platform/known_issues.md. DDR addresses of the float32 norm/bias data
     // (see tools/data/weight_layout.h's DDR_ADDR_NORM1_W(i) etc).
     uint32_t ddr_norm1_w, ddr_norm1_b, ddr_norm2_w, ddr_norm2_b;
     uint32_t ddr_b_Q, ddr_b_K, ddr_b_V, ddr_b_O, ddr_b_gate, ddr_b_down;

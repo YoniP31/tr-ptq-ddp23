@@ -5,7 +5,7 @@ quant() and gelu_int8() delegate to infra/tr_math_hw.py (the compiled,
 RTL-verified hardware model) rather than hand-porting the math a second time —
 that duplication is exactly what let the old gelu_int8 silently drift from
 real hardware (wrong shape AND wrong fixed-point scale; see
-docs/known_issues.md). softmax_row/saturating_add model the firmware's
+docs/platform/known_issues.md). softmax_row/saturating_add model the firmware's
 CPU-side (not VPU-hardware) ops and stay hand-written here since there is no
 separate hardware datapath for them to drift from.
 """
@@ -29,7 +29,7 @@ def matmul_q(A, x, mult, shift) -> np.ndarray:
     docs/scripts/vit_tiny/calibrate_vit_tiny.py) found that a single
     per-tensor scale for a whole activation tensor was the dominant cause of
     forward_int8() scoring 0% top-1 (see
-    docs/vit_inference_completion_plan.md); per-channel matches the
+    docs/vit/accuracy-findings.md); per-channel matches the
     validated accuracy. The per-channel path calls the same RTL-verified
     scalar quant() once per output row rather than changing ITS interface --
     this also mirrors what firmware would do: requantize_engine_int already

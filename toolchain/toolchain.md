@@ -2,7 +2,7 @@
 
 This folder is a placeholder for the PULP RISC-V GCC toolchain. The binaries are not stored in git due to size.
 
-See [docs/setup.md](../docs/setup.md) for full installation instructions.
+See [docs/platform/setup.md](../docs/platform/setup.md) for full installation instructions.
 
 ## Quick reference
 

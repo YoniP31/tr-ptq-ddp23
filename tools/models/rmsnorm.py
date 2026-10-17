@@ -6,11 +6,11 @@ src/ips/tr_ptq/emulation/tr_math_model.hpp), the same code RTL-verified via
 verify_block.py rmsnorm (against tr_soc_top_int, CMD=0x03). This used to be a
 hand-ported Python reimplementation of the RTL; that duplication is exactly
 what let gelu_int8 (a sibling hand-port) silently drift from real hardware —
-see docs/known_issues.md. There is now exactly one implementation.
+see docs/platform/known_issues.md. There is now exactly one implementation.
 
 The VPU executes a 4-pass fixed-point sequence (RM_P1..RM_P4 in
 tr_soc_ctrl_int.sv), only numerically meaningful when Σx² > ~3000 (average
-|x[i]| ≳ 20 for N=8 elements) — see docs/known_issues.md.
+|x[i]| ≳ 20 for N=8 elements) — see docs/platform/known_issues.md.
 """
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))

@@ -6,7 +6,7 @@ Why this exists: cpu_math_model.cpp is the golden model verify_block.py checks
 against real RTL (xrun). Before this module, Python-side references (rmsnorm.py,
 infra/quant.py) were SEPARATE hand-ported reimplementations of the same
 hardware — and one of them (gelu_int8) had silently drifted from the real
-hardware (wrong shape AND wrong fixed-point scale; see docs/known_issues.md).
+hardware (wrong shape AND wrong fixed-point scale; see docs/platform/known_issues.md).
 This module makes Python call the EXACT SAME compiled code cpu_math_model.cpp
 uses, via a small ctypes shared library, so there is exactly one implementation
 of each op instead of parallel ports that can drift.
@@ -246,7 +246,7 @@ def swiglu_hw_bestfit(x, g) -> np.ndarray:
     tb_soc/peripheral_modules/alpha_stabilizer/alpha_stabilizer_tb.sv
     (change A) and tb_soc/tr_nonlinear_vpu/tr_nonlinear_vpu_tb.sv TEST 4b
     (change C). Change B (wider BITS=8 ln) was measured and dropped -- see
-    docs/llama_fpga_plan.md.
+    docs/llama/overview.md.
     x, g: any-length int8 arrays, same shape -> same shape int8."""
     orig_shape = np.asarray(x).shape
     x = np.ascontiguousarray(x, dtype=np.int8).reshape(-1)

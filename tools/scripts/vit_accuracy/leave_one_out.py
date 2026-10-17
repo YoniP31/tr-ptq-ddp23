@@ -7,7 +7,7 @@ see the ViT-Tiny INT8 accuracy PoC plan).
 forward_float() scores 82% top-1 on the 50 real labeled images
 (tools/data/vit_tiny/accuracy_images); forward_int8() scores 0%, and its
 wrong predictions collapse onto a handful of classes largely independent of
-the input image (see docs/known_issues.md and this session's cross-image
+the input image (see docs/platform/known_issues.md and this session's cross-image
 CLS-token collapse probe).
 
 Method: for each named block-internal stage, run the FULL 12-layer INT8

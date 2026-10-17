@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 scripts/llama32_1b/calibrate_llama.py — Derive per-layer INT8 requantizer
-scales for the Llama-3.2-1B hardware-faithful pipeline (docs/llama_fpga_plan.md
+scales for the Llama-3.2-1B hardware-faithful pipeline (docs/llama/overview.md
 §5 Step 5).
 
 Same methodology as tools/scripts/vit_tiny/calibrate_vit_tiny.py, ported (not
@@ -12,7 +12,7 @@ call) scales used in Steps 2-7 of the software PoC to isolate primitive
 correctness from calibration quality.
 
 Real prompts, not synthetic/random token ids: ViT-Tiny's calibration bug
-(docs/vit_inference_completion_plan.md) was calibrating on uniform random
+(docs/vit/accuracy-findings.md) was calibrating on uniform random
 noise images, whose activation statistics were systematically unrepresentative
 of real photos even though each derived scale "looked reasonable" in
 isolation. The analogous mistake here would be calibrating on random token
@@ -33,7 +33,7 @@ Percentile convention (matches calibrate_vit_tiny.py's process_linear):
   - Attention's own output scale: NOT calibrated -- ANALYTIC (see
     gqa_causal_attention_hw's docstring), needs no calibration data at all.
 
-SmoothQuant (docs/llama_fpga_plan.md §5's depth-collapse finding): real
+SmoothQuant (docs/llama/overview.md's depth-collapse finding): real
 per-channel calibration alone didn't stop accuracy collapsing to noise by
 layer 7-10 of 16, even though every primitive was individually well
 calibrated. Diagnosis: linear_hw() quantizes its activation INPUT with one
@@ -120,7 +120,7 @@ def _percentile_max_per_channel(values: np.ndarray, p: float = 99.9) -> np.ndarr
     activation statistic for SmoothQuant's s_j (99.9th, not literal max:
     this feeds a STATIC per-channel factor shared by every future input,
     not a dynamic per-call scale, so one calibration prompt's single
-    extreme outlier -- e.g. BOS's 198.8 kurtosis, docs/llama_fpga_plan.md
+    extreme outlier -- e.g. BOS's 198.8 kurtosis, docs/llama/overview.md
     §8 -- should not get to set it unilaterally)."""
     return np.percentile(np.abs(values), p, axis=0)
 

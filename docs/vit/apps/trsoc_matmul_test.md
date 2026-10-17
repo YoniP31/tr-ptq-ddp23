@@ -37,5 +37,5 @@ None.
 === ALL MATMUL_HW TESTS PASSED ===
 ```
 A `[FAIL] … row N: hw=… ref=…` line pins the mismatch (staging vs blocking vs
-requant). See [../known_issues.md](../known_issues.md) if the board hangs or prints
+requant). See [../known_issues.md](../../platform/known_issues.md) if the board hangs or prints
 garbage.

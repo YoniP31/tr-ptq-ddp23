@@ -34,4 +34,4 @@ Global tensor-lib flags: `TR_SCALAR_FALLBACK` via `INCDIR="-DTR_SCALAR_FALLBACK"
 ```bash
 python3 tools/scripts/testgen/compare.py multi_block <sim_log>
 ```
-See [../../tools/README.md](../../tools/README.md) for the testgen scripts.
+See [../../tools/README.md](../../../tools/README.md) for the testgen scripts.

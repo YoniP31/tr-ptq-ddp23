@@ -1,12 +1,14 @@
 # Apps
 
+Scope: the firmware apps of the platform. Audience: firmware users. Status: written for the ViT snapshot; the tensor library issues the old RMSNorm command, see [../../llama/hardware-spec.md](../../llama/hardware-spec.md#limitations).
+
 Every app is a C program in `src/ips/pulpenix_sw/apps/<name>/<name>.c` that runs
 on the RISC-V core and (usually) drives an XBOX accelerator. This page documents
 each one: what it does, how to run it in **simulation** and on the **FPGA**, and
 its flags.
 
 For the shared build/run mechanics and global flags, see
-[../build_and_run.md](../build_and_run.md). Reminders:
+[../build_and_run.md](../../platform/build_and_run.md). Reminders:
 
 - **Sim:** `ddp23_make APP=<name>` (C defines via `INCDIR="-D…"`, RTL defines via `XRUN_FLAGS="+define+…"`).
 - **FPGA:** `ddp23_comp_app <name>` → `ddp23_load_app <name>` → `ddp23_execute` (C defines via `$env:APP_CDEFINES`).
@@ -113,7 +115,7 @@ Unit tests for the `tr_tensor` library (matmul, requant, the fused matmul+VPU op
 ## rmsnorm_test
 Focused unit test for the RMSNorm op on the hardware VPU.
 - **Sim:** `ddp23_make APP=rmsnorm_test`
-- **Note:** the HW RMSNorm has a valid input range (per-8-group Σx² ≳ 3000) — see [known_issues.md](../known_issues.md).
+- **Note:** the HW RMSNorm has a valid input range (per-8-group Σx² ≳ 3000) — see [known_issues.md](../../platform/known_issues.md).
 
 ## flash_attn_test
 Unit test for `tr_flash_attn_query`, the single-head online-softmax attention
@@ -141,7 +143,7 @@ The flagship app: the **full 12-layer ViT-Tiny INT8 model**, weights streamed fr
 DDR, a real image quantized into the patch stream, run end-to-end on the
 accelerator to produce a class. Detailed page: **[vit_inference.md](vit_inference.md)**.
 - **Sim:** `ddp23_make APP=vit_inference INCDIR="-DSIM_QUICK_TEST"` (1 block, synthetic input).
-- **FPGA:** prepare weights + image (see [../build_and_run.md](../build_and_run.md) §4), then `comp/load/execute`.
+- **FPGA:** prepare weights + image (see [../build_and_run.md](../../platform/build_and_run.md) §4), then `comp/load/execute`.
 - **Flags:** `SIM_QUICK_TEST`, `VIT_FULL_RUN`, `DDR_LOAD_BYTES`, `TR_PROFILE_PHASES`, `TR_ATTN_DEBUG`, plus the global tensor-lib flags — all in [vit_inference.md](vit_inference.md).
 
 ## xlrtr_example1 / xlrtr_example2

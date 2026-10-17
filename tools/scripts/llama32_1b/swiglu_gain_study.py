@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SwiGLU per-token output gain: how can the row max be avoided / made cheap? (docs/llama_hw_summary.md §9, risk 1)
+"""SwiGLU per-token output gain: how can the row max be avoided / made cheap? (docs/llama/hardware-spec.md, risk 1)
 Schemes on real (token, layer) rows:  exact dynamic (2 passes) | bound (+offset) | bound with a row-class offset rule |
 online rescale (single chain pass; when the running max grows, right-shift the int8 outputs already written).
 Usage: python3 swiglu_gain_study.py   (needs cache/acts.pkl)"""

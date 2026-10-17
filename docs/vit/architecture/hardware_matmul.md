@@ -1,5 +1,7 @@
 # Hardware Matmul & Attention
 
+Scope: matmul offload to the XBOX MAC array. Audience: firmware and RTL engineers. Status: frozen at the paper snapshot.
+
 How the transformer's heavy compute is offloaded to the XBOX MAC array. This is
 the technical companion to [vit_block_architecture.md](vit_block_architecture.md)
 (which covers the XBOX hardware stack) and [apps/vit_inference.md](../apps/vit_inference.md)
@@ -106,5 +108,5 @@ Everything except the CPU-side score dot products and row-softmax runs on the
 accelerator (matmul, attention AV, GELU, RMSNorm). On the 10 MHz FPGA build,
 per-block time went 48.6 s (scalar) → 34.7 s (weight-stationary matmul) → 17.4 s
 (hardware attention), with the class held (the ±1-LSB attention delta is within the
-INT8 model's own noise — see [known_issues.md](../known_issues.md)). The 10 MHz
+INT8 model's own noise — see [known_issues.md](../../platform/known_issues.md)). The 10 MHz
 clock is the remaining ceiling; true real-time is out of reach on this device.

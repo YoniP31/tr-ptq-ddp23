@@ -3,8 +3,8 @@
 Full **ViT-Tiny** image classification in INT8 on the RISC-V core + XBOX
 accelerator, weights streamed from DDR, running end-to-end on the hardware.
 
-- App: [`vit_inference.c`](../../src/ips/pulpenix_sw/apps/vit_inference/vit_inference.c)
-- Library: [`tr_tensor.c`](../../src/ips/pulpenix_sw/apps/libs/tr_tensor_lib/tr_tensor.c)
+- App: [`vit_inference.c`](../../../src/ips/pulpenix_sw/apps/vit_inference/vit_inference.c)
+- Library: [`tr_tensor.c`](../../../src/ips/pulpenix_sw/apps/libs/tr_tensor_lib/tr_tensor.c)
 - Model: 12 layers, seq 197 (196 patches + CLS), dim 192, 3 heads × 64, FFN 768, 1000 classes.
 
 Hardware acceleration is the default build (matmul, attention, GELU, RMSNorm on
@@ -45,14 +45,14 @@ python3 tools/scripts/vit_tiny/gen_image.py --image photo.jpg     # omit --image
 `gen_image.py` also prints the reference top-5 (float and INT8) so you know what
 class to expect. Both `*_hex.txt` files are written into the app dir and streamed
 to DDR by the firmware — weights are cached across resets (residency sentinel);
-the image is re-streamed every run. See [../../tools/README.md](../../tools/README.md).
+the image is re-streamed every run. See [../../tools/README.md](../../../tools/README.md).
 
 ---
 
 ## 3. Run — FPGA
 
 From the Windows `runspace` (board already programmed — see
-[../fpga_synthesis.md](../fpga_synthesis.md)):
+[../fpga_synthesis.md](../../platform/fpga_synthesis.md)):
 
 ```powershell
 ddp23_comp_app  vit_inference     # hardware path is default; no flags needed
@@ -115,7 +115,7 @@ RTL-only defines (sim, via `XRUN_FLAGS="+define+…"`): `DDR_INTRFC` (DDR hardwa
 `x` (37.8 KB) + `K_buf`/`V_buf`/`X_norm` (3 × 37.8 KB) + attention scratch + the
 shared weight tile ≈ 185 KB. It is packed tight — adding large statics or format
 strings can overflow `.bss` into the stack (a link error). See
-[../known_issues.md](../known_issues.md#firmware--memory).
+[../known_issues.md](../../platform/known_issues.md#firmware--memory).
 
 ---
 
@@ -126,7 +126,7 @@ and it changes) and the patch embedding is bit-exact to the host reference. It i
 **not yet an accurate classification** — the INT8 model's activations fall below
 the hardware RMSNorm valid range and saturate. That is a calibration limitation,
 not a datapath bug; details in
-[../known_issues.md](../known_issues.md#numerics--model-accuracy).
+[../known_issues.md](../../platform/known_issues.md#numerics--model-accuracy).
 
 ---
 
@@ -134,4 +134,4 @@ not a datapath bug; details in
 
 - [../architecture/hardware_matmul.md](../architecture/hardware_matmul.md) — the accelerated matmul & attention
 - [vit_block_architecture.md](../architecture/vit_block_architecture.md) — XBOX / XLR datapath *(technical)*
-- [../known_issues.md](../known_issues.md) — caveats & troubleshooting
+- [../known_issues.md](../../platform/known_issues.md) — caveats & troubleshooting
