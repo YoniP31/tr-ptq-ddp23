@@ -44,6 +44,8 @@ set_global_assignment -name SDC_FILE tr_nonlinear_vpu_standalone.sdc
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/vec_mul_array_engine.sv
 
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/vecmul_out_cast.sv
+
 # tr_backbone
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/pre_ln_modifier.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_ln_alu.sv

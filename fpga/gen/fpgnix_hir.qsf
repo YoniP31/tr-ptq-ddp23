@@ -60,6 +60,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_n
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_baseline/tr_baseline/tr_swiglu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/vec_mul_array_engine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/mult_engines/vecmul_out_cast.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/dot_product_engine/dot_product_engine.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/ips/tr_ptq/rtl_soc/requantize_engine/requantize_engine_int.sv

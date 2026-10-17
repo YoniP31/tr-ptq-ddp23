@@ -30,6 +30,7 @@ $PULP_ENV/src/ips/tr_ptq/rtl_baseline/tr_baseline/tr_swiglu.sv
 // tr_soc_top_int dependencies (XLR2)
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/mult_engines/vec_mul_array_engine.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/mult_engines/vecmul_out_cast.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/dot_product_engine/dot_product_engine.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/requantize_engine/requantize_engine_int.sv

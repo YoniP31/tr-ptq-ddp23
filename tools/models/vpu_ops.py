@@ -44,6 +44,7 @@ class Knobs:
     sw_scratch_bits: Optional[int] = None  # None: silu product kept wide; n: stored in n signed bits between passes
     sw_gain: str = "dynamic"             # 'none' | 'static' | 'dynamic' (exact row max of |prod|, needs 2 passes) |
                                          # 'bound' (max|silu| * max|up| over the row) | 'bound_xmax' (silu at the largest gate code)
+    sw_gain_max: int = 12                # upper clip of the row gain exponent e. RECOMMENDED/FALLBACK use 10 (= FRAC_W+4: shift >= 0, no left shift in hardware; real rows have e in [-3, 2])
     sw_gain_offset: int = 0              # added to the gain exponent for 'bound*' modes (>0 accepts rare saturation)
     sw_online_start: Optional[int] = None  # 'online' mode: None = start at the maximum gain, else bound gain + this
     # ---- softmax tile / attention ----
@@ -54,11 +55,11 @@ class Knobs:
 # Best accuracy under the shared-datapath constraint: ONE ln unit (B=6) for all three operators, all must-haves on.
 RECOMMENDED = Knobs(ln_mode="pwl", ln_segments=2, ln_coef_bits=8, ln_unified_bits=6,
                     rms_k=2, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
-                    sw_frac_w=6, sw_scratch_bits=12, sw_gain="dynamic", sm_renorm=False, sm_tile_skip=True)
+                    sw_frac_w=6, sw_scratch_bits=12, sw_gain="dynamic", sw_gain_max=10, sm_renorm=False, sm_tile_skip=True)
 # Cheapest setting of every knob that stays close to RECOMMENDED: 1-segment ln, B=5, FRAC_W=5, k=1, 10-bit silu scratch.
 FALLBACK = Knobs(ln_mode="pwl", ln_segments=1, ln_coef_bits=6, ln_unified_bits=5,
                  rms_k=1, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
-                 sw_frac_w=5, sw_scratch_bits=10, sw_gain="dynamic", sm_renorm=False, sm_tile_skip=True)
+                 sw_frac_w=5, sw_scratch_bits=10, sw_gain="dynamic", sw_gain_max=10, sm_renorm=False, sm_tile_skip=True)
 
 
 # ---------------------------------------------------------------- shared ln unit
@@ -237,7 +238,7 @@ def swiglu(gate_i8: np.ndarray, up_i8: np.ndarray, K: Knobs = RECOMMENDED, stati
                 np.array(es, dtype=np.int64).reshape(prod.shape[:-1] + (1,)))
     if K.sw_gain == "dynamic":
         mx = np.maximum(np.max(np.abs(prod), axis=-1, keepdims=True), 1)
-        e = np.clip(np.floor(np.log2(127.0 * (1 << total) / mx)).astype(np.int64), -8, 12)
+        e = np.clip(np.floor(np.log2(127.0 * (1 << total) / mx)).astype(np.int64), -8, K.sw_gain_max)
     elif K.sw_gain in ("bound", "bound_xmax"):
         x = np.asarray(gate_i8, dtype=np.int64)
         sig = _sigma_table(fw, _ln_key(K))
