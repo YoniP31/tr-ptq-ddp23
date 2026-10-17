@@ -12,7 +12,7 @@ Status as of 2026-10-17. Detail lives in the linked pages; this page only tracks
 | Area, `tr_soc_top_int` | 178,000 (VPU 46,706) | [synthesis](synthesis-results.md) |
 | Golden package for the GPU port | done | [handoff](handoff.md) |
 | Perplexity on full models (GPU port) | with the porting engineer | [handoff](handoff.md) |
-| Host and firmware sequences for the three operators | not started | |
+| Host and firmware sequences for the three operators | RMSNorm done (`tr_rmsnorm_row`, 9 rows bit-exact in full-SoC simulation); SwiGLU, softmax next | [apps](../vit/apps/README.md#llama_rmsnorm_test) |
 | Integer controller math (CPU side of softmax) | not started | |
 | End-to-end study driven by the bit-exact models | not started | |
 | ViT firmware compatibility | decision open | [limitations](hardware-spec.md#limitations) |

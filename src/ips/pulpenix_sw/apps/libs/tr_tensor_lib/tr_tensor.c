@@ -79,6 +79,13 @@ static void _dbg_dump(const char *label, const int8_t *v, int n)
 #define CMD_RMSNORM  0x03u
 #define CMD_MATMUL   0x04u
 
+// Llama operators (host-sequenced over 8-lane tiles; see docs/llama/hardware-spec.md)
+#define CMD_RMS_SUM_FIRST  0x07u   // RMSNorm sum of squares, first tile (clears the accumulator)
+#define CMD_RMS_SUM_NEXT   0x08u   // RMSNorm sum of squares, next tile
+#define CMD_RMS_SCALE      0x09u   // RMSNorm scale: mean, ln, exp -> inv_rms register (once per row)
+#define CMD_RMS_APPLY      0x0Au   // RMSNorm apply, one tile
+#define XLR2_RMS_LOG2N     XLR2_REG(6)   // log2(RMSNorm row length)
+
 // ── Streaming matmul (CMD=0x04) SRAM layout — mirrors xbox_xlr_trsoc.sv ───────
 // A-tiles : MEM0 line MM_A_BASE + (row_tile*num_ctiles + ctile), linear order.
 //           Each 32-byte line holds a TR_M×TR_N INT8 submatrix, row-major
@@ -345,6 +352,47 @@ void tr_rmsnorm(const int8_t *x, int8_t *out, int n)
         _xlr2_vpu(c, CMD_RMSNORM, 1, 0, tmp);
         for (m = 0; m < rm; m++) out[i + m] = tmp[m];
     }
+}
+
+// ── Llama RMSNorm (cmds 0x07..0x0A) ──────────────────────────────────────────
+// Issue one command. v != NULL stages 8 INT8 values with the usual convention
+// (a_mat = b_vec = 0, c_vec[0..3] = v[0..3], ext_sram_b[4..7] = v[4..7]); v == NULL
+// issues the command without staging (0x09). Waits for done and, if out != NULL,
+// reads the 8 result bytes. a_mat/b_vec/ext_sram_b[0..3] must already be zero.
+static void _xlr2_cmd(uint32_t cmd, const int8_t *v, int8_t *out)
+{
+    int i;
+    *XLR2_DONE      = 0;
+    *XLR2_CMD       = cmd;
+    *XLR2_REQ_MULT  = 1;
+    *XLR2_REQ_SHIFT = 0;
+    if (v) {
+        for (i = 0; i < TR_M; i++) XLR2_CVEC[i]  = (int32_t)v[i];
+        for (i = TR_M; i < TR_N; i++) XLR2_SRAMB[i] = v[i];
+    }
+    *XLR2_TRIG = 1;
+    while (!*XLR2_DONE);
+    if (out) for (i = 0; i < TR_N; i++) out[i] = XLR2_RESULT[i];
+}
+
+int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n)
+{
+    int t, i, log2n = 0, tiles = n / TR_N;
+
+    if (n < TR_N || (n & (n - 1))) return -1;       // power of two, at least one tile
+    while ((1 << log2n) < n) log2n++;
+
+    for (i = 0; i < TR_M * TR_N; i++) XLR2_AMAT[i]  = 0;
+    for (i = 0; i < TR_N;         i++) XLR2_BVEC[i]  = 0;
+    for (i = 0; i < TR_M;         i++) XLR2_SRAMB[i] = 0;
+
+    *XLR2_RMS_LOG2N = (uint32_t)log2n;
+    for (t = 0; t < tiles; t++)                        // pass 1: sum of squares
+        _xlr2_cmd(t ? CMD_RMS_SUM_NEXT : CMD_RMS_SUM_FIRST, x + t * TR_N, 0);
+    _xlr2_cmd(CMD_RMS_SCALE, 0, 0);                    // inv_rms
+    for (t = 0; t < tiles; t++)                        // pass 2: apply
+        _xlr2_cmd(CMD_RMS_APPLY, x + t * TR_N, out + t * TR_N);
+    return 0;
 }
 
 // ── XLR3: intra-SRAM copy engine ─────────────────────────────────────────────

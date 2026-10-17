@@ -29,7 +29,8 @@ inline). Apps marked **FPGA** are meant to run on the board.
 | [trsoc_test](#trsoc_test) | XLR2 single-tile pipeline: matmul + requant + VPU (GELU/Softmax/RMSNorm) | sim |
 | [trsoc_matmul_test](#trsoc_matmul_test) | XLR2 **streaming matmul** (CMD=0x04), HW vs software | sim, FPGA |
 | [tensor_test](#tensor_test) | `tr_tensor` software/HW tensor-library unit tests | sim |
-| [rmsnorm_test](#rmsnorm_test) | RMSNorm op (HW VPU) unit test | sim |
+| [rmsnorm_test](#rmsnorm_test) | RMSNorm op (HW VPU) unit test (cmd `0x03`, stale) | sim |
+| [llama_rmsnorm_test](#llama_rmsnorm_test) | Llama tiled RMSNorm, bit-exact vs golden | sim |
 | [flash_attn_test](#flash_attn_test) | Single-head flash-attention (CPU) unit test | sim |
 | [vit_block_test](#vit_block_test) | One full ViT encoder block, in-TCDM weights | sim |
 | [multi_block_test](#multi_block_test) | Several stacked encoder blocks | sim |
@@ -116,6 +117,12 @@ Unit tests for the `tr_tensor` library (matmul, requant, the fused matmul+VPU op
 Focused unit test for the RMSNorm op on the hardware VPU.
 - **Sim:** `ddp23_make APP=rmsnorm_test`
 - **Note:** the HW RMSNorm has a valid input range (per-8-group Σx² ≳ 3000) — see [known_issues.md](../../platform/known_issues.md).
+
+## llama_rmsnorm_test
+Llama RMSNorm through the host-sequenced tiled commands (`tr_rmsnorm_row`, cmds `0x07`..`0x0A`): 9 rows from the golden package
+(two real Llama rows, n = 2048, and synthetic rows of n = 8 to 2048 covering the growth branch), compared bit-exactly.
+- **Sim:** `ddp23_make APP=llama_rmsnorm_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_rmsnorm.py`)
+- **Note:** `rmsnorm_test` above uses the removed single-tile command `0x03` and does not run on the current RTL; see [hardware spec](../../llama/hardware-spec.md#limitations).
 
 ## flash_attn_test
 Unit test for `tr_flash_attn_query`, the single-head online-softmax attention

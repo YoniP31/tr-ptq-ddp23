@@ -63,6 +63,13 @@ void tr_gelu   (const int8_t *x, int8_t *out, int n);
 void tr_softmax(const int8_t *x, int8_t *out, int n);
 void tr_rmsnorm(const int8_t *x, int8_t *out, int n);
 
+// Llama RMSNorm of one row (no gamma): out = sat8(round(x * inv_rms / 256)).
+// n must be a power of two >= 8 (Llama-3.2-1B: 2048). Host-sequenced over 8-lane
+// tiles with commands 0x07/0x08 (sum of squares), 0x09 (scale), 0x0A (apply);
+// bit-exact to rms_* in emulation/tr_math_model.hpp. Returns 0, or -1 if n is
+// invalid. Needs the tiled-RMSNorm RTL (not the removed single-tile cmd 0x03).
+int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n);
+
 // Row-wise softmax over n INT8 values → INT8 output in [0, 127].
 // Computes softmax across the full row (not per M=4 group). Uses a fixed-point
 // exp(-k) LUT where k = max(x) - x[i]. No hardware accelerator required.

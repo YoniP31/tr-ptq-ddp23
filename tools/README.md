@@ -37,6 +37,7 @@ holds the matching NumPy **reference** used by `compare.py`.
 | Script | Target app | Produces |
 |--------|-----------|----------|
 | `gen_rmsnorm_test.py` | `apps/rmsnorm_test` | `weights.h` + reference |
+| `gen_llama_rmsnorm.py` | `apps/llama_rmsnorm_test` | `weights.h` from the Llama golden package |
 | `gen_flash_attn.py`   | `apps/flash_attn_test` | `weights.h` + reference |
 | `gen_vit_block.py`    | `apps/vit_block_test` | `weights.h` + reference |
 | `gen_multi_block.py`  | `apps/multi_block_test` | `weights.h` + reference |
