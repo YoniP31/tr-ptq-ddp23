@@ -44,6 +44,7 @@
 #define CMD_SW_MAX         0x06u   // SwiGLU running max of |silu * up| (up)
 #define CMD_SW_APPLY       0x0Cu   // SwiGLU apply (up): 8 outputs
 #define CMD_SW_GAIN        0x0Bu   // SwiGLU row gain e (once per row)
+#define CMD_SM_TILE        0x01u   // softmax tile: 8 probabilities (Q0.8) and z
 #define XLR2_GAIN_WORD     ((volatile int32_t *) _TCM(1, 4, 2))   // gain e, written after 0x0B
 
 // ── Streaming matmul (CMD=0x04) SRAM layout — mirrors xbox_xlr_trsoc.sv ───────
@@ -239,6 +240,18 @@ int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n)
     for (t = 0; t < tiles; t++)                        // pass 2: apply
         _xlr2_cmd(CMD_RMS_APPLY, x + t * TR_N, out + t * TR_N);
     return 0;
+}
+
+void tr_softmax_tile(const int8_t *x, uint8_t *p, int8_t *z)
+{
+    int i;
+
+    for (i = 0; i < TR_M * TR_N; i++) XLR2_AMAT[i]  = 0;
+    for (i = 0; i < TR_N;         i++) XLR2_BVEC[i]  = 0;
+    for (i = 0; i < TR_M;         i++) XLR2_SRAMB[i] = 0;
+
+    _xlr2_cmd(CMD_SM_TILE, x, (int8_t *)p);            // result bytes 0..7 are unsigned probabilities
+    *z = (int8_t)*XLR2_GAIN_WORD;                      // z shares the result line, word 2
 }
 
 int tr_swiglu_row(const int8_t *gate, const int8_t *up, int8_t *out, int n)

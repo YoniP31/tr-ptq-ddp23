@@ -47,6 +47,11 @@ extern volatile uint32_t tr_mm_timeout_count;
 // invalid. Needs the tiled-RMSNorm RTL (not the removed single-tile cmd 0x03).
 int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n);
 
+// Llama softmax tile (command 0x01): x holds 8 scores in Q4.4 (int8). p receives the 8 probabilities (Q0.8, 0..255)
+// computed against the tile's own maximum, z receives sat8(max + ln(sum exp(x - max))) (Q4.4), the offset a flash-style
+// CPU combines across tiles. Bit-exact to softmax_hw_model_ex in emulation/tr_math_model.hpp.
+void tr_softmax_tile(const int8_t *x, uint8_t *p, int8_t *z);
+
 // Llama SwiGLU of one row: out = sat8(round_shift(4 * silu(gate) * up, 10 - e)) with the per-row gain e.
 // Two host-sequenced passes over 8-lane groups: commands 0x05/0x06 per group (silu, running max), 0x0B (gain),
 // then 0x05/0x0C per group (apply). n must be a multiple of 8 (Llama-3.2-1B: 8192). Returns the row gain e

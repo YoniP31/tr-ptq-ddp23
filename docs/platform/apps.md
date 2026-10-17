@@ -28,6 +28,7 @@ inline). Apps marked **FPGA** are meant to run on the board.
 | [trsoc_matmul_test](#trsoc_matmul_test) | XLR2 streaming matmul (CMD=0x04), HW vs software | sim, FPGA |
 | [llama_rmsnorm_test](#llama_rmsnorm_test) | Llama tiled RMSNorm, bit-exact vs golden | sim |
 | [llama_swiglu_test](#llama_swiglu_test) | Llama two-pass SwiGLU vs golden (checksum) | sim |
+| [llama_softmax_test](#llama_softmax_test) | Llama softmax tile (probabilities and z) vs golden | sim |
 | [xlrtr_example1 / 2](#xlrtr_example1--xlrtr_example2) | Minimal XLR trigger/handshake examples | sim |
 | [ascii_art](#ascii_art) | Prints ASCII art (UART sanity) | sim, FPGA |
 | [load_err_msg](#load_err_msg) | Prints a load-error banner (used by the loader flow) | - |
@@ -96,6 +97,11 @@ Llama SwiGLU through the host-sequenced two-pass commands (`tr_swiglu_row`, cmds
 (n = 8192) and five synthetic rows (n = 8 to 1024, one at the gain cap), compared through a position-weighted checksum plus the row gain.
 - **Sim:** `ddp23_make APP=llama_swiglu_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_swiglu.py`)
 - **Limit:** the embedded data must stay under about 24 KB, see [known_issues.md](known_issues.md).
+
+## llama_softmax_test
+Llama softmax tile through command `0x01` (`tr_softmax_tile`): 900 real attention tiles (8 scores in Q4.4) from the golden package, compared
+bit-exactly on the 8 probabilities (Q0.8) and the tile offset `z`.
+- **Sim:** `ddp23_make APP=llama_softmax_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_softmax.py`)
 
 ## xlrtr_example1 / xlrtr_example2
 Minimal, heavily-commented examples of the XLR trigger/handshake and SRAM I/O —

@@ -39,6 +39,7 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 | Script | Target app | Produces |
 |---|---|---|
 | `gen_llama_rmsnorm.py` | `apps/llama_rmsnorm_test` | `weights.h` from the Llama golden package |
+| `gen_llama_softmax.py` | `apps/llama_softmax_test` | `weights.h` (tiles, probabilities, z) from the golden package |
 | `gen_llama_swiglu.py` | `apps/llama_swiglu_test` | `weights.h` (inputs and checksums) from the golden package |
 
 ## Models and infrastructure
