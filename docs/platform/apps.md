@@ -27,6 +27,7 @@ inline). Apps marked **FPGA** are meant to run on the board.
 | [dma_test](#dma_test) | XLR3 intra-SRAM copy engine | sim |
 | [trsoc_matmul_test](#trsoc_matmul_test) | XLR2 streaming matmul (CMD=0x04), HW vs software | sim, FPGA |
 | [llama_rmsnorm_test](#llama_rmsnorm_test) | Llama tiled RMSNorm, bit-exact vs golden | sim |
+| [llama_swiglu_test](#llama_swiglu_test) | Llama two-pass SwiGLU vs golden (checksum) | sim |
 | [xlrtr_example1 / 2](#xlrtr_example1--xlrtr_example2) | Minimal XLR trigger/handshake examples | sim |
 | [ascii_art](#ascii_art) | Prints ASCII art (UART sanity) | sim, FPGA |
 | [load_err_msg](#load_err_msg) | Prints a load-error banner (used by the loader flow) | - |
@@ -89,6 +90,12 @@ reference, across several shapes. This is the correctness gate for the hardware 
 Llama RMSNorm through the host-sequenced tiled commands (`tr_rmsnorm_row`, cmds `0x07`..`0x0A`): 9 rows from the golden package
 (two real Llama rows, n = 2048, and synthetic rows of n = 8 to 2048 covering the growth branch), compared bit-exactly.
 - **Sim:** `ddp23_make APP=llama_rmsnorm_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_rmsnorm.py`)
+
+## llama_swiglu_test
+Llama SwiGLU through the host-sequenced two-pass commands (`tr_swiglu_row`, cmds `0x05`/`0x06`, `0x0B`, `0x05`/`0x0C`): one real Llama row
+(n = 8192) and five synthetic rows (n = 8 to 1024, one at the gain cap), compared through a position-weighted checksum plus the row gain.
+- **Sim:** `ddp23_make APP=llama_swiglu_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_swiglu.py`)
+- **Limit:** the embedded data must stay under about 24 KB, see [known_issues.md](known_issues.md).
 
 ## xlrtr_example1 / xlrtr_example2
 Minimal, heavily-commented examples of the XLR trigger/handshake and SRAM I/O —

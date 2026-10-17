@@ -83,6 +83,14 @@ guard.
 
 ---
 
+**Hang right after the first prints, core spinning at address 0.**
+→ The simulation image loads at most about 24 KB of initialized data (`tcdm_bank0.slm` is cut at 6144 words). Larger
+`static const` tables are silently dropped, and the next `bm_printf` jumps through an unloaded table to address 0. Keep
+embedded test data under about 20 KB (check outputs with a checksum, as `llama_swiglu_test` does) and stream anything
+bigger from DDR.
+
+---
+
 ## Numerics
 
 **Requantization rounds, it doesn't truncate.**

@@ -40,6 +40,11 @@
 #define CMD_RMS_SCALE      0x09u   // RMSNorm scale: mean, ln, exp -> inv_rms register (once per row)
 #define CMD_RMS_APPLY      0x0Au   // RMSNorm apply, one tile
 #define XLR2_RMS_LOG2N     XLR2_REG(6)   // log2(RMSNorm row length)
+#define CMD_SW_SILU        0x05u   // SwiGLU silu group (gate) into the controller's scratch_a
+#define CMD_SW_MAX         0x06u   // SwiGLU running max of |silu * up| (up)
+#define CMD_SW_APPLY       0x0Cu   // SwiGLU apply (up): 8 outputs
+#define CMD_SW_GAIN        0x0Bu   // SwiGLU row gain e (once per row)
+#define XLR2_GAIN_WORD     ((volatile int32_t *) _TCM(1, 4, 2))   // gain e, written after 0x0B
 
 // ── Streaming matmul (CMD=0x04) SRAM layout — mirrors xbox_xlr_trsoc.sv ───────
 // A-tiles : MEM0 line MM_A_BASE + (row_tile*num_ctiles + ctile), linear order.
@@ -234,6 +239,30 @@ int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n)
     for (t = 0; t < tiles; t++)                        // pass 2: apply
         _xlr2_cmd(CMD_RMS_APPLY, x + t * TR_N, out + t * TR_N);
     return 0;
+}
+
+int tr_swiglu_row(const int8_t *gate, const int8_t *up, int8_t *out, int n)
+{
+    int g, i, groups = n / TR_N;
+
+    if (n < TR_N || (n % TR_N)) return -1000;      // whole 8-lane groups only
+
+    for (i = 0; i < TR_M * TR_N; i++) XLR2_AMAT[i]  = 0;
+    for (i = 0; i < TR_N;         i++) XLR2_BVEC[i]  = 0;
+    for (i = 0; i < TR_M;         i++) XLR2_SRAMB[i] = 0;
+
+    for (g = 0; g < groups; g++) {                     // pass 1: running max of |silu * up|
+        _xlr2_cmd(CMD_SW_SILU, gate + g * TR_N, 0);
+        _xlr2_cmd(CMD_SW_MAX,  up   + g * TR_N, 0);
+    }
+    _xlr2_cmd(CMD_SW_GAIN, 0, 0);                      // row gain e, consumes the max
+    int e = (int)*XLR2_GAIN_WORD;
+
+    for (g = 0; g < groups; g++) {                     // pass 2: apply with the row gain
+        _xlr2_cmd(CMD_SW_SILU,  gate + g * TR_N, 0);
+        _xlr2_cmd(CMD_SW_APPLY, up   + g * TR_N, out + g * TR_N);
+    }
+    return e;
 }
 
 // ── XLR3: intra-SRAM copy engine ─────────────────────────────────────────────

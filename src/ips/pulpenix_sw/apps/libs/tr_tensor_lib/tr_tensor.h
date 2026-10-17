@@ -47,6 +47,12 @@ extern volatile uint32_t tr_mm_timeout_count;
 // invalid. Needs the tiled-RMSNorm RTL (not the removed single-tile cmd 0x03).
 int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n);
 
+// Llama SwiGLU of one row: out = sat8(round_shift(4 * silu(gate) * up, 10 - e)) with the per-row gain e.
+// Two host-sequenced passes over 8-lane groups: commands 0x05/0x06 per group (silu, running max), 0x0B (gain),
+// then 0x05/0x0C per group (apply). n must be a multiple of 8 (Llama-3.2-1B: 8192). Returns the row gain e
+// (real value = out * 2^-e * up_scale), or -1000 if n is invalid. Bit-exact to sw_* in emulation/tr_math_model.hpp.
+int tr_swiglu_row(const int8_t *gate, const int8_t *up, int8_t *out, int n);
+
 // ── CPU-only ops ─────────────────────────────────────────────────────────────
 // Element-wise saturating add: x[i] += b[i], result clamped to [-128, 127]
 void tr_add(int8_t *x, const int8_t *b, int n);
