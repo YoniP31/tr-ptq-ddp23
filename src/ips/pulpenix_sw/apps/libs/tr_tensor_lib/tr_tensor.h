@@ -52,6 +52,14 @@ int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n);
 // CPU combines across tiles. Bit-exact to softmax_hw_model_ex in emulation/tr_math_model.hpp.
 void tr_softmax_tile(const int8_t *x, uint8_t *p, int8_t *z);
 
+// Llama attention, one query row of one head, softmax on the VPU and the rest in integers (tr_attn_int.h,
+// reference tools/models/attn_int.py). code[0..n-1]: Q4.4 scores relative to the row maximum (tr_attn_codes);
+// V: n x D int8 row-major (D <= TR_ATTN_MAX_D); y[D] receives sum_k softmax_k * V[k] * 255 (int32; scale it with the V scale / 255).
+// Scratch supplied by the caller, T = ceil(n / 8): p[8*T], z[T], live[T], resc[T].
+#define TR_ATTN_MAX_D 128
+void tr_attn_row(const int8_t *code, int n, const int8_t *V, int D, int32_t *y,
+                 uint8_t *p, int8_t *z, uint8_t *live, uint32_t *resc);
+
 // Llama SwiGLU of one row: out = sat8(round_shift(4 * silu(gate) * up, 10 - e)) with the per-row gain e.
 // Two host-sequenced passes over 8-lane groups: commands 0x05/0x06 per group (silu, running max), 0x0B (gain),
 // then 0x05/0x0C per group (apply). n must be a multiple of 8 (Llama-3.2-1B: 8192). Returns the row gain e

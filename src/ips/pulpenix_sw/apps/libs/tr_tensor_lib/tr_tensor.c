@@ -1,4 +1,5 @@
 #include "tr_tensor.h"
+#include "tr_attn_int.h"
 #include <ddr_lib.h>
 #include <bm_printf.h>
 
@@ -252,6 +253,40 @@ void tr_softmax_tile(const int8_t *x, uint8_t *p, int8_t *z)
 
     _xlr2_cmd(CMD_SM_TILE, x, (int8_t *)p);            // result bytes 0..7 are unsigned probabilities
     *z = (int8_t)*XLR2_GAIN_WORD;                      // z shares the result line, word 2
+}
+
+void tr_attn_row(const int8_t *code, int n, const int8_t *V, int D, int32_t *y,
+                 uint8_t *p, int8_t *z, uint8_t *live, uint32_t *resc)
+{
+    int t, i, d, T = (n + 7) / 8;
+    int32_t a[TR_ATTN_MAX_D];
+    int64_t y64[TR_ATTN_MAX_D];
+
+    for (t = 0; t < T; t++) {                          // hardware: probabilities and z of every 8-key tile
+        int8_t x[8];
+        int any = 0;
+        for (i = 0; i < 8; i++) {
+            int k = t * 8 + i;
+            x[i] = (k < n) ? code[k] : (int8_t)-128;
+            if (k < n && x[i] != -128) any = 1;
+        }
+        live[t] = (uint8_t)any;                        // a tile whose valid keys all sit at the floor is skipped
+        tr_softmax_tile(x, p + t * 8, &z[t]);
+    }
+    tr_attn_combine(z, live, T, resc);                 // cross-tile logsumexp -> rescale factors
+
+    for (d = 0; d < D; d++) y64[d] = 0;
+    for (t = 0; t < T; t++) {                          // P.V, tile by tile, rescaled
+        if (!live[t]) continue;
+        for (d = 0; d < D; d++) a[d] = 0;
+        for (i = 0; i < 8 && t * 8 + i < n; i++) {
+            int32_t pi = p[t * 8 + i];
+            const int8_t *v = V + (t * 8 + i) * D;
+            for (d = 0; d < D; d++) a[d] += pi * v[d];
+        }
+        for (d = 0; d < D; d++) y64[d] += (int64_t)a[d] * (int64_t)resc[t];
+    }
+    for (d = 0; d < D; d++) y[d] = (int32_t)((y64[d] + (1 << 15)) >> 16);
 }
 
 int tr_swiglu_row(const int8_t *gate, const int8_t *up, int8_t *out, int n)

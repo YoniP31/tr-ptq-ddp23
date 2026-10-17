@@ -32,6 +32,7 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 | `e2e_eval.py` | 16-layer logit check against fp16 |
 | `swiglu_gain_study.py` | SwiGLU row-gain realizations |
 | `calibrate_llama.py` | static activation scales |
+| `test_attn_int.py` | host test of the C integer attention helpers against `models/attn_int.py` |
 | `export_golden.py` | golden vectors and tables for a port |
 
 ## Firmware test data (`scripts/testgen/`)
@@ -39,6 +40,7 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 | Script | Target app | Produces |
 |---|---|---|
 | `gen_llama_rmsnorm.py` | `apps/llama_rmsnorm_test` | `weights.h` from the Llama golden package |
+| `gen_llama_attn.py` | `apps/llama_attn_test` | `weights.h` (scores, values, expected output) from `models/attn_int.py` |
 | `gen_llama_softmax.py` | `apps/llama_softmax_test` | `weights.h` (tiles, probabilities, z) from the golden package |
 | `gen_llama_swiglu.py` | `apps/llama_swiglu_test` | `weights.h` (inputs and checksums) from the golden package |
 

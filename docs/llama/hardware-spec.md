@@ -95,5 +95,6 @@ Energy pilot testbenches for all four operators in `tb_soc/tr_nonlinear_vpu/`.
 - **Firmware tile buffer.** `tr_tensor_lib` stages DDR weight tiles in a buffer sized for 768 columns, too small for Llama rows (2048 and 8192).
 - **`FALLBACK`** (cheaper configuration) exists only in software.
 - **Softmax orchestration** (int32 row maximum, requantization per head, skipping fully masked tiles, log-sum-exp over
-  tile `z`, rescale, P times V) runs on the CPU; its integer version is not validated ([roadmap](ROADMAP.md)).
+  tile `z`, rescale, P times V) runs on the CPU; its integer version (`tools/models/attn_int.py`, `tr_attn_int.h`) is validated for one head ([roadmap](ROADMAP.md)).
+- The default `ln16` of `tools/models/vpu_softmax_attn.py` is the paper-era BITS=4 table, not the shipped unit; pass the golden file's `ln16`.
 - `softmax_baseline` (a standalone paper-era module) mismatches its model by up to 13; it did before this work.

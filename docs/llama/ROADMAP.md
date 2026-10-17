@@ -12,8 +12,8 @@ Status as of 2026-10-17. Detail lives in the linked pages; this page only tracks
 | Area, `tr_soc_top_int` | 178,000 (VPU 46,706) | [synthesis](synthesis-results.md) |
 | Golden package for the GPU port | done | [handoff](handoff.md) |
 | Perplexity on full models (GPU port) | with the porting engineer | [handoff](handoff.md) |
-| Host and firmware sequences for the three operators | RMSNorm (`tr_rmsnorm_row`) SwiGLU (`tr_swiglu_row`) and the softmax tile (`tr_softmax_tile`) done, bit-exact in full-SoC simulation; CPU flash-attention steps next | [apps](../platform/apps.md#llama_rmsnorm_test) |
-| Integer controller math (CPU side of softmax) | not started | |
+| Host and firmware sequences for the three operators | RMSNorm (`tr_rmsnorm_row`) SwiGLU (`tr_swiglu_row`) and the softmax tile (`tr_softmax_tile`) done, bit-exact in full-SoC simulation; integer CPU attention steps (`tr_attn_*`) done and bit-exact against `models/attn_int.py`; remaining: per-head requantization to int8, multi-head and GQA loops, one full layer | [apps](../platform/apps.md#llama_rmsnorm_test) |
+| Integer controller math (CPU side of softmax) | done for one head and row (+0.4 to 0.5 pt RMSE over the float orchestration, about 3% against exact attention) | [apps](../platform/apps.md#llama_attn_test) |
 | End-to-end study driven by the bit-exact models | not started | |
 | ViT and GELU | removed from this branch; frozen on `ISCAS-20261013` | [overview](overview.md#branches-and-tags) |
 | MX variants | not started | |

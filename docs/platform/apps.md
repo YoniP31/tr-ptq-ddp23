@@ -29,6 +29,7 @@ inline). Apps marked **FPGA** are meant to run on the board.
 | [llama_rmsnorm_test](#llama_rmsnorm_test) | Llama tiled RMSNorm, bit-exact vs golden | sim |
 | [llama_swiglu_test](#llama_swiglu_test) | Llama two-pass SwiGLU vs golden (checksum) | sim |
 | [llama_softmax_test](#llama_softmax_test) | Llama softmax tile (probabilities and z) vs golden | sim |
+| [llama_attn_test](#llama_attn_test) | Llama attention row: VPU tiles plus integer CPU steps vs the bit-exact model | sim |
 | [xlrtr_example1 / 2](#xlrtr_example1--xlrtr_example2) | Minimal XLR trigger/handshake examples | sim |
 | [ascii_art](#ascii_art) | Prints ASCII art (UART sanity) | sim, FPGA |
 | [load_err_msg](#load_err_msg) | Prints a load-error banner (used by the loader flow) | - |
@@ -102,6 +103,12 @@ Llama SwiGLU through the host-sequenced two-pass commands (`tr_swiglu_row`, cmds
 Llama softmax tile through command `0x01` (`tr_softmax_tile`): 900 real attention tiles (8 scores in Q4.4) from the golden package, compared
 bit-exactly on the 8 probabilities (Q0.8) and the tile offset `z`.
 - **Sim:** `ddp23_make APP=llama_softmax_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_softmax.py`)
+
+## llama_attn_test
+One head of causal attention for three query rows (n = 100, 37, 8 keys, D = 64): `tr_attn_codes` (scores to Q4.4 codes), `tr_attn_row` (VPU tiles, cross-tile
+log-sum-exp, rescale, P times V in integers). Compared bit-exactly with `tools/models/attn_int.py`.
+- **Sim:** `ddp23_make APP=llama_attn_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_attn.py`)
+- **Host check of the integer helpers:** `python3 tools/scripts/llama32_1b/test_attn_int.py`
 
 ## xlrtr_example1 / xlrtr_example2
 Minimal, heavily-commented examples of the XLR trigger/handshake and SRAM I/O —

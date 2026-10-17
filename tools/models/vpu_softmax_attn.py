@@ -31,7 +31,8 @@ def make_ln16(ln_fn) -> np.ndarray:
 def softmax_hw_ex_vec(x_i8: np.ndarray, ln16: np.ndarray = None):
     """Vectorized, bit-exact replica of softmax_hw_model_ex over the last axis (size 8).
     x_i8: (..., 8) int8 (Q4.4). Returns (probs uint8 (...,8) Q0.8, z int8 (...) = max+ln(S)).
-    ln16: optional replacement SM_P3 ln table (default = the shipped ln_eval)."""
+    ln16: SM_P3 ln table. The default (ln_eval at BITS=4) is NOT the shipped unit (shared ln at BITS=6): pass
+    models.vpu_ops._ln16(_ln_key(K)) (golden file key 'ln16') to match the RTL."""
     x = np.asarray(x_i8, dtype=np.int64)
     assert x.shape[-1] == 8
     mx = x.max(axis=-1, keepdims=True)
