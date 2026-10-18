@@ -23,7 +23,7 @@ int main(void)
         int n = at_n[r], bad = 0;
 
         tr_attn_codes(at_acc[r], n, AT_MULT, code);
-        tr_attn_row(code, n, at_v, AT_D, y, p, z, live, resc);
+        tr_attn_row(code, n, at_v, AT_D, AT_D, y, p, z, live, resc);
         for (d = 0; d < AT_D; d++) if (y[d] != at_y_exp[r][d]) bad++;
         if (bad == 0) {
             bm_printf("  PASS  row %d (n=%d)\n", r, n);

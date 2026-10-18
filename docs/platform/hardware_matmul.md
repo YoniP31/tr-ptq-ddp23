@@ -69,6 +69,12 @@ each weight is read from DDR once, not once per token. Only the small activation
 vector is re-staged per token; staging uses 32-bit word writes. This is what makes
 the projections and FFN a net win.
 
+## 3b. Raw-accumulator mode
+
+With `host_regs[7]` bit 0 set the sequencer returns the four int32 accumulators of each row-tile (two row-tiles per MEM1 line from line 128) instead of
+requantized int8, which is what the W8A8 flow needs; `tr_matmul_hw_raw` / `tr_matmul_hw_raw_ddr` in `tr_tensor.c` split contractions longer than 896
+columns into chunks and add the partial sums on the CPU. Attention scores use it too.
+
 ## 4. Two correctness details that matter
 
 - **Requant is round-half-up**, not truncation: `Saturate((acc·mult + (1<<(S−1))) >>> S)`.

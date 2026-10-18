@@ -29,6 +29,7 @@ inline). Apps marked **FPGA** are meant to run on the board.
 | [llama_rmsnorm_test](#llama_rmsnorm_test) | Llama tiled RMSNorm, bit-exact vs golden | sim |
 | [llama_swiglu_test](#llama_swiglu_test) | Llama two-pass SwiGLU vs golden (checksum) | sim |
 | [llama_softmax_test](#llama_softmax_test) | Llama softmax tile (probabilities and z) vs golden | sim |
+| [llama_attention_test](#llama_attention_test) | Llama multi-head GQA attention (`tr_attention`), int8 in and out | sim |
 | [llama_attn_test](#llama_attn_test) | Llama attention row: VPU tiles plus integer CPU steps vs the bit-exact model | sim |
 | [xlrtr_example1 / 2](#xlrtr_example1--xlrtr_example2) | Minimal XLR trigger/handshake examples | sim |
 | [ascii_art](#ascii_art) | Prints ASCII art (UART sanity) | sim, FPGA |
@@ -109,6 +110,25 @@ One head of causal attention for three query rows (n = 100, 37, 8 keys, D = 64):
 log-sum-exp, rescale, P times V in integers). Compared bit-exactly with `tools/models/attn_int.py`.
 - **Sim:** `ddp23_make APP=llama_attn_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_attn.py`)
 - **Host check of the integer helpers:** `python3 tools/scripts/llama32_1b/test_attn_int.py`
+
+## llama_attention_test
+Multi-head GQA causal attention through `tr_attention` (H = 4, Hkv = 2, D = 64, 40-key int8 cache, four query rows): CPU int8 score dot products, VPU softmax
+tiles, integer log-sum-exp and P times V, per-channel requantization of the output to int8. All 16 (row, head) outputs compared bit-exactly with
+`attention_int` in `tools/models/attn_int.py`.
+- **Sim:** `ddp23_make APP=llama_attention_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_attention.py`)
+- **Limits:** attended sequence up to `TR_ATTN_MAX_SEQ` (1024, static scratch); embedded data under about 24 KB.
+
+## matmul_raw_test
+Raw-accumulator matmul (`tr_matmul_hw_raw`) against an int32 reference: single tile, 8x16, 48x192, 64x128 (several row-tile blocks), and contractions of 1024 and 2048 columns (split into 896-column chunks). No startup delay, so it finishes in minutes.
+- **Sim:** `ddp23_make APP=matmul_raw_test`
+
+## llama_layer_ddr_test
+The same layer and tokens as `llama_layer_test`, with the weights, row scales, gammas and RoPE tables in a pseudo-DDR image streamed through `load_from_ddr`.
+- **Sim:** `ddp23_make APP=llama_layer_ddr_test XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR+SIM_PRELOAD_DDR"` (the image `ddr_sim_mem.hex` comes from `gen_llama_layer.py`)
+
+## llama_layer_test
+One decoder layer of a small Llama-shaped model (hidden 32, 2 query heads, 1 kv head, D = 16, ffn 64) over 20 tokens, run token by token through `tr_llama_layer`: float32 residual on the CPU, raw int8 matmuls on the MAC array, VPU RMSNorm / softmax tiles / SwiGLU, integer attention with the KV cache. Outputs compared bit-exactly (float32 bit patterns) with `tools/models/layer_fw.py`.
+- **Sim:** `ddp23_make APP=llama_layer_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_layer.py`)
 
 ## xlrtr_example1 / xlrtr_example2
 Minimal, heavily-commented examples of the XLR trigger/handshake and SRAM I/O —

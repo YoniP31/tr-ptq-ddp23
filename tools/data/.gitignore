@@ -1,3 +1,4 @@
 # Large / regenerable artifacts: never commit.
 llama32_1b/cache/
 llama32_1b/hf_checkpoints/
+llama32_1b/fw/

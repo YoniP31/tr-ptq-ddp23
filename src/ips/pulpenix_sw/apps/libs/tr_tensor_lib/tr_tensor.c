@@ -14,11 +14,19 @@
 //   reg 0 = CMD (see docs/llama/hardware-spec.md)
 //   reg 2 = REQ_MULT, reg 3 = REQ_SHIFT
 
+#ifdef TR_HOST_MODEL
+// Host build: the XBOX registers and SRAM are a software model (host/tr_host_model.cpp, golden models of the RTL);
+// it defines _TCM, XLR2_REG and XLR2_FIRE so that this file is compiled unchanged.
+#include "tr_host_model.h"
+#else
 #define XBOX_TCM_BASE  0x00200000u
 #define XBOX_APB_BASE  0x1A400000u
 
 #define _TCM(mem, line, word) \
     (XBOX_TCM_BASE + (unsigned)(mem)*1024*32 + (unsigned)(line)*32 + (unsigned)(word)*4)
+#define XLR2_REG(n) ((volatile uint32_t*)(XBOX_APB_BASE + (unsigned)(n)*4))
+#define XLR2_FIRE() (*((volatile uint32_t*) _TCM(1, 5, 0)) = 1)      // write to MEM1 line 5 word 0 triggers the command
+#endif
 
 #define XLR2_AMAT   ((volatile int8_t  *) _TCM(0, 4, 0))
 #define XLR2_BVEC   ((volatile int8_t  *) _TCM(0, 5, 0))
@@ -28,7 +36,6 @@
 #define XLR2_TRIG   ((volatile uint32_t*) _TCM(1, 5, 0))
 #define XLR2_DONE   ((volatile uint32_t*) _TCM(1, 5, 7))
 
-#define XLR2_REG(n) ((volatile uint32_t*)(XBOX_APB_BASE + (unsigned)(n)*4))
 #define XLR2_CMD       XLR2_REG(0)
 #define XLR2_REQ_MULT  XLR2_REG(2)
 #define XLR2_REQ_SHIFT XLR2_REG(3)
@@ -68,6 +75,7 @@
 
 #define XLR2_MM_ROWS   XLR2_REG(4)   // num output row-tiles
 #define XLR2_MM_CTILES XLR2_REG(5)   // num contraction tiles
+#define XLR2_MM_RAW    XLR2_REG(7)   // 1: results are raw int32 accumulators (two row-tiles per SRAM line)
 
 // ── Software saturating quantize ─────────────────────────────────────────────
 static inline int8_t _quant(int32_t acc, int32_t mult, int shift)
@@ -164,7 +172,7 @@ static void _mm_fire_block(int nrt, int CT, int rt0, int8_t *y)
     { volatile uint32_t g = 0;
       while (*XLR2_DONE) { if (++g >= 2000000u) break; } }
 
-    *XLR2_TRIG      = 1;
+    XLR2_FIRE();
     // Bounded poll: a real fire completes in well under a few thousand cycles;
     // this budget is orders of magnitude larger, so it only trips on a hang.
     { volatile uint32_t to = 0;
@@ -202,6 +210,79 @@ void tr_matmul_hw(const int8_t *A, const int8_t *x, int8_t *y,
     }
 }
 
+// ── Raw-accumulator matmul: int32 results, contraction split into chunks ─────
+// The SRAM holds at most MM_MAX_CTILES activation tiles, so long contractions run as several fires whose exact int32 partial
+// sums the CPU adds (the requantizer is bypassed in raw mode, nothing saturates or rounds).
+static void _mm_fire_block_raw(int nrt, int CT, int rt0, int32_t *acc, int first_chunk)
+{
+    *XLR2_MM_ROWS   = (uint32_t)nrt;
+    *XLR2_MM_CTILES = (uint32_t)CT;
+    *XLR2_DONE = 0;
+    { volatile uint32_t g = 0; while (*XLR2_DONE) { if (++g >= 2000000u) break; } }
+    XLR2_FIRE();
+    { volatile uint32_t to = 0;
+      while (!*XLR2_DONE) { if (++to >= 2000000u) { tr_mm_timeout_count++; break; } } }
+
+    for (int lrt = 0; lrt < nrt; lrt++) {
+        volatile int32_t *ol = (volatile int32_t *)MM_OUT_LINE(lrt >> 1) + ((lrt & 1) << 2);
+        for (int m = 0; m < TR_M; m++) {
+            int32_t *dst = &acc[(rt0 + lrt) * TR_M + m];
+            *dst = first_chunk ? ol[m] : *dst + ol[m];
+        }
+    }
+}
+
+// DDR weights: one chunk of one row-tile (TR_M rows x kc columns) is fetched into this buffer, then packed into SRAM tiles.
+static int8_t _ddr_raw_blk[TR_M * MM_MAX_CTILES * TR_N] __attribute__((aligned(16)));
+
+static void _matmul_raw_core(const int8_t *A, int lda, uint32_t ddrA, const int8_t *x, int32_t *acc, int rows, int cols)
+{
+    if ((rows % TR_M) || (cols % TR_N)) return;          // exact tiling only
+    if (A == 0 && ((cols % 16) || (lda % 16) || (ddrA % 16))) return;   // DDR bursts are 16-byte aligned
+    const int RT = rows / TR_M;
+    *XLR2_MM_RAW = 1;
+    for (int k0 = 0; k0 < cols; k0 += MM_MAX_CTILES * TR_N) {
+        int kc = cols - k0;
+        if (kc > MM_MAX_CTILES * TR_N) kc = MM_MAX_CTILES * TR_N;
+        const int CT = kc / TR_N;
+        int rt_block = _mm_prologue(x + k0, CT, 1, 0);
+        for (int rt0 = 0; rt0 < RT; rt0 += rt_block) {
+            int nrt = (RT - rt0 < rt_block) ? RT - rt0 : rt_block;
+            for (int lrt = 0; lrt < nrt; lrt++) {
+                if (A) {
+                    const int8_t *arow0 = A + (long)(rt0 + lrt) * TR_M * lda + k0;
+                    for (int ct = 0; ct < CT; ct++)
+                        _mm_pack_a_tile(lrt * CT + ct, arow0 + ct * TR_N, lda);
+                } else {
+                    for (int m = 0; m < TR_M; m++)
+                        load_from_ddr((volatile unsigned int *)(_ddr_raw_blk + m * kc),
+                                      (volatile unsigned int)(ddrA + (uint32_t)((rt0 + lrt) * TR_M + m) * (uint32_t)lda + (uint32_t)k0),
+                                      kc / 4, 0);
+                    for (int ct = 0; ct < CT; ct++)
+                        _mm_pack_a_tile(lrt * CT + ct, _ddr_raw_blk + ct * TR_N, kc);
+                }
+            }
+            _mm_fire_block_raw(nrt, CT, rt0, acc, k0 == 0);
+        }
+    }
+    *XLR2_MM_RAW = 0;
+}
+
+void tr_matmul_hw_raw_ld(const int8_t *A, int lda, const int8_t *x, int32_t *acc, int rows, int cols)
+{
+    _matmul_raw_core(A, lda, 0, x, acc, rows, cols);
+}
+
+void tr_matmul_hw_raw_ddr(uint32_t ddr_W, const int8_t *x, int32_t *acc, int rows, int cols)
+{
+    _matmul_raw_core(0, cols, ddr_W, x, acc, rows, cols);
+}
+
+void tr_matmul_hw_raw(const int8_t *A, const int8_t *x, int32_t *acc, int rows, int cols)
+{
+    tr_matmul_hw_raw_ld(A, cols, x, acc, rows, cols);
+}
+
 // ── Llama RMSNorm (cmds 0x07..0x0A) ──────────────────────────────────────────
 // Issue one command. v != NULL stages 8 INT8 values with the usual convention
 // (a_mat = b_vec = 0, c_vec[0..3] = v[0..3], ext_sram_b[4..7] = v[4..7]); v == NULL
@@ -218,7 +299,7 @@ static void _xlr2_cmd(uint32_t cmd, const int8_t *v, int8_t *out)
         for (i = 0; i < TR_M; i++) XLR2_CVEC[i]  = (int32_t)v[i];
         for (i = TR_M; i < TR_N; i++) XLR2_SRAMB[i] = v[i];
     }
-    *XLR2_TRIG = 1;
+    XLR2_FIRE();
     while (!*XLR2_DONE);
     if (out) for (i = 0; i < TR_N; i++) out[i] = XLR2_RESULT[i];
 }
@@ -255,7 +336,7 @@ void tr_softmax_tile(const int8_t *x, uint8_t *p, int8_t *z)
     *z = (int8_t)*XLR2_GAIN_WORD;                      // z shares the result line, word 2
 }
 
-void tr_attn_row(const int8_t *code, int n, const int8_t *V, int D, int32_t *y,
+void tr_attn_row(const int8_t *code, int n, const int8_t *V, int v_stride, int D, int32_t *y,
                  uint8_t *p, int8_t *z, uint8_t *live, uint32_t *resc)
 {
     int t, i, d, T = (n + 7) / 8;
@@ -281,12 +362,51 @@ void tr_attn_row(const int8_t *code, int n, const int8_t *V, int D, int32_t *y,
         for (d = 0; d < D; d++) a[d] = 0;
         for (i = 0; i < 8 && t * 8 + i < n; i++) {
             int32_t pi = p[t * 8 + i];
-            const int8_t *v = V + (t * 8 + i) * D;
+            const int8_t *v = V + (t * 8 + i) * v_stride;
             for (d = 0; d < D; d++) a[d] += pi * v[d];
         }
         for (d = 0; d < D; d++) y64[d] += (int64_t)a[d] * (int64_t)resc[t];
     }
     for (d = 0; d < D; d++) y[d] = (int32_t)((y64[d] + (1 << 15)) >> 16);
+}
+
+static int32_t  _at_acc [TR_ATTN_MAX_SEQ + TR_M];
+static int8_t   _at_code[TR_ATTN_MAX_SEQ];
+static uint8_t  _at_p   [TR_ATTN_MAX_SEQ + 8];
+static int8_t   _at_z   [TR_ATTN_MAX_SEQ / 8 + 1];
+static uint8_t  _at_live[TR_ATTN_MAX_SEQ / 8 + 1];
+static uint32_t _at_resc[TR_ATTN_MAX_SEQ / 8 + 1];
+
+int tr_attention_head(const int8_t *q8, const int8_t *K, const int8_t *V, int Hkv, int kv, int D, int n,
+                      int32_t score_mult, int32_t *y)
+{
+    if (D > TR_ATTN_MAX_D || (D % TR_N) || n + TR_M > TR_ATTN_MAX_SEQ) return -1;
+    // scores on the MAC array: the K cache rows of this kv head are the A matrix (row stride Hkv*D); the query is the shared
+    // vector. Rows are padded to a multiple of TR_M (the extra scores are never read).
+    tr_matmul_hw_raw_ld(K + kv * D, Hkv * D, q8, _at_acc, (n + TR_M - 1) / TR_M * TR_M, D);
+    tr_attn_codes(_at_acc, n, score_mult, _at_code);
+    tr_attn_row(_at_code, n, V + kv * D, Hkv * D, D, y, _at_p, _at_z, _at_live, _at_resc);
+    return 0;
+}
+
+int tr_attention(const TrAttnCfg *cfg, const int8_t *Q, const int8_t *K, const int8_t *V,
+                 int pos0, int nq, int8_t *out)
+{
+    const int H = cfg->H, Hkv = cfg->Hkv, D = cfg->D, g = H / Hkv;
+    int32_t y[TR_ATTN_MAX_D];
+
+    if (H % Hkv) return -1;
+    for (int i = 0; i < nq; i++) {
+        const int n = pos0 + i + 1;                        // causal: keys 0..pos0+i
+        for (int h = 0; h < H; h++) {
+            if (tr_attention_head(Q + (i * H + h) * D, K, V, Hkv, h / g, D, n, cfg->score_mult[h], y)) return -1;
+            for (int d = 0; d < D; d++) {                  // requantize to int8, per output channel
+                int64_t v = ((int64_t)y[d] * cfg->out_mult[h * D + d] + ((int64_t)1 << (cfg->out_shift - 1))) >> cfg->out_shift;
+                out[(i * H + h) * D + d] = (int8_t)(v > 127 ? 127 : (v < -128 ? -128 : v));
+            }
+        }
+    }
+    return 0;
 }
 
 int tr_swiglu_row(const int8_t *gate, const int8_t *up, int8_t *out, int n)

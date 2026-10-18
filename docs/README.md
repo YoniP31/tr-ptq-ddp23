@@ -22,6 +22,7 @@ Repository: tr-ptq-ddp23. Hardware environment: ddp23_pnx. Each page starts with
 | [platform/fpga_synthesis.md](platform/fpga_synthesis.md) | Quartus synthesis and board bring-up |
 | [platform/apps.md](platform/apps.md) | every firmware app: what it does and how to run it |
 | [platform/hardware_matmul.md](platform/hardware_matmul.md) | streaming matmul on the XBOX MAC array |
+| [platform/host_build.md](platform/host_build.md) | the firmware on the host against a software model of the accelerator; speed numbers |
 | [platform/known_issues.md](platform/known_issues.md) | caveats and sharp edges |
 
 ## Elsewhere

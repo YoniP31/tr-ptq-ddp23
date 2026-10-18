@@ -36,6 +36,8 @@ Commands and registers:
 | `0x1C` | `SW_E` | read-only SwiGLU row gain (signed); the xbox also writes it to MEM1 line 4, word 2 after `0x0B` |
 | `0x20` | `SM_Z` | read-only softmax tile `z`; the xbox writes it to MEM1 line 4, word 2 after `0x01` |
 
+Xbox wrapper register `host_regs[7]` bit 0 (`MM_RAW`): the streaming matmul (`0x04`) returns the raw int32 accumulators of each row-tile (four words, two row-tiles per MEM1 line from line 128) instead of requantized int8. The firmware (`tr_matmul_hw_raw`) splits contractions longer than 896 columns into chunks and adds the partials, so the W8A8 flow dequantizes exact accumulators in float.
+
 Probabilities are held on the output only while the command is in its done state; capture them before issuing a read.
 
 ## What was built, by block

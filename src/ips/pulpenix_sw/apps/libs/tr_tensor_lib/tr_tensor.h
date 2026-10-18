@@ -36,6 +36,17 @@ void tr_matmul(const int8_t *A, const int8_t *x, int8_t *y,
 void tr_matmul_hw(const int8_t *A, const int8_t *x, int8_t *y,
                   int rows, int cols, int32_t req_mult, int req_shift);
 
+// Raw-accumulator matmul: acc[rows] = A[rows x cols] * x[cols] as exact int32 (requantizer bypassed). Splits long contractions
+// into chunks of 896 columns and adds the partial sums on the CPU. Requires rows % TR_M == 0 and cols % TR_N == 0 (otherwise returns
+// without writing). This is the path of the W8A8 flow: the CPU dequantizes acc * x_scale * w_scale[row] in float.
+void tr_matmul_hw_raw(const int8_t *A, const int8_t *x, int32_t *acc, int rows, int cols);
+// Same with a row stride lda (bytes between rows of A), e.g. one kv head of a [position][Hkv][D] cache.
+void tr_matmul_hw_raw_ld(const int8_t *A, int lda, const int8_t *x, int32_t *acc, int rows, int cols);
+
+// Same with the weight matrix [rows][cols] int8 row-major in DDR at byte address ddr_W (16-byte aligned, cols % 16 == 0): each
+// row-tile is streamed in through load_from_ddr, so the matrix never has to fit in TCM.
+void tr_matmul_hw_raw_ddr(uint32_t ddr_W, const int8_t *x, int32_t *acc, int rows, int cols);
+
 // Diagnostic counter: number of CMD=0x04 fires that hit the poll timeout
 // (hardware sequencer failed to signal done).  0 = every fire completed.
 extern volatile uint32_t tr_mm_timeout_count;
@@ -54,11 +65,30 @@ void tr_softmax_tile(const int8_t *x, uint8_t *p, int8_t *z);
 
 // Llama attention, one query row of one head, softmax on the VPU and the rest in integers (tr_attn_int.h,
 // reference tools/models/attn_int.py). code[0..n-1]: Q4.4 scores relative to the row maximum (tr_attn_codes);
-// V: n x D int8 row-major (D <= TR_ATTN_MAX_D); y[D] receives sum_k softmax_k * V[k] * 255 (int32; scale it with the V scale / 255).
+// V: n rows of D int8 at a stride of v_stride bytes (D <= TR_ATTN_MAX_D); y[D] receives sum_k softmax_k * V[k] * 255 (int32; scale it with the V scale / 255).
 // Scratch supplied by the caller, T = ceil(n / 8): p[8*T], z[T], live[T], resc[T].
 #define TR_ATTN_MAX_D 128
-void tr_attn_row(const int8_t *code, int n, const int8_t *V, int D, int32_t *y,
+void tr_attn_row(const int8_t *code, int n, const int8_t *V, int v_stride, int D, int32_t *y,
                  uint8_t *p, int8_t *z, uint8_t *live, uint32_t *resc);
+
+// Multi-head GQA causal attention, all integer around the VPU softmax tile (reference: attention_int in tools/models/attn_int.py).
+// Q: nq x H x D int8 for the query rows at positions pos0..pos0+nq-1; K, V: caches [position][Hkv][D] int8 holding at least
+// pos0+nq positions plus up to TR_M-1 readable rows after them (the score matmul is padded to whole row-tiles).
+// out: nq x H x D int8. D must be a multiple of TR_N. Scores run on the MAC array (raw int32 matmul).
+#ifndef TR_ATTN_MAX_SEQ
+#define TR_ATTN_MAX_SEQ 1024                       // longest attended sequence (static scratch, about 7 KB)
+#endif
+typedef struct {
+    int H, Hkv, D;
+    const int32_t *score_mult;                     // [H]: round(scale_q * scale_k / sqrt(D) * 16 * 2^20)
+    const int32_t *out_mult;                       // [H*D]: output requantizer, out = sat8((y * mult + 2^(s-1)) >> s)
+    int out_shift;
+} TrAttnCfg;
+// One head of one query row: q8[D] against the first n positions of the caches (kv = kv head index); y[D] as in tr_attn_row.
+int tr_attention_head(const int8_t *q8, const int8_t *K, const int8_t *V, int Hkv, int kv, int D, int n,
+                      int32_t score_mult, int32_t *y);
+int tr_attention(const TrAttnCfg *cfg, const int8_t *Q, const int8_t *K, const int8_t *V,
+                 int pos0, int nq, int8_t *out);
 
 // Llama SwiGLU of one row: out = sat8(round_shift(4 * silu(gate) * up, 10 - e)) with the per-row gain e.
 // Two host-sequenced passes over 8-lane groups: commands 0x05/0x06 per group (silu, running max), 0x0B (gain),

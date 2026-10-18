@@ -12,9 +12,10 @@ Status as of 2026-10-17. Detail lives in the linked pages; this page only tracks
 | Area, `tr_soc_top_int` | 178,000 (VPU 46,706) | [synthesis](synthesis-results.md) |
 | Golden package for the GPU port | done | [handoff](handoff.md) |
 | Perplexity on full models (GPU port) | with the porting engineer | [handoff](handoff.md) |
-| Host and firmware sequences for the three operators | RMSNorm (`tr_rmsnorm_row`) SwiGLU (`tr_swiglu_row`) and the softmax tile (`tr_softmax_tile`) done, bit-exact in full-SoC simulation; integer CPU attention steps (`tr_attn_*`) done and bit-exact against `models/attn_int.py`; remaining: per-head requantization to int8, multi-head and GQA loops, one full layer | [apps](../platform/apps.md#llama_rmsnorm_test) |
-| Integer controller math (CPU side of softmax) | done for one head and row (+0.4 to 0.5 pt RMSE over the float orchestration, about 3% against exact attention) | [apps](../platform/apps.md#llama_attn_test) |
-| End-to-end study driven by the bit-exact models | not started | |
+| Firmware: operator sequences, integer attention, one decoder layer, embedding and LM head (`tr_llama_layer`, `tr_llama_head`) | done; bit-exact in RTL simulation (small layer, weights in TCM and in DDR) and on the host at full size | [apps](../platform/apps.md#llama_layer_test), [host build](../platform/host_build.md) |
+| Model image and calibration (`export_fw_model.py`, `calibrate_fw.py`) | done: 1.76 GB DDR image, static per-head scales, BOS K/V | [tools](../../tools/README.md) |
+| End-to-end on the real model in the firmware dataflow | done on the host: correlation 0.9714 against fp16 on 4 prompts, 4/4 next tokens; all 128,256 logits bit-identical between the C firmware and the Python predictor | [host build](../platform/host_build.md) |
+| Speed on the platform | not measured on a board; about 240 cycles per weight tile from DDR, about 0.5 G cycles per layer and token | [host build](../platform/host_build.md#speed) |
 | ViT and GELU | removed from this branch; frozen on `ISCAS-20261013` | [overview](overview.md#branches-and-tags) |
 | MX variants | not started | |
 
@@ -25,17 +26,17 @@ Status as of 2026-10-17. Detail lives in the linked pages; this page only tracks
 - [x] M2 Shared `tr_ln_alu` (piecewise-linear) in RTL
 - [x] M3 Tiled RMSNorm, two-pass SwiGLU and softmax tile with `z` in RTL, each against a golden model
 - [x] M4 Synthesis closes 3.3 ns on `tr_soc_top_int`
-- [ ] M5 Firmware runs one full Llama layer on the platform
+- [x] M5 Firmware runs a full Llama layer: bit-exact in RTL simulation at small size and on the host at full size (the board run is open)
 - [ ] M6 End-to-end evaluation with RTL-equivalent operators on 20 to 50 prompts, all positions
 - [ ] M7 Perplexity on full models
 
 ## Next
 
-1. Firmware: write the host sequences for RMSNorm, SwiGLU and the softmax tile, and the CPU flash-attention steps.
-2. Integer version of the CPU steps (log-sum-exp, rescale, P times V), checked against the float model.
-3. End-to-end study with real activations pushed through the RTL testbenches and the golden models (M6).
-4. Update the MX variants.
-5. Measure the command overhead from item 1, then decide whether the tile loops move into the controller.
+1. Commit and stabilize the full-layer work; run the remaining prompts and long prompts through the host build.
+2. Board run of a short prompt, compared bit for bit with the host build (needs a board with enough DDR and a fast loading path).
+3. Speed: DMA from DDR into the accelerator SRAM instead of CPU staging; measure command overhead; decide whether tile loops move into the controller.
+4. End-to-end study on 20 to 50 prompts and perplexity with the bit-exact host build (M6, M7).
+5. Update the MX variants.
 
 ## Open decisions
 

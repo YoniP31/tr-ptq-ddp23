@@ -69,3 +69,23 @@ def row_int(code: np.ndarray, valid: np.ndarray, Vq: np.ndarray, vpu_tile):
         pt = np.where(v[t * 8:t * 8 + 8], ps[t].astype(np.int64), 0)
         acc += (pt @ Vp[t * 8:t * 8 + 8]) * int(resc[t])
     return (acc + (1 << 15)) >> 16
+
+
+def attention_int(Qq, Kq, Vq, score_mult, out_mult, out_shift, pos0, vpu_tile):
+    """Multi-head GQA causal attention for nq query rows, all integer (what firmware tr_attention does).
+    Qq: int (nq,H,D) rows at positions pos0..pos0+nq-1; Kq, Vq: int (S,Hkv,D) caches (S >= pos0+nq);
+    score_mult: (H,) per-head multiplier of the score requantizer (round(scale_q*scale_k/sqrt(D)*16*2^20));
+    out_mult: (H,D) per-channel multiplier and out_shift: output requantizer, out = sat8((y*out_mult + 2^(s-1)) >> s).
+    Returns int8 (nq,H,D)."""
+    nq, H, D = Qq.shape
+    g = H // Kq.shape[1]
+    out = np.zeros((nq, H, D), dtype=np.int8)
+    for i in range(nq):
+        n = pos0 + i + 1
+        valid = np.ones(n, dtype=bool)
+        for h in range(H):
+            kv = h // g
+            acc = (Kq[:n, kv, :].astype(np.int64) @ Qq[i, h, :].astype(np.int64))
+            y = row_int(codes(acc, valid, int(score_mult[h])), valid, Vq[:n, kv, :], vpu_tile)
+            out[i, h] = np.clip((y * out_mult[h].astype(np.int64) + (1 << (out_shift - 1))) >> out_shift, -128, 127)
+    return out

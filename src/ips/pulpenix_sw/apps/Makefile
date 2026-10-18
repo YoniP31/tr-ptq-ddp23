@@ -69,6 +69,7 @@ OBJ =	build/test.o \
 		${PULP_LIBS}/build/edram_bist.o \
 		${PULP_LIBS}/build/io_ctrl.o \
 		${PULP_LIBS}/build/tr_tensor.o \
+		${PULP_LIBS}/build/tr_llama.o \
 
 #FPGNIX
 OBJ := $(filter-out %spi.o, ${OBJ})

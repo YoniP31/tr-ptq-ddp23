@@ -33,6 +33,9 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 | `swiglu_gain_study.py` | SwiGLU row-gain realizations |
 | `calibrate_llama.py` | static activation scales |
 | `test_attn_int.py` | host test of the C integer attention helpers against `models/attn_int.py` |
+| `calibrate_fw.py` | static per-head Q/K/V scales for the firmware flow and the BOS K/V entries (`fw_scales.npz`) |
+| `export_fw_model.py` | packs the W8A8 model into the DDR image the firmware streams (`fw/model.bin`, layout JSON and header; git-ignored) |
+| `eval_fw_e2e.py` | next-token logits of the firmware dataflow on the real model against fp16 (`models/fw_model.py`) |
 | `export_golden.py` | golden vectors and tables for a port |
 
 ## Firmware test data (`scripts/testgen/`)
@@ -40,6 +43,8 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 | Script | Target app | Produces |
 |---|---|---|
 | `gen_llama_rmsnorm.py` | `apps/llama_rmsnorm_test` | `weights.h` from the Llama golden package |
+| `gen_llama_layer.py` | `apps/llama_layer_test` | `weights.h` (small layer, tokens, expected outputs) from `models/layer_fw.py` |
+| `gen_llama_attention.py` | `apps/llama_attention_test` | `weights.h` (int8 Q/K/V, multipliers, expected output) from `models/attn_int.py` |
 | `gen_llama_attn.py` | `apps/llama_attn_test` | `weights.h` (scores, values, expected output) from `models/attn_int.py` |
 | `gen_llama_softmax.py` | `apps/llama_softmax_test` | `weights.h` (tiles, probabilities, z) from the golden package |
 | `gen_llama_swiglu.py` | `apps/llama_swiglu_test` | `weights.h` (inputs and checksums) from the golden package |
@@ -49,6 +54,7 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 - `infra/quant.py`: symmetric INT8 quantization and requantizer multiplier/shift derivation.
 - `infra/emit.py`: formats NumPy arrays into C headers.
 - `infra/tr_math_hw.py`: ctypes wrapper of the compiled C++ model in `src/ips/tr_ptq/emulation/`.
+- `models/layer_fw.py` and `models/fw_model.py` are the bit-exact predictors of the firmware (one layer, whole model); `models/attn_int.py` is the integer attention.
 - `models/vpu_ops.py` is the reference the RTL and the GPU port follow; see the [hardware spec](../docs/llama/hardware-spec.md).
 
 The packages are plain importable modules; the scripts add `tools/` to `sys.path`.

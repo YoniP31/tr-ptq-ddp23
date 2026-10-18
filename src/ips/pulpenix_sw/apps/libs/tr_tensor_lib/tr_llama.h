@@ -1,0 +1,74 @@
+#ifndef TR_LLAMA_H
+#define TR_LLAMA_H
+/*
+ * One Llama decoder layer on the platform, token by token (reference: tools/models/layer_fw.py, which this code reproduces bit for bit).
+ *
+ * Float32 residual stream on the CPU (soft-float), int8 matmuls on the MAC array with exact int32 accumulators (tr_matmul_hw_raw)
+ * dequantized on the CPU, RMSNorm / softmax tiles / SwiGLU on the VPU, integer attention around the softmax tile (tr_attn_*).
+ * Weights are int8 [out][in] row-major with per-row float scales (out % 4 == 0, in % 8 == 0). Weights, scales, RMSNorm gammas and
+ * RoPE tables can each live in TCM (pointer) or in DDR (byte address, 16-byte aligned, DDR dims multiples of 16 columns); DDR data is
+ * streamed through small buffers, so a layer never has to fit in TCM.
+ */
+#include <stdint.h>
+
+#define TR_LLAMA_SBUF 64                        // floats per streamed chunk (multiple of 4)
+
+typedef struct {
+    int hidden, H, Hkv, D, ffn;                 // hidden and ffn: powers of two for the VPU RMSNorm row; H*D == hidden for Llama
+} TrLlamaCfg;
+
+typedef struct { const float *p; uint32_t ddr; } TrVec;     // float vector in TCM (p != NULL) or DDR (byte address)
+typedef struct {                                // int8 matrix [rows][cols] with per-row float scales
+    const int8_t *w;  uint32_t ddr_w;           // TCM pointer, or (w == NULL) DDR byte address
+    TrVec s;                                    // per-row weight scales [rows]
+} TrMat;
+
+typedef struct {
+    TrVec ln1, ln2;                             // RMSNorm gammas [hidden]
+    TrMat Wq, Wk, Wv, Wo, Wg, Wu, Wd;
+    TrVec cos, sin;                             // RoPE tables [position][D]
+    const float   *q_scale, *k_scale, *v_scale; // static per-head activation scales [H], [Hkv], [Hkv]
+    const int32_t *score_mult;                  // [H]: round(q_scale * k_scale / sqrt(D) * 16 * 2^20)
+} TrLlamaLayer;
+
+typedef struct {
+    int8_t *K, *V;                              // KV cache [position][Hkv][D]
+} TrKv;
+
+typedef struct {                                // caller-provided work buffers (sizes in elements)
+    float   *xn;                                // hidden
+    float   *q;                                 // H*D
+    float   *k, *v;                             // Hkv*D each
+    float   *attn;                              // H*D
+    float   *tmp;                               // hidden
+    float   *sbuf;                              // TR_LLAMA_SBUF floats: streaming buffer for DDR vectors
+    float   *rope;                              // 2*D floats: cos, sin of the current position
+    float   *gate, *up;                         // ffn each
+    int8_t  *x8;                                // max(hidden, H*D, ffn)
+    int8_t  *g8, *u8, *y8;                      // ffn each
+    int8_t  *q8;                                // H*D
+    int32_t *acc;                               // max(hidden, H*D, ffn)
+} TrLlamaScratch;
+
+// Process one token: x[hidden] (float32 residual, updated in place) at position pos; appends its K/V to the cache.
+// Returns 0, or a negative code if a dimension is unsupported.
+int tr_llama_layer(const TrLlamaCfg *c, const TrLlamaLayer *w, TrKv *kv, TrLlamaScratch *s, float *x, int pos);
+
+
+// Embedding table, final RMSNorm and (tied) LM head, all in DDR.
+typedef struct {
+    int vocab;
+    uint32_t embed;                             // bf16 [vocab][hidden]
+    TrVec final_norm;                           // f32 [hidden]
+    uint32_t lm_w;                              // int8 [vocab][hidden]: the embedding quantized per row
+    TrVec lm_s;                                 // f32 [vocab]: row scales
+} TrLlamaHead;
+
+// x[hidden] = float32 embedding row of `token` (bf16 widened by a 16-bit shift). buf: hidden uint16 of scratch.
+void tr_llama_embed(const TrLlamaHead *hd, int hidden, int token, float *x, uint16_t *buf);
+
+// Final VPU RMSNorm + LM head on x[hidden]; the LM head runs as raw int8 matmuls over chunks of `hidden` vocabulary rows.
+// Returns the argmax token (first maximum); logits_out (vocab floats) may be NULL.
+int tr_llama_head(const TrLlamaCfg *c, const TrLlamaHead *hd, TrLlamaScratch *s, const float *x, float *logits_out);
+
+#endif

@@ -156,6 +156,7 @@ module xbox_xlr_trsoc #(
     logic [15:0] latched_mm_rows;    // host_regs[4]: matmul output row-tiles
     logic [15:0] latched_mm_ctiles;  // host_regs[5]: matmul contraction tiles
     logic [4:0]  latched_rms_log2n;  // host_regs[6]: RMSNorm log2(row length)
+    logic        latched_mm_raw;     // host_regs[7][0]: matmul returns raw int32 accumulators instead of requantized int8
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -165,6 +166,7 @@ module xbox_xlr_trsoc #(
             latched_mm_rows   <= 16'd1;
             latched_mm_ctiles <= 16'd1;
             latched_rms_log2n <= 5'd0;
+            latched_mm_raw    <= 1'b0;
         end else begin
             if (host_regs_valid_pulse[0]) latched_cmd       <= host_regs[0][7:0];
             if (host_regs_valid_pulse[2]) latched_req_mult  <= host_regs[2];
@@ -172,6 +174,7 @@ module xbox_xlr_trsoc #(
             if (host_regs_valid_pulse[4]) latched_mm_rows   <= host_regs[4][15:0];
             if (host_regs_valid_pulse[5]) latched_mm_ctiles <= host_regs[5][15:0];
             if (host_regs_valid_pulse[6]) latched_rms_log2n <= host_regs[6][4:0];
+            if (host_regs_valid_pulse[7]) latched_mm_raw    <= host_regs[7][0];
         end
     end
 
@@ -208,6 +211,7 @@ module xbox_xlr_trsoc #(
     logic                mm_out_we;
     logic [15:0]         mm_out_row;
     logic signed [W-1:0] mm_out_data [M];
+    logic signed [ACC_W-1:0] mm_out_acc [M];
 
     tr_soc_top_int #(.M(M), .N(N), .W(W), .ACC_W(ACC_W)) u_trsoc (
         .clk          (clk),
@@ -236,7 +240,8 @@ module xbox_xlr_trsoc #(
         .mm_b_tile    (mm_b_tile),
         .mm_out_we    (mm_out_we),
         .mm_out_row   (mm_out_row),
-        .mm_out_data  (mm_out_data)
+        .mm_out_data  (mm_out_data),
+        .mm_out_acc   (mm_out_acc)
     );
 
     // ─── Matmul read-service FSM ──────────────────────────────────
@@ -474,11 +479,20 @@ module xbox_xlr_trsoc #(
                 // only fires when feeding is done, so it never collides with a
                 // B-read on MEM1.
                 if (mm_out_we) begin
-                    to_mem[MEM1].addr     = MM_OUT_BASE + mm_out_row[7:0];
                     to_mem[MEM1].wr       = 1'b1;
-                    to_mem[MEM1].wdata[0] = {mm_out_data[3], mm_out_data[2],
-                                              mm_out_data[1], mm_out_data[0]};
-                    to_mem[MEM1].be[0]    = 4'hf;
+                    if (latched_mm_raw) begin
+                        // raw mode: four int32 accumulators per row-tile, two row-tiles per line
+                        to_mem[MEM1].addr = MM_OUT_BASE + {1'b0, mm_out_row[7:1]};
+                        for (int m = 0; m < M; m++) begin
+                            to_mem[MEM1].wdata[(mm_out_row[0] ? 4 : 0) + m] = mm_out_acc[m];
+                            to_mem[MEM1].be   [(mm_out_row[0] ? 4 : 0) + m] = 4'hf;
+                        end
+                    end else begin
+                        to_mem[MEM1].addr     = MM_OUT_BASE + mm_out_row[7:0];
+                        to_mem[MEM1].wdata[0] = {mm_out_data[3], mm_out_data[2],
+                                                  mm_out_data[1], mm_out_data[0]};
+                        to_mem[MEM1].be[0]    = 4'hf;
+                    end
                 end
 
                 if (mmio_rdata[1]) next_state = MM_DONE;  // tr_soc_top_int done

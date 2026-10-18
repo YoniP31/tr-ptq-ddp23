@@ -83,6 +83,9 @@ guard.
 
 ---
 
+**DDR image preloaded in simulation reads one line late.**
+→ `ddr_lib` issues its load and store commands at address + 16 (pre-increment), so the logical byte address A reads line A/16 + 1 of the `$readmemh` image. `gen_llama_layer.py` puts one zero line at the start of `ddr_sim_mem.hex` to compensate; loads and stores are symmetric, so only preloaded images see it.
+
 **Hang right after the first prints, core spinning at address 0.**
 → The simulation image loads at most about 24 KB of initialized data (`tcdm_bank0.slm` is cut at 6144 words). Larger
 `static const` tables are silently dropped, and the next `bm_printf` jumps through an unloaded table to address 0. Keep

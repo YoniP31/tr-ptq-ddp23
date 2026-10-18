@@ -82,6 +82,7 @@ OBJ =	build/crt0.riscv.tmp_no_eret.o  \
 		build/io_ctrl.o \
         build/ddr_lib.o \
         build/tr_tensor.o \
+        build/tr_llama.o \
 
 #FPGNIX
 OBJ := $(filter-out %spi.o, ${OBJ})
