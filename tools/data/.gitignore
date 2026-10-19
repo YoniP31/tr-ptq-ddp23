@@ -2,3 +2,4 @@
 llama32_1b/cache/
 llama32_1b/hf_checkpoints/
 llama32_1b/fw/
+llama32_1b/ppl/

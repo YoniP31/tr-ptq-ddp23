@@ -131,6 +131,22 @@ Run from the repository root.
 
 The activation cache (about 185 MB) and the checkpoints are git-ignored and regenerated or downloaded locally.
 
+## Perplexity
+
+First full-distribution measurement, with the host build of the firmware (bit-exact with the platform): WikiText-2 test, 36 consecutive windows of 256
+tokens (BOS first; the token after BOS is not scored), 9,144 scored tokens. Reproduce with `ppl_prepare.py`, `ppl_host_worker.sh` (`llama_host --ppl`),
+`ppl_ref.py fp16|w8a8`; the per-token results are in `tools/data/llama32_1b/oracle/ppl_nll.npz`.
+
+| Model | Perplexity | Mean nll |
+|---|---|---|
+| fp16 checkpoint | 25.07 | 3.222 |
+| W8A8 checkpoint, exact math | 25.65 | 3.244 |
+| firmware dataflow (hardware operators) | 28.13 | 3.337 |
+
+The hardware costs +0.115 nll over fp16 (+12.2% perplexity, standard error 0.006), of which +0.093 (+9.7%) is the VPU approximations on top of the W8A8
+checkpoint. All 36 windows are worse than fp16 (gap 0.03 to 0.26 nll). This is larger than the logit correlation of 0.97 on four prompts suggests, and it is the
+number the sweeps must reduce.
+
 ## Evidence limits
 
 - 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu

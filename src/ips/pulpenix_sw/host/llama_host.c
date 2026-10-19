@@ -2,14 +2,18 @@
 // DDR image written by tools/scripts/llama32_1b/export_fw_model.py. Prompts are given as token ids (tokenization stays in Python).
 //
 //   llama_host <model.bin> <logits_out.bin|-> <token> <token> ...      (the first token must be BOS)
+//   llama_host --ppl <model.bin> <nll_out.bin> <token> <token> ...     (negative log-likelihood of every token from the third on)
 //
 // Prints the argmax of the last position and the top-5 logits; writes all vocab logits as float32 when a file is given.
+// With --ppl it writes, as float64, -log p(ids[p+1] | ids[0..p]) for p = 1 .. n-2 (position 0 is the BOS whose hidden state is not computed:
+// its K/V come precomputed, so the token after BOS is not scored).
 // Memory the target would need besides the DDR image: the KV cache and the small work buffers below.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
 #include <time.h>
+#include <math.h>
 #include "tr_tensor.h"
 #include "tr_llama.h"
 #include "ddr_lib.h"
@@ -31,7 +35,9 @@ static uint16_t ebuf[HID];
 
 int main(int argc, char **argv)
 {
-    if (argc < 4) { fprintf(stderr, "usage: %s model.bin logits_out.bin|- token...\n", argv[0]); return 1; }
+    int ppl = 0;
+    if (argc > 1 && !strcmp(argv[1], "--ppl")) { ppl = 1; argv++; argc--; }
+    if (argc < 4) { fprintf(stderr, "usage: %s [--ppl] model.bin out.bin|- token...\n", argv[0]); return 1; }
     if (tr_host_ddr_open_bin(argv[1])) { fprintf(stderr, "cannot open %s\n", argv[1]); return 1; }
     const int n = argc - 3;
     int *ids = malloc(sizeof(int) * n);
@@ -49,6 +55,8 @@ int main(int argc, char **argv)
     }
 
     clock_t t0 = clock();
+    float *logits = malloc(sizeof(float) * TRM_VOCAB);
+    double *nll = ppl ? malloc(sizeof(double) * n) : NULL;
     for (int p = 1; p < n; p++) {
         tr_llama_embed(&hd, HID, ids[p], x, ebuf);
         for (int L = 0; L < TRM_LAYERS; L++) {
@@ -67,9 +75,22 @@ int main(int argc, char **argv)
             int rc = tr_llama_layer(&cfg, &w, &kv, &s, x, p);
             if (rc) { fprintf(stderr, "layer %d position %d returned %d\n", L, p, rc); return 2; }
         }
+        if (ppl && p + 1 < n) {
+            tr_llama_head(&cfg, &hd, &s, x, logits);
+            double m = logits[0];
+            for (int i = 1; i < TRM_VOCAB; i++) if (logits[i] > m) m = logits[i];
+            double sum = 0.0;
+            for (int i = 0; i < TRM_VOCAB; i++) sum += exp((double)logits[i] - m);
+            nll[p - 1] = m + log(sum) - (double)logits[ids[p + 1]];
+        }
         fprintf(stderr, "position %d/%d done (%.1f s)\n", p, n - 1, (double)(clock() - t0) / CLOCKS_PER_SEC);
     }
-    float *logits = malloc(sizeof(float) * TRM_VOCAB);
+    if (ppl) {
+        FILE *f = fopen(argv[2], "wb"); fwrite(nll, 8, n - 2, f); fclose(f);
+        double tot = 0; for (int i = 0; i < n - 2; i++) tot += nll[i];
+        printf("scored %d tokens, mean nll %.4f, ppl %.3f\n", n - 2, tot / (n - 2), exp(tot / (n - 2)));
+        return 0;
+    }
     int tok = tr_llama_head(&cfg, &hd, &s, x, logits);
     int top[5] = {0}; 
     for (int j = 0; j < 5; j++) {
