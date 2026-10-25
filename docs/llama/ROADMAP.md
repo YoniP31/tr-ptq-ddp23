@@ -1,6 +1,6 @@
 # Llama on the VPU: roadmap
 
-Status as of 2026-10-17. Detail lives in the linked pages; this page only tracks state.
+Status as of 2026-10-25. Detail lives in the linked pages; this page only tracks state.
 
 ## State
 
@@ -18,6 +18,14 @@ Status as of 2026-10-17. Detail lives in the linked pages; this page only tracks
 | Speed on the platform | not measured on a board; about 240 cycles per weight tile from DDR, about 0.5 G cycles per layer and token | [host build](../platform/host_build.md#speed) |
 | ViT and GELU | removed from this branch; frozen on `ISCAS-20261013` | [overview](overview.md#branches-and-tags) |
 | MX variants | not started | |
+
+## Plan agreed 2026-10-25 (literature review, [literature](literature.md))
+
+- Compare against published work in two tiers. Tier A: substitute our bit-exact operator models into the HF fp16 model with 8-bit operator inputs, on Llama-2-7B, Llama-3-8B and Llama-3.1-8B, the models the papers report. Tier B: the full W8A8 firmware dataflow, only on the 1B model (3B if cheap).
+- Work on the 1B model first (most quantization-sensitive; target within +3% of W8A8), but run an 8B canary at every design milestone and allow no per-model tuning beyond calibration. Start with an operator ablation (RMSNorm, SwiGLU, softmax separately); then test a wider or bypassed SwiGLU gate path (gate clip is +-7.94, and 0.002% of elements carry 87% of the output energy in layers 0, 1, 13, 14, 15).
+- Implement the published approximations (I-BERT / I-LLM exp, Newton-Raphson isqrt, NN-LUT 259 entries, NLI interpolation) as baselines in the GPU sweep.
+- Hardware comparison: confirm whether 46,706 is um^2 or library units; synthesize the VPU at 28 nm or compare in NAND2 gate equivalents; report VPU core apart from SRAM, XBOX and the matmul array; report elements/cycle per operator from the pass counts, and area x time per element; run a Genus power analysis with RTL switching activity.
+- Calibration reading: 2048-token windows give fp16 14.92 and W8A8 15.14 (+1.5%); the hardware path at that length is not measured.
 
 ## Milestones
 

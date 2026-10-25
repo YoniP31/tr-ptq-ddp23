@@ -3,8 +3,8 @@
 wikitext-2-raw-v1.zip) tokenized with the Llama tokenizer and cut into consecutive windows of N tokens, each starting with BOS
 (BOS + N-1 text tokens). Scored tokens per window: positions 2..N-1 (the token after BOS is not scored, see llama_host.c --ppl).
 
-Usage: python3 tools/scripts/llama32_1b/ppl_prepare.py [n_windows] [window_len]
-Output: tools/data/llama32_1b/ppl/windows.npy  (int32 [n_windows, window_len])
+Usage: python3 tools/scripts/llama32_1b/ppl_prepare.py [n_windows] [window_len] [output_name]
+Output: tools/data/llama32_1b/ppl/windows.npy (or output_name)  (int32 [n_windows, window_len])
 """
 import os
 import sys
@@ -28,7 +28,7 @@ def main():
     per = n - 1
     nwin = min(nw, len(ids) // per)
     win = np.array([[M.BOS_TOKEN_ID] + ids[i * per:(i + 1) * per] for i in range(nwin)], dtype=np.int32)
-    np.save(os.path.join(D, "windows.npy"), win)
+    np.save(os.path.join(D, sys.argv[3] if len(sys.argv) > 3 else "windows.npy"), win)
     print(f"{len(ids)} tokens in the test split; {nwin} windows of {n} -> {win.shape}, scored tokens {nwin * (n - 2)}")
 
 

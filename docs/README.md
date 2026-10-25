@@ -11,7 +11,8 @@ Repository: tr-ptq-ddp23. Hardware environment: ddp23_pnx. Each page starts with
 | [llama/hardware-spec.md](llama/hardware-spec.md) | commands, registers, what was built, verification, limitations |
 | [llama/accuracy-study.md](llama/accuracy-study.md) | method, results, change classification, ablations, how to reproduce |
 | [llama/synthesis-results.md](llama/synthesis-results.md) | timing, area, run history, how to read the reports |
-| [llama/handoff.md](llama/handoff.md) | spec and golden vectors for the GPU port |
+| [llama/handoff.md](llama/handoff.md) | spec, firmware dataflow and oracle files for the GPU port |
+| [llama/literature.md](llama/literature.md) | related work and how our numbers compare |
 
 ## Platform
 

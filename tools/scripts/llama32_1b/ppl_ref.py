@@ -6,8 +6,8 @@
          SiLU, float attention, float tied LM head (what the hardware approximations are measured against)
 
 Scored tokens: ids[2..N-1] of every window from the hidden states at positions 1..N-2, like llama_host --ppl.
-Usage: python3 tools/scripts/llama32_1b/ppl_ref.py fp16|w8a8 [n_windows]
-Output: tools/data/llama32_1b/ppl/<mode>_nll.npy  (float64 [n_windows, N-2])
+Usage: python3 tools/scripts/llama32_1b/ppl_ref.py fp16|w8a8 [n_windows] [windows_file]
+Output: tools/data/llama32_1b/ppl/<mode>_nll.npy  (float64 [n_windows, N-2]); with a windows_file <mode>_nll_<windows_file stem>.npy
 """
 import os
 import sys
@@ -67,7 +67,8 @@ def lin_w8a8(x, W8, ws):
 
 def main():
     mode = sys.argv[1]
-    win = np.load(os.path.join(D, "windows.npy"))
+    wfile = sys.argv[3] if len(sys.argv) > 3 else "windows.npy"
+    win = np.load(os.path.join(D, wfile))
     if len(sys.argv) > 2:
         win = win[:int(sys.argv[2])]
     W, N = win.shape
@@ -106,7 +107,7 @@ def main():
         m = lg.max(axis=1)
         nll[i0:i0 + 256] = m + np.log(np.exp(lg - m[:, None]).sum(axis=1)) - lg[np.arange(len(lg)), tgt[i0:i0 + 256]]
     nll = nll.reshape(W, N - 2)
-    np.save(os.path.join(D, f"{mode}_nll.npy"), nll)
+    np.save(os.path.join(D, f"{mode}_nll.npy" if wfile == "windows.npy" else f"{mode}_nll_{os.path.splitext(wfile)[0]}.npy"), nll)
     print(f"{mode}: mean nll {nll.mean():.4f}  ppl {np.exp(nll.mean()):.3f}  ({W} windows, {nll.size} tokens)")
 
 
