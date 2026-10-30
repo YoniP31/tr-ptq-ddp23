@@ -181,6 +181,32 @@ Fixes that do help (software models of the candidate hardware; none is in the RT
 | 12-bit output codes instead of 8-bit (RMSNorm Q5.7 or Q6.6 with the reciprocal-sqrt unit; SwiGLU output with the same power-of-two gain; the next linear requantizes exactly, so no multiplier) | **+0.1 to +0.6%** (Q5.7: +0.57%, Q6.5: +0.12%, within the ~0.3% noise of the run) | **+1.62%** (16 bits: +1.16%) |
 | reciprocal-sqrt unit, 12-bit RMSNorm code and 12-bit SwiGLU code, with integer attention | **+2.38%** total (+1.9% against the earlier float W8A8 reference) | |
 
+### Table sizes for the candidate hardware
+
+Same protocol (36 windows, 9,144 tokens; differences under about 0.4% are noise: the sweeps are not monotone). Variants are `ablate_ppl.py` groups `sigma`, `sigma2`, `rsqtab`, `rsqtab12`, `combined`.
+
+| Table | Variant | Cost |
+|---|---|---|
+| SwiGLU sigma (SwiGLU alone, 8-bit output) | today, 256 x 6 b | +3.18% |
+| | correctly rounded 256 x 6 b | +3.46% (the table contents are not the problem; 8 fractional bits: +2.64%) |
+| | symmetric (negative codes use 64 - table[-x]; today's table is symmetric except at code 0), 128 entries / 64 entries / 32 entries / 16 entries | +3.46% / +3.34% / +4.31% / +5.90% |
+| | shared exp (8 fractional bits) + 64-entry reciprocal table instead of the ROM | +3.22% (+1.48% against +0.94% at 12-bit scratch) |
+| RMSNorm reciprocal-sqrt mantissa table, Q5.3 output | 256 x 16 b ... 8 x 8 b | +1.2 to +1.8%, no trend with size |
+| RMSNorm reciprocal-sqrt mantissa table, Q5.7 (12-bit) output | 256 x 16 b / 32 x 16 b / 16 x 16 b / 8 x 12 b / 4 entries | +0.57% / +0.20% / +1.10% / +0.69% / +2.3% |
+
+Combined, whole firmware path (reciprocal-sqrt unit with 12-bit RMSNorm code, 12-bit SwiGLU code, integer attention):
+
+| RMSNorm table / sigma table | Cost |
+|---|---|
+| 256 x 16 b / 256 x 6 b (the +2.38% row above) | +2.38% |
+| 32 x 12 b / 64 x 6 b symmetric (7-bit entries 0..64) | **+2.14%** |
+| 16 x 12 b / 64 x 6 b symmetric | +1.96% |
+| 32 x 16 b / 64 x 6 b symmetric | +1.41% |
+| 32 x 12 b / 64 x 6 b symmetric, entries clipped to 1..63 (6 bits, as in `sigma_rom`) | +2.53% |
+| 32 x 12 b / 32 x 6 b symmetric, clipped | +3.00% |
+
+With float attention the same configuration costs +1.98%: RMSNorm alone +0.16%, SwiGLU alone +0.94% (SwiGLU is almost all of what remains).
+
 ## Evidence limits
 
 - 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu

@@ -114,7 +114,7 @@ class Model:
         tb = np.load(tables_path, allow_pickle=True)
         self.sigma = t(tb["sigma"]); self.rms_inv = t(tb["rms_inv"]); self.raw = t(tb["raw"]); self.ln16 = t(tb["ln16"])
         self.knobs = json.loads(str(tb["knobs"]))
-        self.diag = None; self.cur = None
+        self.diag = None; self.cur = None; self.cache = {}
         self.exp16 = torch.tensor(EXP16, dtype=torch.int64, device=device)
         self.lnm12 = torch.tensor(LNM12, dtype=torch.int64, device=device)
 
@@ -184,14 +184,15 @@ class Model:
         if mode == "inv":
             r = ((x / sc) * inv.to(F32)) / float(1 << s2) / 16.0
             return r * gamma
-        mw = re.fullmatch(r"rsq(\d+)b(\d+)", mode)
+        mw = re.fullmatch(r"rsq(\d+)b(\d+)(?:t(\d+))?(?:w(\d+))?", mode)
         if mode.endswith("rsq") or mw:                        # LOD + 256-entry mantissa table + 2^(-k/2) factor (dedicated reciprocal-sqrt unit)
             fo, ob = ({"hwrsq": (4, 8), "hwf3rsq": (3, 8)}[mode]) if not mw else (int(mw.group(1)), int(mw.group(2)))
             lim = 1 << (ob - 1)
+            tm, tw = (int(mw.group(3) or 8), int(mw.group(4) or 16)) if mw else (8, 16)       # table index bits, entry bits
             Sd = S.double().clamp(min=1)
             kk = torch.frexp(Sd)[1].to(torch.int64) - 1                                    # leading one of the sum of squares
-            idx = torch.floor((Sd / torch.pow(torch.full_like(Sd, 2.0), kk.double()) - 1.0) * 256.0).clamp(0, 255)
-            tab = torch.round(65536.0 / torch.sqrt(1.0 + (idx + 0.5) / 256.0)) / 65536.0   # mid-bucket 1/sqrt(1+s), 16-bit entries
+            idx = torch.floor((Sd / torch.pow(torch.full_like(Sd, 2.0), kk.double()) - 1.0) * float(1 << tm)).clamp(0, (1 << tm) - 1)
+            tab = torch.round(float(1 << tw) / torch.sqrt(1.0 + (idx + 0.5) / float(1 << tm))) / float(1 << tw)   # mid-bucket 1/sqrt(1+s), 16-bit entries
             odd = (kk & 1).to(torch.bool)
             ex = torch.pow(torch.full_like(Sd, 2.0), -(kk >> 1).double()) * torch.where(odd, torch.full_like(Sd, round(0.70710678 * 65536) / 65536.0), torch.ones_like(Sd))
             inv = torch.round(float(1 << s2) * 16.0 * math.sqrt(n) * ex * tab).clamp(max=4095).to(torch.int64)[..., None]
@@ -250,12 +251,55 @@ class Model:
         W, sc = (ly["w" + nm + "_f"], ly["s" + nm + "_f"]) if folded else (ly["w" + nm], ly["s" + nm])
         return self.linear_q(inp[0], inp[1], W, sc) if isinstance(inp, tuple) else self.linear(inp, W, sc)
 
+    def sigma_variant(self, v):
+        """(table int64 [256] indexed by gate code + 128, fractional bits) for the sigmoid-table variants of the SwiGLU chain:
+        id<fw> correctly rounded; sym<fw> half table (negative codes use 2^fw - table[-code]); d<k> 2^(8-k) entries (low k code bits dropped, bucket midpoint);
+        rcp<E>_<M> sigmoid from the shared units: exp(-|g|) at E fractional bits, 1/(1+e) from a 2^M-entry mantissa reciprocal table, negative side by symmetry."""
+        key = ("sig", v)
+        if key in self.cache:
+            return self.cache[key]
+        g = np.arange(-128, 128, dtype=np.float64)
+        sg = lambda x: 1.0 / (1.0 + np.exp(-x))
+        fw = self.knobs["sw_frac_w"]
+        if m := re.fullmatch(r"(id|sym)(\d+)", v):
+            fw = int(m.group(2))
+            tab = np.round((1 << fw) * sg(g / 16.0))
+            if m.group(1) == "sym":
+                pos = np.round((1 << fw) * sg(np.abs(g) / 16.0))
+                tab = np.where(g >= 0, pos, (1 << fw) - pos)
+        elif m := re.fullmatch(r"d(\d+)", v):
+            k = int(m.group(1))
+            mid = np.floor(g / (1 << k)) * (1 << k) + ((1 << k) - 1) / 2.0
+            tab = np.round((1 << fw) * sg(mid / 16.0))
+        elif m := re.fullmatch(r"sd(\d+)(c?)", v):                 # symmetric and bucketed: 2^(7-k) entries for the non-negative codes
+            k = int(m.group(1))
+            a = np.abs(g)
+            pos = np.round((1 << fw) * sg((np.floor(a / (1 << k)) * (1 << k) + ((1 << k) - 1) / 2.0) / 16.0))
+            tab = np.where(g >= 0, pos, (1 << fw) - pos)
+            if m.group(2):                                          # c: entries kept in 1..2^fw-1 (6 bits unsigned, as sigma_rom stores them)
+                tab = tab.clip(1, (1 << fw) - 1)
+        elif m := re.fullmatch(r"rcp(\d+)_(\d+)", v):
+            E, M = int(m.group(1)), int(m.group(2))
+            e = np.round((1 << E) * np.exp(-np.abs(g) / 16.0)) / (1 << E)
+            idx = np.floor(e * (1 << M)).clip(0, (1 << M) - 1)                 # 1+e in [1,2]: mantissa e
+            pos = np.round((1 << fw) / (1.0 + (idx + 0.5) / (1 << M)))
+            tab = np.where(g >= 0, pos, (1 << fw) - pos)
+        else:
+            raise ValueError(v)
+        out = (torch.from_numpy(tab.astype(np.int64)).to(self.dev), fw)
+        self.cache[key] = out
+        return out
+
     def swiglu(self, gate, up, mode):
         """mode: exact | hw | and single-effect probes of the hardware path (everything else exact):
         gclip (gate clipped to Q4.4 range), ground (gate rounded to 1/16), gq (both), gsig (gq + sigma table), gsc (gsig + 12-bit scratch),
         uq (8-bit up code), oq (8-bit output with the dynamic power-of-two row gain); hwdirect = hw with the int8 output fed to the down projection as is."""
         K = self.knobs
         fw = K["sw_frac_w"]
+        sigma = self.sigma
+        if "@" in mode:                                        # sigmoid-table variant, e.g. hw@sym6
+            mode, v = mode.split("@")
+            sigma, fw = self.sigma_variant(v)
         silu = lambda g: g / (1.0 + torch.exp(-g))
         if mode == "exact":
             return silu(gate) * up
@@ -285,7 +329,7 @@ class Model:
             y = torch.floor(pc * sc + 0.5).clamp(-128, 127)
             return (y / sc * us).to(F32)
         g8 = round_away(gate * 16.0).clamp(-128, 127)
-        w = g8 * self.sigma[g8 + 128]
+        w = g8 * sigma[g8 + 128]
         n = K["sw_scratch_bits"]
         drop = 8 + fw - n if (n is not None and n < 8 + fw) else 0
         if mode in ("gsig", "gsc"):

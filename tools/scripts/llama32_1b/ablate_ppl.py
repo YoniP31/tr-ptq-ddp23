@@ -58,6 +58,17 @@ def variants(spec):
         elif part == "wide":                         # wider output codes: 12 or 16 bits for RMSNorm (fractional bits chosen to span +-16) and SwiGLU
             out += [ex(rms=m) for m in ("rsq3b8", "rsq6b11", "rsq7b12", "rsq8b13", "rsq10b16")] + [ex(swiglu=m) for m in ("hw10", "hw12", "hw16")] \
                 + [T.Ops("rsq7b12", "hw12", "hw"), T.Ops("rsq7b12", "hw", "hw"), T.Ops("rsq3b8", "hw12", "hw"), T.Ops("rsq10b16", "hw16", "hw")]
+        elif part == "sigma":                        # sigmoid table of the SwiGLU chain: contents, symmetry, size, and the shared exp + reciprocal route
+            out += [ex(swiglu=f"hw@{v}") for v in ("id6", "sym6", "id7", "id8", "d1", "d2", "d3", "rcp8_6", "rcp8_5", "rcp8_4", "rcp10_6", "rcp10_5", "rcp12_6")]
+        elif part == "rsqtab":                       # reciprocal-sqrt mantissa table: index bits and entry bits (Q5.3 output code)
+            out += [ex(rms=f"rsq3b8t{t}w{w}") for t, w in ((8, 16), (7, 16), (6, 16), (5, 16), (4, 16), (6, 12), (6, 10), (5, 10), (4, 8), (3, 8))]
+        elif part == "sigma2":                       # symmetric + bucketed tables, with the exp + reciprocal route at 12-bit scratch precision
+            out += [ex(swiglu=f"hw@{v}") for v in ("sd1", "sd2", "sd3", "rcp8_7", "rcp8_8")] + [T.Ops("exact", f"hw12@{v}", "fp") for v in ("id6", "sd1", "rcp8_6")]
+        elif part == "rsqtab12":                     # the same table sweep at the 12-bit output code (rsq7b12)
+            out += [ex(rms=f"rsq7b12t{t}w{w}") for t, w in ((8, 16), (6, 16), (5, 16), (4, 16), (3, 16), (2, 16), (4, 12), (3, 12), (3, 10), (2, 10))]
+        elif part == "combined":                     # small tables (symmetric 64-entry sigma, 16/32-entry rsq) with the 12-bit output codes, whole firmware path
+            out += [T.Ops("rsq7b12", "hw12", "hw"), T.Ops("rsq7b12t5w12", "hw12@sd1", "hw"), T.Ops("rsq7b12t4w12", "hw12@sd1", "hw"), T.Ops("rsq7b12t5w16", "hw12@sd1", "hw"),
+                    T.Ops("rsq7b12t5w12", "hw12", "hw"), T.Ops("rsq7b12", "hw12@sd1", "hw"), T.Ops("rsq7b12t5w12", "hw12@sd1", "fp"), T.Ops("rsq7b12t5w12", "hw12@sd1c", "hw"), T.Ops("rsq7b12t5w12", "hw12@sd2c", "hw"), ex(rms="rsq7b12t5w12"), ex(swiglu="hw12@sd1")]
         elif part == "rmsonly":                      # RMSNorm hardware alone (used when sweeping the table configuration)
             out += [ex(rms=m) for m in ("hw", "hwdyn", "hwf3")]
         elif part == "layers":                       # each layer alone
