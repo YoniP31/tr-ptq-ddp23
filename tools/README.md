@@ -37,6 +37,10 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 | `export_fw_model.py` | packs the W8A8 model into the DDR image the firmware streams (`fw/model.bin`, layout JSON and header; git-ignored) |
 | `eval_fw_e2e.py` | next-token logits of the firmware dataflow on the real model against fp16 (`models/fw_model.py`) |
 | `export_golden.py` | golden vectors and tables for a port |
+| `export_tables.py` | lookup tables of the shared datapath for `models/fw_torch.py` (sigma, inverse-rms register, exp backbone, softmax ln); `golden/tables_<name>.npz` |
+| `test_fw_torch.py` | `models/fw_torch.py` against the per-token predictor `models/fw_model.py` on a short prompt: logits must be bit-identical |
+| `ablate_ppl.py` | WikiText-2 perplexity of every operator combination and single-stage probe in the firmware dataflow (needs a GPU for speed; `docs/llama/accuracy-study.md#operator-ablation-on-the-gpu`) |
+| `diag_rms.py` | error of the RMSNorm inverse-rms register per row, by mean-square index and by layer |
 
 ## Firmware test data (`scripts/testgen/`)
 
@@ -55,6 +59,7 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 - `infra/emit.py`: formats NumPy arrays into C headers.
 - `infra/tr_math_hw.py`: ctypes wrapper of the compiled C++ model in `src/ips/tr_ptq/emulation/`.
 - `models/layer_fw.py` and `models/fw_model.py` are the bit-exact predictors of the firmware (one layer, whole model); `models/attn_int.py` is the integer attention.
+- `models/fw_torch.py` is the same dataflow as batched PyTorch for all positions of many windows (bit-identical to the numpy predictor on CPU and, with tensor divisors, on CUDA); every operator can be switched to its exact float counterpart or to a single-effect probe.
 - `models/vpu_ops.py` is the reference the RTL and the GPU port follow; see the [hardware spec](../docs/llama/hardware-spec.md).
 
 The packages are plain importable modules; the scripts add `tools/` to `sys.path`.

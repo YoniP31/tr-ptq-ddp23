@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Operator ablation of the perplexity on WikiText-2 windows: every combination of exact / hardware RMSNorm, SwiGLU and attention in the
+firmware dataflow (tools/models/fw_torch.py). Resumable: finished variants are read back from <out>/nll_<tag>.npy.
+
+Usage: python ablate_ppl.py --fw DIR --tables FILE --windows FILE --out DIR [--n 36] [--device cuda] [--batch 6]
+                            [--variants core+ladder+decomp+sites+layers]
+  core    the 8 combinations of {exact, hw}^3 (attention exact = 'fp')
+  ladder  attention exact -> q8 -> qc -> hw with RMSNorm and SwiGLU exact
+  decomp  single-effect probes of every RMSNorm and SwiGLU stage, all else exact (fw_torch.Model.rms / .swiglu docstrings)
+  sites   RMSNorm hw at ln1 only / ln2 only / the final norm only
+  fixes   RMSNorm output range (hwdyn, hwf3, hwf2) and SwiGLU direct-int8 (hwdirect), alone and combined
+  fold    gamma folded into the following weights (exactfold is the control: exact norm, folded weights)
+  best    dedicated reciprocal-sqrt unit (rsq), Q5.3 output (f3), exact SwiGLU output scale (hwx), and their combinations
+  wide    12- and 16-bit output codes (rsq<fo>b<bits>, hw<bits>)
+  rmsonly RMSNorm hw / hwdyn / hwf3 alone
+  layers  RMSNorm (ln1+ln2) or SwiGLU hardware in one layer at a time
+Groups combine with '+'.
+Output: per-variant nll arrays (float64 [n, N-2]) and a table of perplexity and mean-nll change against the all-exact baseline.
+"""
+import argparse
+import itertools
+import os
+import sys
+import time
+
+import numpy as np
+import torch
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "models"))
+import fw_torch as T  # noqa: E402
+
+
+RMS_SUB = ("inq", "outq", "outclip", "outround", "inv", "hw")
+SW_SUB = ("gclip", "ground", "gq", "gsig", "gsc", "uq", "oq", "hw")
+
+
+def variants(spec):
+    ex = lambda **kw: T.Ops(**{"rms": "exact", "swiglu": "exact", "attn": "fp", **kw})
+    core = [T.Ops(r, s, a) for r, s, a in itertools.product(("exact", "hw"), ("exact", "hw"), ("fp", "hw"))]
+    out = []
+    for part in spec.split("+"):
+        if part == "core":
+            out += core
+        elif part == "ladder":
+            out += [T.Ops("exact", "exact", a) for a in ("q8", "qc", "hw")]
+        elif part == "decomp":                       # single-effect probes of every stage of RMSNorm and SwiGLU
+            out += [ex(rms=m) for m in RMS_SUB] + [ex(swiglu=m) for m in SW_SUB]
+        elif part == "sites":                        # which RMSNorm site carries the cost
+            out += [ex(rms="hw", rms_sites=s) for s in (("ln1",), ("ln2",), ("final",))]
+        elif part == "fixes":                        # candidate dataflow / datapath fixes
+            out += [ex(rms=m) for m in ("hwdyn", "hwf3", "hwf2")] + [ex(swiglu="hwdirect"), T.Ops("hw", "hwdirect", "hw"), T.Ops("hwdyn", "hwdirect", "hw"), T.Ops("hwdyn", "hw", "hw")]
+        elif part == "fold":                         # gamma folded into the next weights: no dequantize / requantize of the norm output
+            out += [ex(rms=m) for m in ("exactfold", "hwfold", "hwf3fold", "hwf2fold")] + [T.Ops("hwf3fold", "hwdirect", "hw"), T.Ops("hwf3", "hwdirect", "hw"), T.Ops("hwf3", "hw", "hw")]
+        elif part == "ideal":                        # ceilings: perfect inverse-rms register; exact (non power-of-two) SwiGLU output scale
+            out += [ex(rms=m) for m in ("hwx", "hwf3x")] + [ex(swiglu="oqx"), T.Ops("hwf3x", "hw", "hw"), T.Ops("hwf3x", "oqx", "hw")]
+        elif part == "best":                         # practical versions of the fixes
+            out += [ex(rms="hwrsq"), ex(rms="hwf3rsq"), ex(swiglu="hwx"), T.Ops("hwf3rsq", "hw", "hw"), T.Ops("hwf3", "hwx", "hw"), T.Ops("hwf3rsq", "hwx", "hw"), T.Ops("hwf3rsq", "hwx", "fp")]
+        elif part == "wide":                         # wider output codes: 12 or 16 bits for RMSNorm (fractional bits chosen to span +-16) and SwiGLU
+            out += [ex(rms=m) for m in ("rsq3b8", "rsq6b11", "rsq7b12", "rsq8b13", "rsq10b16")] + [ex(swiglu=m) for m in ("hw10", "hw12", "hw16")] \
+                + [T.Ops("rsq7b12", "hw12", "hw"), T.Ops("rsq7b12", "hw", "hw"), T.Ops("rsq3b8", "hw12", "hw"), T.Ops("rsq10b16", "hw16", "hw")]
+        elif part == "rmsonly":                      # RMSNorm hardware alone (used when sweeping the table configuration)
+            out += [ex(rms=m) for m in ("hw", "hwdyn", "hwf3")]
+        elif part == "layers":                       # each layer alone
+            out += [ex(rms="hw", rms_sites=("ln1", "ln2"), rms_layers=(L,)) for L in range(16)] + [ex(swiglu="hw", sw_layers=(L,)) for L in range(16)]
+        else:
+            raise SystemExit(f"unknown variant group {part!r}")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fw", required=True); ap.add_argument("--tables", required=True); ap.add_argument("--windows", required=True)
+    ap.add_argument("--out", required=True); ap.add_argument("--n", type=int, default=0); ap.add_argument("--device", default="cuda")
+    ap.add_argument("--batch", type=int, default=6); ap.add_argument("--variants", default="core")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    win = np.load(a.windows).astype(np.int64)
+    if a.n:
+        win = win[:a.n]
+    m = T.Model(a.fw, a.tables, a.device)
+    base = T.Ops("exact", "exact", "fp")
+    res = {}
+    for ops in [base] + [o for o in variants(a.variants) if o != base]:
+        f = os.path.join(a.out, f"nll_{ops.tag()}.npy")
+        if os.path.exists(f):
+            res[ops] = np.load(f); print(f"{ops.tag()}: cached", flush=True); continue
+        t0 = time.time()
+        parts = []
+        for w0 in range(0, len(win), a.batch):
+            parts.append(m.nll(torch.from_numpy(win[w0:w0 + a.batch]), ops))
+            print(f"  {ops.tag()} windows {w0 + len(parts[-1])}/{len(win)} ({time.time() - t0:.0f} s)", flush=True)
+        res[ops] = np.concatenate(parts); np.save(f, res[ops])
+    b = res[base].mean()
+    print(f"\n{'variant':72} {'ppl':>8} {'nll':>8} {'d nll':>8} {'d ppl %':>8}   ({len(win)} windows, {res[base].size} tokens)")
+    for ops, nll in res.items():
+        print(f"{ops.tag():72} {np.exp(nll.mean()):8.3f} {nll.mean():8.4f} {nll.mean() - b:+8.4f} {100 * (np.exp(nll.mean() - b) - 1):+8.2f}")
+
+
+if __name__ == "__main__":
+    main()

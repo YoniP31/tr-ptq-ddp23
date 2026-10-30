@@ -147,6 +147,40 @@ The hardware costs +0.115 nll over fp16 (+12.2% perplexity, standard error 0.006
 checkpoint. All 36 windows are worse than fp16 (gap 0.03 to 0.26 nll). This is larger than the logit correlation of 0.97 on four prompts suggests, and it is the
 number the sweeps must reduce.
 
+## Operator ablation on the GPU
+
+`tools/models/fw_torch.py` is the firmware dataflow as batched PyTorch (bit-identical logits to `fw_model.py` on CPU; on the GPU the window-0 nll matches the host build to 7e-14).
+Every operator can be switched to its exact float counterpart or to a single-effect probe, so each approximation is measured alone against the all-exact firmware
+dataflow (int8 matmuls and LM head, BOS from the image): 36 windows of 256 tokens, baseline perplexity 25.526 (`ablate_ppl.py`, results in
+`tools/data/llama32_1b/ppl/ablation_w256/`, tables by `export_tables.py`, rows of the inverse-rms register by `diag_rms.py`). The all-hardware path reproduces the host build (28.134).
+
+| Operator alone (others exact) | Cost |
+|---|---|
+| RMSNorm hardware | +6.81% |
+| SwiGLU hardware | +3.18% |
+| Integer attention with VPU tiles (static int8 q/k/v +0.24, Q4.4 score codes +0.47) | +0.19% |
+| all three | +10.22% (the parts add up almost linearly) |
+
+RMSNorm: inverse-rms register +3.0% (median error of the register 2.3% per row, worst 10.5%; not a mean-square resolution effect: `rms_k` 3 to 6 changes the cost by under 1 point),
+Q4.4 output clip at +-8 +2.7%, 8-bit input code +0.24%, output rounding +0.16%. ln1 +2.7%, ln2 +3.0%, final norm +0.07%; per layer the cost is spread (layer 15 +1.7%, others up to +0.7%).
+SwiGLU: 8-bit output with the power-of-two row gain +2.1% (with an exact row scale it is free, -0.05%), sigma table +0.5%, gate rounding +0.64%, 8-bit up code +0.29%,
+gate clip -0.01% (a wider gate path buys nothing), 12-bit scratch 0. Layer 1 +0.94% and layer 15 +0.62% are the largest SwiGLU layers.
+Things that did not help: folding gamma into the next weights (the control alone costs +1.0%), per-row dynamic output shift (+5.4% against +6.8%), Q6.2 output (+7.8%), SwiGLU
+direct int8 into the down projection without the dequantize/requantize round trip (+2.4% against +3.2%).
+
+Fixes that do help (software models of the candidate hardware; none is in the RTL yet):
+
+| Change | RMSNorm alone | SwiGLU alone |
+|---|---|---|
+| today | +6.81% | +3.18% |
+| Q5.3 output code (clip +-16, resolution 1/8; a shift constant) | +4.07% | |
+| dedicated reciprocal-sqrt unit (leading-one detector, 256-entry mantissa table, 2^(-k/2) factor, 16-bit entries) | +3.92% | |
+| both | **+1.36%** (a perfect register would give +1.49%) | |
+| exact SwiGLU output scale (one multiplier instead of the power-of-two shift) | | **+1.42%** |
+| all of the above, with integer attention | **+3.46%** total | |
+| 12-bit output codes instead of 8-bit (RMSNorm Q5.7 or Q6.6 with the reciprocal-sqrt unit; SwiGLU output with the same power-of-two gain; the next linear requantizes exactly, so no multiplier) | **+0.1 to +0.6%** (Q5.7: +0.57%, Q6.5: +0.12%, within the ~0.3% noise of the run) | **+1.62%** (16 bits: +1.16%) |
+| reciprocal-sqrt unit, 12-bit RMSNorm code and 12-bit SwiGLU code, with integer attention | **+2.38%** total (+1.9% against the earlier float W8A8 reference) | |
+
 ## Evidence limits
 
 - 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu
