@@ -207,6 +207,19 @@ Combined, whole firmware path (reciprocal-sqrt unit with 12-bit RMSNorm code, 12
 
 With float attention the same configuration costs +1.98%: RMSNorm alone +0.16%, SwiGLU alone +0.94% (SwiGLU is almost all of what remains).
 
+Parity folded into the reciprocal-sqrt table (`rsq7b12p`: index = parity of (log2 n - k) and the top t mantissa bits; entries below 2 with one integer bit; one shift, one rounding, no sqrt(2) multiplier), group `rsqpar`:
+
+| Table (2 x 2^t entries x bits) | RMSNorm alone | Whole path (64-entry sigma, 12-bit SwiGLU, integer attention) |
+|---|---|---|
+| t5, 12 b (64 x 12) | +0.16% | +1.92% |
+| t5, 16 b | +0.20% | +1.41% |
+| t4, 12 b (32 x 12 = 384 b) | +0.76% | **+1.60%** |
+| t3, 12 b (16 x 12) | +0.16% | +2.28% |
+| t3, 10 b / 14 b | +0.64% / +0.70% | +2.54% / +1.90% |
+| t2, 12 b (8 x 12) | +2.57% | +4.13% |
+
+Eight entries is too few; 16 to 64 entries are equal within noise.
+
 ## Evidence limits
 
 - 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu

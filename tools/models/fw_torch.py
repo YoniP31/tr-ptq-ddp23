@@ -184,15 +184,26 @@ class Model:
         if mode == "inv":
             r = ((x / sc) * inv.to(F32)) / float(1 << s2) / 16.0
             return r * gamma
-        mw = re.fullmatch(r"rsq(\d+)b(\d+)(?:t(\d+))?(?:w(\d+))?", mode)
+        mw = re.fullmatch(r"rsq(\d+)b(\d+)(p?)(?:t(\d+))?(?:w(\d+))?", mode)
         if mode.endswith("rsq") or mw:                        # LOD + 256-entry mantissa table + 2^(-k/2) factor (dedicated reciprocal-sqrt unit)
             fo, ob = ({"hwrsq": (4, 8), "hwf3rsq": (3, 8)}[mode]) if not mw else (int(mw.group(1)), int(mw.group(2)))
             lim = 1 << (ob - 1)
-            tm, tw = (int(mw.group(3) or 8), int(mw.group(4) or 16)) if mw else (8, 16)       # table index bits, entry bits
+            tm, tw = (int(mw.group(4) or 8), int(mw.group(5) or 16)) if mw else (8, 16)       # table index bits, entry bits
             Sd = S.double().clamp(min=1)
             kk = torch.frexp(Sd)[1].to(torch.int64) - 1                                    # leading one of the sum of squares
             idx = torch.floor((Sd / torch.pow(torch.full_like(Sd, 2.0), kk.double()) - 1.0) * float(1 << tm)).clamp(0, (1 << tm) - 1)
             tab = torch.round(float(1 << tw) / torch.sqrt(1.0 + (idx + 0.5) / float(1 << tm))) / float(1 << tw)   # mid-bucket 1/sqrt(1+s), 16-bit entries
+            if mw and mw.group(3):                                                          # p: parity (of log2 n - k) folded into the table, one shift, one rounding;
+                ln2 = int(round(math.log2(n)))                                              # entries carry one integer bit (value < 2): tw bits = 1 + (tw - 1) fractional
+                d = ln2 - kk
+                par = (d & 1).to(torch.bool)
+                e2 = torch.div(d, 2, rounding_mode="floor")
+                fr = 1.0 / torch.sqrt(1.0 + (idx + 0.5) / float(1 << tm))
+                tabp = torch.round(float(1 << (tw - 1)) * fr * torch.where(par, torch.full_like(fr, math.sqrt(2.0)), torch.ones_like(fr))) / float(1 << (tw - 1))
+                inv = torch.round(float(1 << s2) * 16.0 * torch.pow(torch.full_like(Sd, 2.0), e2.double()) * tabp).clamp(max=4095).to(torch.int64)[..., None]
+                so = s2 + 4 - fo
+                y = ((xc * inv + (1 << (so - 1))) >> so).clamp(-lim, lim - 1)
+                return (y.to(F32) * (1.0 / (1 << fo))) * gamma
             odd = (kk & 1).to(torch.bool)
             ex = torch.pow(torch.full_like(Sd, 2.0), -(kk >> 1).double()) * torch.where(odd, torch.full_like(Sd, round(0.70710678 * 65536) / 65536.0), torch.ones_like(Sd))
             inv = torch.round(float(1 << s2) * 16.0 * math.sqrt(n) * ex * tab).clamp(max=4095).to(torch.int64)[..., None]

@@ -69,6 +69,9 @@ def variants(spec):
         elif part == "combined":                     # small tables (symmetric 64-entry sigma, 16/32-entry rsq) with the 12-bit output codes, whole firmware path
             out += [T.Ops("rsq7b12", "hw12", "hw"), T.Ops("rsq7b12t5w12", "hw12@sd1", "hw"), T.Ops("rsq7b12t4w12", "hw12@sd1", "hw"), T.Ops("rsq7b12t5w16", "hw12@sd1", "hw"),
                     T.Ops("rsq7b12t5w12", "hw12", "hw"), T.Ops("rsq7b12", "hw12@sd1", "hw"), T.Ops("rsq7b12t5w12", "hw12@sd1", "fp"), T.Ops("rsq7b12t5w12", "hw12@sd1c", "hw"), T.Ops("rsq7b12t5w12", "hw12@sd2c", "hw"), ex(rms="rsq7b12t5w12"), ex(swiglu="hw12@sd1")]
+        elif part == "rsqpar":                       # parity folded into the reciprocal-sqrt table (2 x 2^t entries, no separate sqrt(2) factor), 12-bit output
+            tw = ((5, 12), (5, 14), (5, 16), (4, 12), (4, 14), (4, 16), (3, 12), (6, 12))
+            out += [ex(rms=f"rsq7b12pt{t}w{w}") for t, w in tw] + [T.Ops(f"rsq7b12pt{t}w{w}", "hw12@sd1", "hw") for t, w in ((5, 12), (4, 12), (5, 16), (3, 12), (3, 10), (3, 14), (2, 12))] + [ex(rms=f"rsq7b12pt{t}w{w}") for t, w in ((3, 10), (3, 14), (2, 12))]
         elif part == "rmsonly":                      # RMSNorm hardware alone (used when sweeping the table configuration)
             out += [ex(rms=m) for m in ("hw", "hwdyn", "hwf3")]
         elif part == "layers":                       # each layer alone
