@@ -10,7 +10,7 @@ $PULP_ENV/src/ips/xbox/xbox_xlr_dma.sv
 
 // tr_ptq shared submodules (used by tr_soc_top_int)
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/sigma_rom.sv
-$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/recip_rom.sv
+$PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/rsq_unit.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/piped_max.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/scalar_sub.sv
 $PULP_ENV/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/shared_lut_rom.sv

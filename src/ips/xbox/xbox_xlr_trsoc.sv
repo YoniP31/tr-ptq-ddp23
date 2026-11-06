@@ -16,7 +16,9 @@
 //                  c_vec[4×32b] (words 2-5, INT32 bias/accumulator)
 //   MEM0 line 6  : ext_sram_b[8] (words 0-1, bytes, signed INT8)
 //
-//   MEM1 line 4  : vpu_data_out[8] — result written by HW (words 0-1)
+//   MEM1 line 4  : vpu_data_out[8] — result written by HW. Softmax / SwiGLU-less commands: 8 bytes (words 0-1), softmax adds z at word 2.
+//                  RMSNorm apply (0x0A) and SwiGLU apply (0x0C) produce 12-bit signed codes: sign-extended 16-bit halfwords,
+//                  lane 2i in the low half of word i, lane 2i+1 in the high half (words 0-3); the SwiGLU row gain (0x0B) stays at word 2 of its own call.
 //   MEM1 line 5  : word 0 write → triggers linear engine (dot_in_valid)
 //                  word 7 read  → done flag (non-zero = done)
 //
@@ -85,6 +87,7 @@ module xbox_xlr_trsoc #(
     localparam int M     = 4;   // linear engine output lanes
     localparam int N     = 8;   // vector dimension
     localparam int W     = 8;   // data width (bits)
+    localparam int OUT_W = 12;  // VPU result width: RMSNorm / SwiGLU codes are 12-bit signed
     localparam int ACC_W = 32;
 
     // Trigger: MEM1 line 5 word 0 → 1*1024*32 + 5*32 = 19'h080A0
@@ -183,7 +186,7 @@ module xbox_xlr_trsoc #(
     logic [W-1:0]            b_vec_s  [N];
     logic signed [ACC_W-1:0] c_vec_s  [M];
     logic signed [W-1:0]     sram_b_s [N];
-    logic signed [W-1:0]     vpu_result [N];
+    logic signed [OUT_W-1:0] vpu_result [N];
 
     // ─── DOT_WAIT counter ─────────────────────────────────────────
     logic [4:0] dot_wait_cnt;
@@ -195,7 +198,7 @@ module xbox_xlr_trsoc #(
     logic        mmio_wen;
     logic [31:0] mmio_rdata;
     logic        vpu_out_valid;
-    logic signed [W-1:0] vpu_data_out [N];
+    logic signed [OUT_W-1:0] vpu_data_out [N];
 
     // ─── Streaming matmul (CMD=0x04) adapter wires ───────────────
     // Dedicated SRAM regions (do not overlap the single-tile lines 4-6):
@@ -213,7 +216,7 @@ module xbox_xlr_trsoc #(
     logic signed [W-1:0] mm_out_data [M];
     logic signed [ACC_W-1:0] mm_out_acc [M];
 
-    tr_soc_top_int #(.M(M), .N(N), .W(W), .ACC_W(ACC_W)) u_trsoc (
+    tr_soc_top_int #(.M(M), .N(N), .W(W), .OUT_W(OUT_W), .ACC_W(ACC_W)) u_trsoc (
         .clk          (clk),
         .rst_n        (rst_n),
         .mmio_addr    (mmio_addr),
@@ -412,12 +415,21 @@ module xbox_xlr_trsoc #(
             end else begin
                 to_mem[MEM1].addr     = LINE_RESULT;
                 to_mem[MEM1].wr       = 1;
-                to_mem[MEM1].wdata[0] = {vpu_result[3], vpu_result[2],
-                                          vpu_result[1], vpu_result[0]};
-                to_mem[MEM1].wdata[1] = {vpu_result[7], vpu_result[6],
-                                          vpu_result[5], vpu_result[4]};
-                to_mem[MEM1].be[0]    = 4'hf;
-                to_mem[MEM1].be[1]    = 4'hf;
+                if (latched_cmd == 8'h0A || latched_cmd == 8'h0C) begin
+                    // 12-bit codes (RMSNorm apply, SwiGLU apply): sign-extended 16-bit halfwords, lane 2i low, lane 2i+1 high
+                    for (int w = 0; w < 4; w++) begin
+                        to_mem[MEM1].wdata[w] = {{(16-OUT_W){vpu_result[2*w+1][OUT_W-1]}}, vpu_result[2*w+1],
+                                                 {(16-OUT_W){vpu_result[2*w  ][OUT_W-1]}}, vpu_result[2*w  ]};
+                        to_mem[MEM1].be[w]    = 4'hf;
+                    end
+                end else begin
+                    to_mem[MEM1].wdata[0] = {vpu_result[3][W-1:0], vpu_result[2][W-1:0],
+                                              vpu_result[1][W-1:0], vpu_result[0][W-1:0]};
+                    to_mem[MEM1].wdata[1] = {vpu_result[7][W-1:0], vpu_result[6][W-1:0],
+                                              vpu_result[5][W-1:0], vpu_result[4][W-1:0]};
+                    to_mem[MEM1].be[0]    = 4'hf;
+                    to_mem[MEM1].be[1]    = 4'hf;
+                end
                 if (latched_cmd == 8'h01) begin
                     // Softmax: also report the tile's z = sat8(max + ln(S)) at word 2 (CPU combines tiles with it)
                     mmio_addr             = 8'h20;   // ADDR_SM_Z
