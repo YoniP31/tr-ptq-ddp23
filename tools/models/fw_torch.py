@@ -112,7 +112,7 @@ class Model:
                 smult=a("smult", np.int32, (H,)).to(torch.int64),
                 bos_k=a("bos_k", np.int8, (Hkv, D)).to(torch.int64), bos_v=a("bos_v", np.int8, (Hkv, D)).to(torch.int64)))
         tb = np.load(tables_path, allow_pickle=True)
-        self.sigma = t(tb["sigma"]); self.rms_inv = t(tb["rms_inv"]); self.raw = t(tb["raw"]); self.ln16 = t(tb["ln16"])
+        self.sigma = t(tb["sigma"]); self.rsq_tab = t(tb["rsq_tab"]) if "rsq_tab" in tb.files else None; self.rms_inv = t(tb["rms_inv"]); self.raw = t(tb["raw"]); self.ln16 = t(tb["ln16"])
         self.knobs = json.loads(str(tb["knobs"]))
         self.diag = None; self.cur = None; self.cache = {}
         self.exp16 = torch.tensor(EXP16, dtype=torch.int64, device=device)
@@ -176,7 +176,7 @@ class Model:
         S = (xc * xc).sum(-1)
         mk = ((S + (1 << (sh - 1))) >> sh) if K["rms_round"] else (S >> sh)
         mk = torch.clamp(mk & 0xFFFFFFFF, max=(1 << K["rms_w_mac"]) - 1)
-        inv = self.rms_inv[mk][..., None]
+        inv = self.rsq_inv(S, n) if (mode == "hw" and K.get("rms_unit") == "rsq") else self.rms_inv[mk][..., None]
         s2 = FW + K["rms_inv_bits"]
         if self.diag is not None:
             ideal = float(1 << s2) * 16.0 / torch.sqrt(S.double() / n).clamp(min=1e-9)
@@ -218,6 +218,20 @@ class Model:
         y, xs = self._rms_out(xc, inv, mode)
         return (y.to(F32) * xs) * gamma
 
+    def rsq_inv(self, S, n):
+        """vpu_ops.rsq_inv for a tensor of sums of squares (the reciprocal-sqrt unit of the 'rsq' knobs); int64 [..., 1]."""
+        K = self.knobs
+        t, w = K["rsq_t"], K["rsq_w"]
+        S = S.clamp(min=1)
+        k = torch.frexp(S.double())[1].to(torch.int64) - 1                        # leading-one position (S < 2^53: exact)
+        i = ((S << t) >> k) & ((1 << t) - 1)
+        d = int(round(math.log2(n))) - k
+        sh = FW + K["rms_inv_bits"] + 4 + (d >> 1) - (w - 1)
+        v = self.rsq_tab[d & 1, i]
+        up, dn = sh.clamp(min=0), (-sh).clamp(min=0)
+        inv = torch.where(sh >= 0, v << up, (v + (1 << (dn - 1).clamp(min=0))) >> dn)
+        return (inv.clamp(max=K["rms_inv_cap"]) if K["rms_inv_cap"] else inv)[..., None]
+
     def _rms_out(self, xc, inv, mode):
         """int8 output codes and their float32 scale (..., 1) from the int8 input codes and the inverse-rms register."""
         K = self.knobs
@@ -226,9 +240,10 @@ class Model:
             sr = torch.frexp(inv.double())[1].to(torch.int64).clamp(min=1)
             y = ((xc * inv + (1 << (sr - 1))) >> sr).clamp(-128, 127)
             return y, torch.pow(torch.full_like(sr, 2.0, dtype=F32), sr.to(F32)) / float(256 * (1 << K["rms_inv_bits"]))
-        fo = {"hw": 4, "hwf3": 3, "hwf2": 2}[mode]            # fractional bits of the int8 output code (4: Q4.4, range +-8)
+        fo = {"hw": K.get("rms_out_frac", 4), "hwf3": 3, "hwf2": 2}[mode]   # fractional bits of the output code (4: Q4.4, range +-8)
+        lim = 1 << (K.get("rms_out_bits", 8) - 1) if mode == "hw" else 128
         so = s2 + 4 - fo
-        y = ((xc * inv + (1 << (so - 1))) >> so).clamp(-128, 127)
+        y = ((xc * inv + (1 << (so - 1))) >> so).clamp(-lim, lim - 1)
         return y, torch.full(y.shape[:-1] + (1,), 1.0 / (1 << fo), dtype=F32, device=y.device)
 
     def rms_codes(self, x, mode):
@@ -244,7 +259,8 @@ class Model:
         S = (xc * xc).sum(-1)
         mk = ((S + (1 << (sh - 1))) >> sh) if K["rms_round"] else (S >> sh)
         mk = torch.clamp(mk & 0xFFFFFFFF, max=(1 << K["rms_w_mac"]) - 1)
-        return self._rms_out(xc, self.rms_inv[mk][..., None], mode)
+        inv = self.rsq_inv(S, n) if (mode == "hw" and K.get("rms_unit") == "rsq") else self.rms_inv[mk][..., None]
+        return self._rms_out(xc, inv, mode)
 
     def fold_gamma(self):
         """Per layer: int8 weights and row scales of wq/wk/wv with ln1 and of wg/wu with ln2 folded in (requantized per output row)."""
@@ -354,10 +370,11 @@ class Model:
         else:
             prod = w * u8
         total = fw + 4
+        top = (1 << (K.get("sw_out_bits", 8) - 1)) - 1 if mode in ("hw", "hwdirect") else 127
         mx = prod.abs().amax(-1, keepdim=True).clamp(min=1).double()
-        e = torch.floor(torch.log2(torch.full_like(mx, 127.0 * float(1 << total)) / mx)).to(torch.int64).clamp(-8, K["sw_gain_max"])
+        e = torch.floor(torch.log2(torch.full_like(mx, float(top) * float(1 << total)) / mx)).to(torch.int64).clamp(-8, K["sw_gain_max"])
         sh = total - e
-        y = torch.where(sh > 0, (prod + (1 << (sh - 1).clamp(min=0))) >> sh.clamp(min=0), prod << (-sh).clamp(min=0)).clamp(-128, 127)
+        y = torch.where(sh > 0, (prod + (1 << (sh - 1).clamp(min=0))) >> sh.clamp(min=0), prod << (-sh).clamp(min=0)).clamp(-top - 1, top)
         scale = us * torch.pow(torch.tensor(2.0, dtype=F32, device=gate.device), -e.to(F32))
         mo = re.fullmatch(r"hw(\d+)", mode)
         if mo:                                                 # wider SwiGLU output code, dequantized to float: the next linear requantizes it exactly

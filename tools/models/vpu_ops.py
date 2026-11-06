@@ -39,6 +39,11 @@ class Knobs:
     rms_dynamic_shift: bool = True       # output shift = bit_length(inv_rms) (else fixed Q4.4, clip |x/rms|<=8)
     rms_round: bool = True               # rounded mean shift and halving (else floor)
     rms_w_mac: int = 16
+    rms_unit: str = "ln"                 # 'ln': inverse rms from the shared ln / exp backbone; 'rsq': dedicated reciprocal-sqrt unit (rsq_inv)
+    rsq_t: int = 4                       # rsq: mantissa index bits of the table (2 x 2^t entries: the parity of log2 n - k is the top index bit)
+    rsq_w: int = 12                      # rsq: entry width, one integer bit (entries < 2) and rsq_w - 1 fractional bits
+    rms_out_frac: int = 4                # fractional bits of the output code (4: Q4.4)
+    rms_out_bits: int = 8                # width of the output code (clip to the signed range)
     # ---- SwiGLU ----
     sw_frac_w: int = 6                   # fractional bits of the sigmoid chain (alpha / exp / ln)
     sw_scratch_bits: Optional[int] = None  # None: silu product kept wide; n: stored in n signed bits between passes
@@ -47,6 +52,10 @@ class Knobs:
     sw_gain_max: int = 12                # upper clip of the row gain exponent e. RECOMMENDED/FALLBACK use 10 (= FRAC_W+4: shift >= 0, no left shift in hardware; real rows have e in [-3, 2])
     sw_gain_offset: int = 0              # added to the gain exponent for 'bound*' modes (>0 accepts rare saturation)
     sw_online_start: Optional[int] = None  # 'online' mode: None = start at the maximum gain, else bound gain + this
+    sw_sigma: str = "chain"              # 'chain': 256-entry table of the ln / exp chain; 'sym': sigma(|x|) table with the low sw_sigma_drop bits of |x|
+                                         # dropped (bucket midpoint, correctly rounded), negative codes use 2^fw - table
+    sw_sigma_drop: int = 1
+    sw_out_bits: int = 8                 # width of the output code (the row gain is chosen so that the largest |prod| fits)
     # ---- softmax tile / attention ----
     sm_renorm: bool = False
     sm_tile_skip: bool = True
@@ -56,6 +65,9 @@ class Knobs:
 RECOMMENDED = Knobs(ln_mode="pwl", ln_segments=2, ln_coef_bits=8, ln_unified_bits=6,
                     rms_k=2, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
                     sw_frac_w=6, sw_scratch_bits=12, sw_gain="dynamic", sw_gain_max=10, sm_renorm=False, sm_tile_skip=True)
+# Candidate hardware of docs/llama/accuracy-study.md: reciprocal-sqrt unit (32 x 12 b, parity folded), 12-bit RMSNorm (Q5.7) and
+# SwiGLU output codes, 64-entry symmetric sigma table. Whole firmware path +1.60% perplexity (36 x 256 tokens, baseline exact).
+HW2 = replace(RECOMMENDED, rms_unit="rsq", rsq_t=4, rsq_w=12, rms_out_frac=7, rms_out_bits=12, sw_sigma="sym", sw_sigma_drop=1, sw_out_bits=12)
 # Cheapest setting of every knob that stays close to RECOMMENDED: 1-segment ln, B=5, FRAC_W=5, k=1, 10-bit silu scratch.
 FALLBACK = Knobs(ln_mode="pwl", ln_segments=1, ln_coef_bits=6, ln_unified_bits=5,
                  rms_k=1, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
@@ -119,6 +131,29 @@ def _ln_key(K):
 
 
 # ---------------------------------------------------------------- RMSNorm
+@lru_cache(maxsize=None)
+def rsq_table(t: int, w: int) -> np.ndarray:
+    """int64 [2, 2^t]: entry [p][i] = round(2^(w-1) * c_p / sqrt(1 + (i + 1/2) / 2^t)), c_0 = 1, c_1 = sqrt(2) (round half up)."""
+    i = np.arange(1 << t, dtype=np.float64)
+    f = 1.0 / np.sqrt(1.0 + (i + 0.5) / (1 << t))
+    return np.stack([np.floor((1 << (w - 1)) * f + 0.5), np.floor((1 << (w - 1)) * f * math.sqrt(2.0) + 0.5)]).astype(np.int64)
+
+
+def rsq_inv(S: int, log2n: int, K: Knobs) -> int:
+    """The reciprocal-sqrt unit: inverse-rms register 2^(FW+rms_inv_bits) * 2^FW / rms (rms in int8-code units), from the sum of squares S of
+    a row of 2^log2n codes. S = 2^k (1 + f): k = leading-one position, i = top rsq_t bits of f; d = log2n - k; p = d & 1; e = d >> 1;
+    inv = round_half_up(table[p][i] * 2^(FW + rms_inv_bits + 4 + e - (rsq_w - 1))), capped at rms_inv_cap (12 bits)."""
+    t, w = K.rsq_t, K.rsq_w
+    S = max(int(S), 1)
+    k = S.bit_length() - 1
+    i = ((S << t) >> k) & ((1 << t) - 1)
+    d = log2n - k
+    sh = FW + K.rms_inv_bits + 4 + (d >> 1) - (w - 1)
+    v = int(rsq_table(t, w)[d & 1][i])
+    inv = (v << sh) if sh >= 0 else ((v + (1 << (-sh - 1))) >> -sh)
+    return min(inv, K.rms_inv_cap) if K.rms_inv_cap else inv
+
+
 def rms_trace(x_code: np.ndarray, K: Knobs = RECOMMENDED) -> dict:
     """The scalar part of RMSNorm for one int8 code vector (= what the tiled hardware flow computes once per row):
     S (sum of squares, accumulated across tiles), mk (rounded mean at FW+k fractional bits, W_MAC-saturated), log_s
@@ -128,6 +163,8 @@ def rms_trace(x_code: np.ndarray, K: Knobs = RECOMMENDED) -> dict:
     log2n = int(round(math.log2(n)))
     k = K.rms_k
     S = int(np.sum(x_code.astype(np.int64) ** 2))
+    if K.rms_unit == "rsq":
+        return dict(S=S, inv=rsq_inv(S, log2n, K))
     shift = FW + log2n - k
     mk = ((S + (1 << (shift - 1))) >> shift) if K.rms_round else (S >> shift)
     mk = min(mk & 0xFFFFFFFF, (1 << K.rms_w_mac) - 1)
@@ -158,6 +195,10 @@ def rmsnorm(x_real: np.ndarray, gamma: np.ndarray, K: Knobs = RECOMMENDED) -> np
     x_code = np.clip(np.round(x_real / in_scale), -128, 127).astype(np.int64)
     inv = rms_trace(x_code, K)["inv"]
     b = K.rms_inv_bits
+    if K.rms_unit == "rsq":
+        so, lim = FW + b + 4 - K.rms_out_frac, 1 << (K.rms_out_bits - 1)
+        y = np.clip((x_code * inv + (1 << (so - 1))) >> so, -lim, lim - 1)
+        return y.astype(np.float64) / (1 << K.rms_out_frac) * gamma
     if K.rms_dynamic_shift:
         sh = max(1, int(inv).bit_length())
         y = np.clip((x_code * inv + (1 << (sh - 1))) >> sh, -128, 127)
@@ -184,12 +225,30 @@ def _sigma_table(fw: int, lnkey) -> np.ndarray:
     return tab
 
 
+@lru_cache(maxsize=None)
+def _sigma_table_sym(fw: int, drop: int) -> np.ndarray:
+    """int64 [256] (index = gate code + 128) of the symmetric bucketed sigmoid: 2^(7-drop) entries sigma(bucket midpoint / 16) rounded to fw
+    fractional bits (half up) for the buckets of |x| >> drop (|x| = 128 falls in the last bucket); negative codes: 2^fw - entry."""
+    nb = 128 >> drop
+    b = np.arange(nb, dtype=np.float64)
+    pos = np.floor((1 << fw) / (1.0 + np.exp(-((b * (1 << drop) + ((1 << drop) - 1) / 2.0) / 16.0))) + 0.5).astype(np.int64)
+    x = np.arange(-128, 128)
+    e = pos[np.minimum(np.abs(x) >> drop, nb - 1)]
+    return np.where(x >= 0, e, (1 << fw) - e).astype(np.int64)
+
+
+def sigma_for(K: Knobs) -> np.ndarray:
+    if K.sw_sigma == "sym":
+        return _sigma_table_sym(K.sw_frac_w, K.sw_sigma_drop)
+    return _sigma_table(K.sw_frac_w, _ln_key(K))
+
+
 def swiglu_silu(gate_i8: np.ndarray, K: Knobs = RECOMMENDED) -> np.ndarray:
     """The wide silu intermediate the hardware keeps in scratch_a: sat(round(x * sigma >> drop)) in K.sw_scratch_bits bits
     (FW_sw+4 fractional bits less the dropped ones). With sw_scratch_bits=12, FRAC_W=6 this is x*sigma rounded >>2."""
     fw = K.sw_frac_w
     x = np.asarray(gate_i8, dtype=np.int64)
-    w = x * _sigma_table(fw, _ln_key(K))[x + 128]
+    w = x * sigma_for(K)[x + 128]
     n = K.sw_scratch_bits
     if n is None or n >= 8 + fw:
         return w
@@ -203,7 +262,7 @@ def swiglu_prod(gate_i8: np.ndarray, up_i8: np.ndarray, K: Knobs = RECOMMENDED) 
     fw = K.sw_frac_w
     x = np.asarray(gate_i8, dtype=np.int64)
     g = np.asarray(up_i8, dtype=np.int64)
-    silu_w = x * _sigma_table(fw, _ln_key(K))[x + 128]                    # silu(x) * 2^(fw+4), signed 8+fw bits
+    silu_w = x * sigma_for(K)[x + 128]                    # silu(x) * 2^(fw+4), signed 8+fw bits
     n = K.sw_scratch_bits
     if n is not None and n < 8 + fw:
         drop = 8 + fw - n
@@ -225,12 +284,13 @@ def swiglu(gate_i8: np.ndarray, up_i8: np.ndarray, K: Knobs = RECOMMENDED, stati
     prod = swiglu_prod(gate_i8, up_i8, K)
     fw = K.sw_frac_w
     total = fw + 4
+    top = (1 << (K.sw_out_bits - 1)) - 1
     if K.sw_gain == "online":
         flat = prod.reshape(-1, prod.shape[-1])
         st = [None] * len(flat)
         if K.sw_online_start is not None:
             x = np.asarray(gate_i8, dtype=np.int64).reshape(flat.shape)
-            sg = _sigma_table(fw, _ln_key(K))
+            sg = sigma_for(K)
             bnd = np.abs(x * sg[x + 128]).max(axis=-1) * np.maximum(np.abs(np.asarray(up_i8, dtype=np.int64).reshape(flat.shape)).max(axis=-1), 1)
             st = [int(np.clip(_gain(b, total) + K.sw_online_start, -8, 12)) for b in bnd]
         ys, es = zip(*[_online_row(r, total, st[i]) for i, r in enumerate(flat)])
@@ -238,10 +298,10 @@ def swiglu(gate_i8: np.ndarray, up_i8: np.ndarray, K: Knobs = RECOMMENDED, stati
                 np.array(es, dtype=np.int64).reshape(prod.shape[:-1] + (1,)))
     if K.sw_gain == "dynamic":
         mx = np.maximum(np.max(np.abs(prod), axis=-1, keepdims=True), 1)
-        e = np.clip(np.floor(np.log2(127.0 * (1 << total) / mx)).astype(np.int64), -8, K.sw_gain_max)
+        e = np.clip(np.floor(np.log2(float(top) * (1 << total) / mx)).astype(np.int64), -8, K.sw_gain_max)
     elif K.sw_gain in ("bound", "bound_xmax"):
         x = np.asarray(gate_i8, dtype=np.int64)
-        sig = _sigma_table(fw, _ln_key(K))
+        sig = sigma_for(K)
         if K.sw_gain == "bound":
             smax = np.max(np.abs(x * sig[x + 128]), axis=-1, keepdims=True)
         else:
@@ -256,7 +316,7 @@ def swiglu(gate_i8: np.ndarray, up_i8: np.ndarray, K: Knobs = RECOMMENDED, stati
         e = np.zeros(prod.shape[:-1] + (1,), dtype=np.int64)
     sh = total - e                                       # e > total (tiny rows) means a LEFT shift by -sh
     y = np.where(sh > 0, (prod + (1 << np.maximum(sh - 1, 0))) >> np.maximum(sh, 0), prod << np.maximum(-sh, 0))
-    return np.clip(y, -128, 127).astype(np.int8), e
+    return np.clip(y, -top - 1, top).astype(np.int8 if top == 127 else np.int16), e
 
 
 def _gain(mx, total):

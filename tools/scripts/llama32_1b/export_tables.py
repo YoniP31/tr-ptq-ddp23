@@ -2,13 +2,14 @@
 """Lookup tables of the shared VPU datapath for the PyTorch port (tools/models/fw_torch.py), built with the validated numpy models.
 
   sigma   int64 [256]     sigmoid table of the SwiGLU chain, indexed by gate code + 128 (vpu_ops._sigma_table)
+  rsq_tab int64 [2, 2^t]  reciprocal-sqrt mantissa table of the 'rsq' RMSNorm unit (vpu_ops.rsq_table; zeros otherwise)
   rms_inv int64 [65536]   RMSNorm inverse-rms register indexed by the rounded, W_MAC-saturated mean square mk (the scalar part of
                           vpu_ops.rms_trace; everything before mk is a plain integer sum of squares)
   raw     int64 [256]     exp backbone product for every int8 difference d (index d + 128)
   ln16    int64 [65536]   softmax-tile ln table (slice16 -> ln, int8-saturated) of the configuration
   knobs   json            the Knobs record the tables were built for
 
-Usage: python3 tools/scripts/llama32_1b/export_tables.py [recommended|fallback] [rms_k]
+Usage: python3 tools/scripts/llama32_1b/export_tables.py [recommended|fallback|hw2] [rms_k]
 Output: tools/data/llama32_1b/golden/tables_<name>.npz (checked: rms_inv against rms_trace on random rows)
 """
 import dataclasses
@@ -52,26 +53,27 @@ def rms_inv_lut(K):
 
 def main():
     name = sys.argv[1] if len(sys.argv) > 1 else "recommended"
-    K = {"recommended": O.RECOMMENDED, "fallback": O.FALLBACK}[name]
+    K = {"recommended": O.RECOMMENDED, "fallback": O.FALLBACK, "hw2": O.HW2}[name]
     if len(sys.argv) > 2:                                   # rms_k override: tables_<name>_k<k>.npz
         K = dataclasses.replace(K, rms_k=int(sys.argv[2])); name += f"_k{sys.argv[2]}"
-    lut = rms_inv_lut(K)
+    lut = rms_inv_lut(K) if K.rms_unit == "ln" else np.zeros(1 << K.rms_w_mac, dtype=np.int64)
     rng = np.random.default_rng(1)
     n = 2048
     sh = O.FW + int(np.log2(n)) - K.rms_k
     bad = 0
-    for t in range(300):
+    for t in range(300 if K.rms_unit == "ln" else 0):
         x = np.clip(np.round(rng.standard_normal(n) * rng.choice([2, 8, 30, 60])), -128, 127).astype(np.int64)
         S = int(np.sum(x * x))
         mk = min(((S + (1 << (sh - 1))) >> sh) & 0xFFFFFFFF, (1 << K.rms_w_mac) - 1)
         bad += int(lut[mk] != O.rms_trace(x, K)["inv"])
     assert bad == 0, f"rms_inv table disagrees with rms_trace on {bad} rows"
-    sigma = O._sigma_table(K.sw_frac_w, O._ln_key(K))
+    sigma = O.sigma_for(K)
+    rsq = O.rsq_table(K.rsq_t, K.rsq_w) if K.rms_unit == "rsq" else np.zeros((2, 1), dtype=np.int64)
     raw = np.array([V.exp_eval_raw(d, 4, VA._ANCH, 8, 3) for d in range(-128, 128)], dtype=np.int64)
     ln16 = O._ln16(O._ln_key(K))
     out = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", f"tables_{name}.npz")
-    np.savez(out, sigma=sigma, rms_inv=lut, raw=raw, ln16=ln16, knobs=json.dumps(dataclasses.asdict(K)))
-    print(f"{out}: sigma {sigma.shape}, rms_inv {lut.shape} (checked on 300 rows), raw {raw.shape}, ln16 {ln16.shape}")
+    np.savez(out, sigma=sigma, rsq_tab=rsq, rms_inv=lut, raw=raw, ln16=ln16, knobs=json.dumps(dataclasses.asdict(K)))
+    print(f"{out}: sigma {sigma.shape}, rms_inv {lut.shape}, raw {raw.shape}, ln16 {ln16.shape}")
 
 
 if __name__ == "__main__":

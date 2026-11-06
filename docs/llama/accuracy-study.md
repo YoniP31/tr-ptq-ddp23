@@ -220,6 +220,19 @@ Parity folded into the reciprocal-sqrt table (`rsq7b12p`: index = parity of (log
 
 Eight entries is too few; 16 to 64 entries are equal within noise.
 
+### Integer model of the candidate hardware (`vpu_ops.HW2`)
+
+`vpu_ops.HW2` is the knob-driven integer definition of the candidate hardware: reciprocal-sqrt unit (`rsq_inv`: leading-one detector, 2 x 16-entry table of 12-bit entries indexed by the parity of log2 n - k and 4 mantissa bits, one shift, one half-up rounding, cap 4095), Q5.7 RMSNorm output code (12 bits), 12-bit SwiGLU output code, 64-entry symmetric sigma table (7-bit entries 0..64). Tables: `export_tables.py hw2` -> `tables_hw2.npz`. `fw_torch.py` and the numpy model `fw_model.py` give bit-identical logits for it (`test_fw_torch.py 12 hw2`; the unit alone matches on 35,428 sums of squares). The register is within 2.5% of the ideal (mean 0.9%).
+
+| Operator (others exact) | Cost |
+|---|---|
+| RMSNorm alone | +0.93% |
+| SwiGLU alone | +0.94% |
+| both, float attention | +1.45% |
+| both + integer attention | **+1.69%** (the earlier 256 x 16 b table / 256 x 6 b sigma design: +2.38%) |
+
+The float prototype of the same configuration gave +1.60%; the difference is rounding (half up in the integer model, half to even in the prototype) and is within the noise.
+
 ## Evidence limits
 
 - 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu
