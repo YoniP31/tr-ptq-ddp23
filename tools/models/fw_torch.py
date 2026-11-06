@@ -176,7 +176,7 @@ class Model:
         S = (xc * xc).sum(-1)
         mk = ((S + (1 << (sh - 1))) >> sh) if K["rms_round"] else (S >> sh)
         mk = torch.clamp(mk & 0xFFFFFFFF, max=(1 << K["rms_w_mac"]) - 1)
-        inv = self.rsq_inv(S, n) if (mode == "hw" and K.get("rms_unit") == "rsq") else self.rms_inv[mk][..., None]
+        inv = self.rsq_inv(S, n, mk) if (mode == "hw" and K.get("rms_unit") == "rsq") else self.rms_inv[mk][..., None]
         s2 = FW + K["rms_inv_bits"]
         if self.diag is not None:
             ideal = float(1 << s2) * 16.0 / torch.sqrt(S.double() / n).clamp(min=1e-9)
@@ -184,6 +184,31 @@ class Model:
         if mode == "inv":
             r = ((x / sc) * inv.to(F32)) / float(1 << s2) / 16.0
             return r * gamma
+        ml = re.fullmatch(r"rlnf(\d+)", mode)
+        if ml:                                                # probe: ln/exp route with ideal ln and exp, the log-domain value (-0.5 ln mean) rounded to f fractional bits
+            f = int(ml.group(1))
+            m = S.double().clamp(min=1) / float(n)
+            q = torch.floor(0.5 * torch.log(m) * float(1 << f) + 0.5) / float(1 << f)
+            inv = torch.floor(float(1 << s2) * 16.0 * torch.exp(-q) + 0.5).clamp(max=4095).to(torch.int64)[..., None]
+            so = s2 + 4 - 7
+            y = ((xc * inv + (1 << (so - 1))) >> so).clamp(-2048, 2047)
+            return (y.to(F32) * (1.0 / 128)) * gamma
+        mm = re.fullmatch(r"rsqm(\d+)w(\d+)", mode)
+        if mm:                                                # reciprocal-sqrt from the rounded mean mk (what the ln lane sees): leading one and top t mantissa bits of mk
+            t, w = int(mm.group(1)), int(mm.group(2))
+            i_ = np.arange(1 << t, dtype=np.float64); f_ = 1.0 / np.sqrt(1.0 + (i_ + 0.5) / (1 << t))
+            tab = torch.from_numpy(np.stack([np.floor((1 << (w - 1)) * f_ + 0.5), np.floor((1 << (w - 1)) * f_ * math.sqrt(2.0) + 0.5)]).astype(np.int64)).to(mk.device)
+            m1 = mk.clamp(min=1)
+            k = torch.frexp(m1.double())[1].to(torch.int64) - 1
+            i = ((m1 << t) >> k) & ((1 << t) - 1)
+            d = -2 - k                                         # inv = 2^(s2+3) / sqrt(mk) = 2^(s2+4) * 2^(d/2) / sqrt(1+f)
+            sh = s2 + 4 + (d >> 1) - (w - 1)
+            v = tab[d & 1, i]
+            up, dn = sh.clamp(min=0), (-sh).clamp(min=0)
+            inv = torch.where(sh >= 0, v << up, (v + (1 << (dn - 1).clamp(min=0))) >> dn).clamp(max=4095)[..., None]
+            so = s2 + 4 - 7
+            y = ((xc * inv + (1 << (so - 1))) >> so).clamp(-2048, 2047)
+            return (y.to(F32) * (1.0 / 128)) * gamma
         mw = re.fullmatch(r"rsq(\d+)b(\d+)(p?)(?:t(\d+))?(?:w(\d+))?", mode)
         if mode.endswith("rsq") or mw:                        # LOD + 256-entry mantissa table + 2^(-k/2) factor (dedicated reciprocal-sqrt unit)
             fo, ob = ({"hwrsq": (4, 8), "hwf3rsq": (3, 8)}[mode]) if not mw else (int(mw.group(1)), int(mw.group(2)))
@@ -218,14 +243,19 @@ class Model:
         y, xs = self._rms_out(xc, inv, mode)
         return (y.to(F32) * xs) * gamma
 
-    def rsq_inv(self, S, n):
-        """vpu_ops.rsq_inv for a tensor of sums of squares (the reciprocal-sqrt unit of the 'rsq' knobs); int64 [..., 1]."""
+    def rsq_inv(self, S, n, mk=None):
+        """vpu_ops.rsq_inv / rsq_inv_mk for a tensor of sums of squares S (or rounded means mk when the knobs say rsq_src = 'mk'); int64 [..., 1]."""
         K = self.knobs
         t, w = K["rsq_t"], K["rsq_w"]
-        S = S.clamp(min=1)
-        k = torch.frexp(S.double())[1].to(torch.int64) - 1                        # leading-one position (S < 2^53: exact)
-        i = ((S << t) >> k) & ((1 << t) - 1)
-        d = int(round(math.log2(n))) - k
+        if K.get("rsq_src", "sum") == "mk":
+            x = mk.clamp(min=1)
+            k = torch.frexp(x.double())[1].to(torch.int64) - 1
+            d = -(FW - K["rms_k"]) - k
+        else:
+            x = S.clamp(min=1)
+            k = torch.frexp(x.double())[1].to(torch.int64) - 1                        # leading-one position (S < 2^53: exact)
+            d = int(round(math.log2(n))) - k
+        i = ((x << t) >> k) & ((1 << t) - 1)
         sh = FW + K["rms_inv_bits"] + 4 + (d >> 1) - (w - 1)
         v = self.rsq_tab[d & 1, i]
         up, dn = sh.clamp(min=0), (-sh).clamp(min=0)
@@ -259,7 +289,7 @@ class Model:
         S = (xc * xc).sum(-1)
         mk = ((S + (1 << (sh - 1))) >> sh) if K["rms_round"] else (S >> sh)
         mk = torch.clamp(mk & 0xFFFFFFFF, max=(1 << K["rms_w_mac"]) - 1)
-        inv = self.rsq_inv(S, n) if (mode == "hw" and K.get("rms_unit") == "rsq") else self.rms_inv[mk][..., None]
+        inv = self.rsq_inv(S, n, mk) if (mode == "hw" and K.get("rms_unit") == "rsq") else self.rms_inv[mk][..., None]
         return self._rms_out(xc, inv, mode)
 
     def fold_gamma(self):

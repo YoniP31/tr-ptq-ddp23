@@ -42,6 +42,8 @@ class Knobs:
     rms_unit: str = "ln"                 # 'ln': inverse rms from the shared ln / exp backbone; 'rsq': dedicated reciprocal-sqrt unit (rsq_inv)
     rsq_t: int = 4                       # rsq: mantissa index bits of the table (2 x 2^t entries: the parity of log2 n - k is the top index bit)
     rsq_w: int = 12                      # rsq: entry width, one integer bit (entries < 2) and rsq_w - 1 fractional bits
+    rsq_src: str = "sum"                 # rsq input: 'sum' = the sum of squares S; 'mk' = the rounded, W_MAC-saturated mean the ln lane sees (shares its
+                                         # leading-one detector and normalizer: msb and the top rsq_t mantissa bits of mk index the table)
     rms_out_frac: int = 4                # fractional bits of the output code (4: Q4.4)
     rms_out_bits: int = 8                # width of the output code (clip to the signed range)
     # ---- SwiGLU ----
@@ -67,7 +69,7 @@ RECOMMENDED = Knobs(ln_mode="pwl", ln_segments=2, ln_coef_bits=8, ln_unified_bit
                     sw_frac_w=6, sw_scratch_bits=12, sw_gain="dynamic", sw_gain_max=10, sm_renorm=False, sm_tile_skip=True)
 # Candidate hardware of docs/llama/accuracy-study.md: reciprocal-sqrt unit (32 x 12 b, parity folded), 12-bit RMSNorm (Q5.7) and
 # SwiGLU output codes, 64-entry symmetric sigma table. Whole firmware path +1.60% perplexity (36 x 256 tokens, baseline exact).
-HW2 = replace(RECOMMENDED, rms_unit="rsq", rsq_t=4, rsq_w=12, rms_out_frac=7, rms_out_bits=12, sw_sigma="sym", sw_sigma_drop=1, sw_out_bits=12)
+HW2 = replace(RECOMMENDED, rms_unit="rsq", rsq_src="mk", rsq_t=5, rsq_w=12, rms_out_frac=7, rms_out_bits=12, sw_sigma="sym", sw_sigma_drop=1, sw_out_bits=12)
 # Cheapest setting of every knob that stays close to RECOMMENDED: 1-segment ln, B=5, FRAC_W=5, k=1, 10-bit silu scratch.
 FALLBACK = Knobs(ln_mode="pwl", ln_segments=1, ln_coef_bits=6, ln_unified_bits=5,
                  rms_k=1, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
@@ -154,6 +156,20 @@ def rsq_inv(S: int, log2n: int, K: Knobs) -> int:
     return min(inv, K.rms_inv_cap) if K.rms_inv_cap else inv
 
 
+def rsq_inv_mk(mk: int, K: Knobs) -> int:
+    """The same unit fed by the rounded mean mk = S >> (FW + log2n - rms_k) (what the ln lane receives): mk = 2^k (1 + f), i = top rsq_t bits of f,
+    rms_code^2 = mk * 2^(FW - rms_k), so inv = 2^(FW+inv_bits+4) * 2^(d/2) / sqrt(1+f) with d = -(FW - rms_k) - k; p = d & 1 (= k & 1 for FW - rms_k even)."""
+    t, w = K.rsq_t, K.rsq_w
+    m = max(int(mk), 1)
+    k = m.bit_length() - 1
+    i = ((m << t) >> k) & ((1 << t) - 1)
+    d = -(FW - K.rms_k) - k
+    sh = FW + K.rms_inv_bits + 4 + (d >> 1) - (w - 1)
+    v = int(rsq_table(t, w)[d & 1][i])
+    inv = (v << sh) if sh >= 0 else ((v + (1 << (-sh - 1))) >> -sh)
+    return min(inv, K.rms_inv_cap) if K.rms_inv_cap else inv
+
+
 def rms_trace(x_code: np.ndarray, K: Knobs = RECOMMENDED) -> dict:
     """The scalar part of RMSNorm for one int8 code vector (= what the tiled hardware flow computes once per row):
     S (sum of squares, accumulated across tiles), mk (rounded mean at FW+k fractional bits, W_MAC-saturated), log_s
@@ -164,6 +180,10 @@ def rms_trace(x_code: np.ndarray, K: Knobs = RECOMMENDED) -> dict:
     k = K.rms_k
     S = int(np.sum(x_code.astype(np.int64) ** 2))
     if K.rms_unit == "rsq":
+        if K.rsq_src == "mk":
+            shift = FW + log2n - k
+            mk = min((((S + (1 << (shift - 1))) >> shift) if K.rms_round else (S >> shift)) & 0xFFFFFFFF, (1 << K.rms_w_mac) - 1)
+            return dict(S=S, mk=mk, inv=rsq_inv_mk(mk, K))
         return dict(S=S, inv=rsq_inv(S, log2n, K))
     shift = FW + log2n - k
     mk = ((S + (1 << (shift - 1))) >> shift) if K.rms_round else (S >> shift)
