@@ -11,7 +11,8 @@
 static int8_t  kcache[LL_T * KD], vcache[LL_T * KD];
 static float   sbuf[TR_LLAMA_SBUF], rope[2 * LL_D];
 static float   xn[LL_HIDDEN], q[QD], k[KD], v[KD], attn[QD], tmp[LL_HIDDEN], gate[LL_FFN], up[LL_FFN];
-static int8_t  x8[MAXV], g8[LL_FFN], u8[LL_FFN], y8[LL_FFN], q8[QD];
+static int8_t  x8[MAXV], g8[LL_FFN], u8[LL_FFN], q8[QD];
+static int16_t y16[LL_FFN];
 static int32_t acc[MAXV];
 static float   x[LL_HIDDEN];
 
@@ -26,7 +27,7 @@ int main(void)
         { 0, LL_DDR_WG, { 0, LL_DDR_SG } }, { 0, LL_DDR_WU, { 0, LL_DDR_SU } }, { 0, LL_DDR_WD, { 0, LL_DDR_SD } },
         { 0, LL_DDR_COS }, { 0, LL_DDR_SIN }, ll_qscale, ll_kscale, ll_vscale, ll_smult };
     TrKv kv = { kcache, vcache };
-    TrLlamaScratch s = { xn, q, k, v, attn, tmp, sbuf, rope, gate, up, x8, g8, u8, y8, q8, acc };
+    TrLlamaScratch s = { xn, q, k, v, attn, tmp, sbuf, rope, gate, up, x8, g8, u8, y16, q8, acc };
     int t, i, bad = 0, first_t = -1, first_i = -1, rc = 0;
 
     bm_printf("\n=== LLAMA LAYER TEST (DDR WEIGHTS) ===\n");

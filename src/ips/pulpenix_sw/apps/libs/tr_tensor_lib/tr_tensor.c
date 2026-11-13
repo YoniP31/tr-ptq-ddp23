@@ -8,7 +8,7 @@
 //   MEM0 line 4  : a_mat[4][8]   INT8, row-major (32 bytes)
 //   MEM0 line 5  : b_vec[8]      INT8 (bytes 0-7) | c_vec[4] INT32 (bytes 8-23)
 //   MEM0 line 6  : ext_sram_b[8] INT8 (bytes 0-7)
-//   MEM1 line 4  : vpu_data_out[8] INT8 result
+//   MEM1 line 4  : vpu_data_out[8]: INT8 bytes (softmax), or sign-extended int16 halfwords for the 12-bit RMSNorm / SwiGLU codes (CMD 0x0A, 0x0C)
 //   MEM1 line 5  : word 0 write → trigger | word 7 read → done
 // host_regs (APB 0x1A400000):
 //   reg 0 = CMD (see docs/llama/hardware-spec.md)
@@ -33,6 +33,7 @@
 #define XLR2_CVEC   ((volatile int32_t *) _TCM(0, 5, 2))
 #define XLR2_SRAMB  ((volatile int8_t  *) _TCM(0, 6, 0))
 #define XLR2_RESULT ((volatile int8_t  *) _TCM(1, 4, 0))
+#define XLR2_RESULT16 ((volatile int16_t *) _TCM(1, 4, 0))   // 12-bit codes: lane i at halfword i (little endian)
 #define XLR2_TRIG   ((volatile uint32_t*) _TCM(1, 5, 0))
 #define XLR2_DONE   ((volatile uint32_t*) _TCM(1, 5, 7))
 
@@ -288,7 +289,7 @@ void tr_matmul_hw_raw(const int8_t *A, const int8_t *x, int32_t *acc, int rows, 
 // (a_mat = b_vec = 0, c_vec[0..3] = v[0..3], ext_sram_b[4..7] = v[4..7]); v == NULL
 // issues the command without staging (0x09). Waits for done and, if out != NULL,
 // reads the 8 result bytes. a_mat/b_vec/ext_sram_b[0..3] must already be zero.
-static void _xlr2_cmd(uint32_t cmd, const int8_t *v, int8_t *out)
+static void _xlr2_issue(uint32_t cmd, const int8_t *v)
 {
     int i;
     *XLR2_DONE      = 0;
@@ -301,10 +302,24 @@ static void _xlr2_cmd(uint32_t cmd, const int8_t *v, int8_t *out)
     }
     XLR2_FIRE();
     while (!*XLR2_DONE);
+}
+
+static void _xlr2_cmd(uint32_t cmd, const int8_t *v, int8_t *out)
+{
+    int i;
+    _xlr2_issue(cmd, v);
     if (out) for (i = 0; i < TR_N; i++) out[i] = XLR2_RESULT[i];
 }
 
-int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n)
+// Same, for the commands whose result is 8 signed 12-bit codes (0x0A RMSNorm apply, 0x0C SwiGLU apply): int16 halfwords.
+static void _xlr2_cmd16(uint32_t cmd, const int8_t *v, int16_t *out)
+{
+    int i;
+    _xlr2_issue(cmd, v);
+    if (out) for (i = 0; i < TR_N; i++) out[i] = XLR2_RESULT16[i];
+}
+
+int tr_rmsnorm_row(const int8_t *x, int16_t *out, int n)
 {
     int t, i, log2n = 0, tiles = n / TR_N;
 
@@ -320,7 +335,7 @@ int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n)
         _xlr2_cmd(t ? CMD_RMS_SUM_NEXT : CMD_RMS_SUM_FIRST, x + t * TR_N, 0);
     _xlr2_cmd(CMD_RMS_SCALE, 0, 0);                    // inv_rms
     for (t = 0; t < tiles; t++)                        // pass 2: apply
-        _xlr2_cmd(CMD_RMS_APPLY, x + t * TR_N, out + t * TR_N);
+        _xlr2_cmd16(CMD_RMS_APPLY, x + t * TR_N, out + t * TR_N);
     return 0;
 }
 
@@ -409,7 +424,7 @@ int tr_attention(const TrAttnCfg *cfg, const int8_t *Q, const int8_t *K, const i
     return 0;
 }
 
-int tr_swiglu_row(const int8_t *gate, const int8_t *up, int8_t *out, int n)
+int tr_swiglu_row(const int8_t *gate, const int8_t *up, int16_t *out, int n)
 {
     int g, i, groups = n / TR_N;
 
@@ -428,7 +443,7 @@ int tr_swiglu_row(const int8_t *gate, const int8_t *up, int8_t *out, int n)
 
     for (g = 0; g < groups; g++) {                     // pass 2: apply with the row gain
         _xlr2_cmd(CMD_SW_SILU,  gate + g * TR_N, 0);
-        _xlr2_cmd(CMD_SW_APPLY, up   + g * TR_N, out + g * TR_N);
+        _xlr2_cmd16(CMD_SW_APPLY, up   + g * TR_N, out + g * TR_N);
     }
     return e;
 }

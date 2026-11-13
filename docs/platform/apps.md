@@ -91,12 +91,12 @@ reference, across several shapes. This is the correctness gate for the hardware 
 
 ## llama_rmsnorm_test
 Llama RMSNorm through the host-sequenced tiled commands (`tr_rmsnorm_row`, cmds `0x07`..`0x0A`): 9 rows from the golden package
-(two real Llama rows, n = 2048, and synthetic rows of n = 8 to 2048 covering the growth branch), compared bit-exactly.
+(two real Llama rows, n = 2048, and synthetic rows of n = 8 to 2048 covering small means and saturation), 12-bit Q5.7 codes read as int16 halfwords, compared bit-exactly with `vpu_ops.HW2`.
 - **Sim:** `ddp23_make APP=llama_rmsnorm_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_rmsnorm.py`)
 
 ## llama_swiglu_test
 Llama SwiGLU through the host-sequenced two-pass commands (`tr_swiglu_row`, cmds `0x05`/`0x06`, `0x0B`, `0x05`/`0x0C`): one real Llama row
-(n = 8192) and five synthetic rows (n = 8 to 1024, one at the gain cap), compared through a position-weighted checksum plus the row gain.
+(n = 8192) and five synthetic rows (n = 8 to 1024, one at the gain cap), 12-bit codes (int16 halfwords) compared through a position-weighted checksum plus the row gain.
 - **Sim:** `ddp23_make APP=llama_swiglu_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_swiglu.py`)
 - **Limit:** the embedded data must stay under about 24 KB, see [known_issues.md](known_issues.md).
 

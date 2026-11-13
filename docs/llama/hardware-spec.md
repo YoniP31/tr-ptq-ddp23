@@ -25,10 +25,10 @@ Commands and registers:
 | `0x05` | SwiGLU silu group: `silu_s = sat12(round(x * sigma[x] / 4))` into the 12-bit `scratch_a` |
 | `0x06` | SwiGLU max group: running maximum of `abs(silu_s * up)` over the row |
 | `0x07`, `0x08` | RMSNorm sum of squares (accumulator cleared on `0x07`) |
-| `0x09` | RMSNorm scale: mean, ln, rounded -0.5x, sign-guarded exp, `inv_rms` register |
-| `0x0A` | RMSNorm apply: `sat8(round(x * inv_rms / 256))` |
+| `0x09` | RMSNorm scale: mean `mk`, shared ln lane (leading one, mantissa), reciprocal-sqrt unit, `inv_rms` register |
+| `0x0A` | RMSNorm apply: `sat12(round(x * inv_rms / 32))`, a Q5.7 code; result as 8 sign-extended int16 halfwords (MEM1 line 4, words 0-3) |
 | `0x0B` | SwiGLU row gain `e` from the running maximum (consumes and clears it) |
-| `0x0C` | SwiGLU apply: `sat8(round_shift(4 * silu_s * up, 10 - e))` |
+| `0x0C` | SwiGLU apply: `sat12(round_shift(4 * silu_s * up, 10 - e))`; result as 8 sign-extended int16 halfwords (MEM1 line 4, words 0-3) |
 
 | Address | Register | Notes |
 |---|---|---|
@@ -46,18 +46,18 @@ Probabilities are held on the output only while the command is in its done state
 |---|---|---|
 | `tr_ln_alu` | piecewise-linear mantissa fit, 2 segments, 8-bit constants: `yq = (aq*L*2^B + A[seg]*fk + B[seg]*2^B + 2^(c-1)) >>> c` | all |
 | `tr_backbone_wrapper` | one ln unit for all operators at B = 6 (inputs with 4 fractional bits are shifted up by 2, the Q.6 result is rounded back and saturated); input clamped to 13 bits (largest reachable value 4096); extra register stage after the ln | all |
-| `post_ln_modifier` | mode 11: rounded `-0.5x` | RMSNorm |
+| post-ln stage | pass-through (the rounded `-0.5x` of the earlier flow is gone) | softmax |
 | `mac_array_engine` (in the VPU) | accumulates the sum of squares across tiles | RMSNorm, softmax |
-| RMSNorm scale path | `mk = round(S >> (4 + log2N - 2))`, saturated to 16 bits; `inv_rms` 12 bits unsigned with 8 fractional bits; growth branch through `recip_rom` | RMSNorm |
+| RMSNorm scale path | `mk = round(S >> (4 + log2N - 2))`, saturated to 16 bits, into the ln lane; `rsq_unit` reads a 2 x 32-entry, 12-bit table indexed by the lane's leading-one parity and top 5 mantissa bits and shifts by `(k + 1) >> 1`: `inv_rms` 12 bits unsigned with 8 fractional bits (no exp, no growth branch, no `recip_rom`) | RMSNorm |
 | `vec_mul_array_engine` | second operand 12 bits; results 20 bits | RMSNorm, SwiGLU |
-| `vecmul_out_cast` | scale modes `011` softmax probabilities (unsigned saturate), `101` RMSNorm apply, `110` SwiGLU apply (shifter first, then +1 and shift: round half up) | all |
-| `sigma_rom` | 256 x 6 bits, sigmoid in Q.6 for every int8 gate code (equals the exp-ln-exp chain at 6 fractional bits) | SwiGLU |
+| `vecmul_out_cast` | 12-bit output (`vpu_data_out` is 12 bits wide); scale modes `011` softmax probabilities (unsigned saturate), `101` RMSNorm apply (shift 5), `110` SwiGLU apply (shifter first, then +1 and shift: round half up) | all |
+| `sigma_rom` | 64 entries x 7 bits on `abs(x) >> 1`, negative codes `64 - entry`: sigmoid in Q.6 for every int8 gate code | SwiGLU |
 | `scratch_a` | 12 bits per lane | SwiGLU |
 | `piped_max` | 20 bits, input selectable: softmax row max or `abs(silu*up)` | SwiGLU, softmax |
-| Controller | commands above, registers, gain function `e = max k in [-8,10] with 4*max*2^k <= 127*2^10`, `sw_shift = 10 - e` registered | all |
+| Controller | commands above, registers, gain function `e = max k in [-8,10] with 4*max*2^k <= 2047*2^10`, `sw_shift = 10 - e` registered | all |
 
-Row gain: real `ffn_h = y_i8 * up_scale / 2^e`. The cap `e <= 10` keeps the shift non-negative; real rows have
-`e` between -3 and 2.
+Row gain: real `ffn_h = y_code * up_scale / 2^e` (12-bit `y_code`). The cap `e <= 10` keeps the shift non-negative; real rows have
+`e` between 1 and 6 with the 12-bit code (between -3 and 2 with the earlier 8-bit code).
 
 ## Scope of the build
 

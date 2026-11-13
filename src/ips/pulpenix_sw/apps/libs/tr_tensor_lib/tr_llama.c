@@ -57,15 +57,15 @@ static void _linear(const TrMat *m, const float *x, int rows, int cols, int8_t *
     _dequant(m, acc, xs, rows, sbuf, out);
 }
 
-// VPU RMSNorm of x[n] (power-of-two length): xn = (y_code / 16) * gamma.
-static void _rms(const float *x, const TrVec *gamma, int n, int8_t *x8, int8_t *y8, float *sbuf, float *xn)
+// VPU RMSNorm of x[n] (power-of-two length): xn = (y_code / 128) * gamma, y_code a signed 12-bit Q5.7 code.
+static void _rms(const float *x, const TrVec *gamma, int n, int8_t *x8, int16_t *y16, float *sbuf, float *xn)
 {
     _quant_dyn(x, n, x8);
-    tr_rmsnorm_row(x8, y8, n);
+    tr_rmsnorm_row(x8, y16, n);
     for (int i0 = 0; i0 < n; i0 += TR_LLAMA_SBUF) {
         int m = n - i0 < TR_LLAMA_SBUF ? n - i0 : TR_LLAMA_SBUF;
         const float *g = _vec(gamma, i0, m, sbuf);
-        for (int i = 0; i < m; i++) xn[i0 + i] = ((float)y8[i0 + i] * 0.0625f) * g[i];
+        for (int i = 0; i < m; i++) xn[i0 + i] = ((float)y16[i0 + i] * 0.0078125f) * g[i];
     }
 }
 
@@ -97,7 +97,7 @@ int tr_llama_layer(const TrLlamaCfg *c, const TrLlamaLayer *w, TrKv *kv, TrLlama
     if ((hid & (hid - 1)) || (ffn % 8) || (D % 8) || (D & 1) || (H % Hkv)) return -1;
 
     // attention block
-    _rms(x, &w->ln1, hid, s->x8, s->y8, s->sbuf, s->xn);
+    _rms(x, &w->ln1, hid, s->x8, s->y16, s->sbuf, s->xn);
     {
         float xs = _quant_dyn(s->xn, hid, s->x8);          // one quantization feeds q, k and v
         _matmul(&w->Wq, s->x8, s->acc, qd, hid); _dequant(&w->Wq, s->acc, xs, qd, s->sbuf, s->q);
@@ -131,7 +131,7 @@ int tr_llama_layer(const TrLlamaCfg *c, const TrLlamaLayer *w, TrKv *kv, TrLlama
     for (int i = 0; i < hid; i++) x[i] = x[i] + s->tmp[i];
 
     // feed-forward block
-    _rms(x, &w->ln2, hid, s->x8, s->y8, s->sbuf, s->xn);
+    _rms(x, &w->ln2, hid, s->x8, s->y16, s->sbuf, s->xn);
     {
         float xs = _quant_dyn(s->xn, hid, s->x8);
         _matmul(&w->Wg, s->x8, s->acc, ffn, hid); _dequant(&w->Wg, s->acc, xs, ffn, s->sbuf, s->gate);
@@ -139,10 +139,10 @@ int tr_llama_layer(const TrLlamaCfg *c, const TrLlamaLayer *w, TrKv *kv, TrLlama
     }
     for (int i = 0; i < ffn; i++) s->g8[i] = _clamp8(_round_away(s->gate[i] * 16.0f));
     float us = _quant_dyn(s->up, ffn, s->u8);
-    int e = tr_swiglu_row(s->g8, s->u8, s->y8, ffn);
+    int e = tr_swiglu_row(s->g8, s->u8, s->y16, ffn);
     if (e < -100) return -3;
     const float p2 = _pow2(-e);
-    for (int i = 0; i < ffn; i++) s->up[i] = ((float)s->y8[i] * us) * p2;      // ffn_h, reusing the up buffer
+    for (int i = 0; i < ffn; i++) s->up[i] = ((float)s->y16[i] * us) * p2;      // ffn_h, reusing the up buffer
     _linear(&w->Wd, s->up, hid, ffn, s->x8, s->acc, s->sbuf, s->tmp);
     for (int i = 0; i < hid; i++) x[i] = x[i] + s->tmp[i];
     return 0;
@@ -163,7 +163,7 @@ int tr_llama_head(const TrLlamaCfg *c, const TrLlamaHead *hd, TrLlamaScratch *s,
     const int hid = c->hidden;
     int best = 0;
     float best_v = 0.0f;
-    _rms(x, &hd->final_norm, hid, s->x8, s->y8, s->sbuf, s->xn);
+    _rms(x, &hd->final_norm, hid, s->x8, s->y16, s->sbuf, s->xn);
     float xs = _quant_dyn(s->xn, hid, s->x8);
     for (int r0 = 0; r0 < hd->vocab; r0 += hid) {
         const int rows = hd->vocab - r0 < hid ? hd->vocab - r0 : hid;

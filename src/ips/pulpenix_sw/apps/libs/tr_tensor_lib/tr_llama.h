@@ -45,7 +45,8 @@ typedef struct {                                // caller-provided work buffers 
     float   *rope;                              // 2*D floats: cos, sin of the current position
     float   *gate, *up;                         // ffn each
     int8_t  *x8;                                // max(hidden, H*D, ffn)
-    int8_t  *g8, *u8, *y8;                      // ffn each
+    int8_t  *g8, *u8;                           // ffn each
+    int16_t *y16;                               // ffn: 12-bit RMSNorm (hidden used) and SwiGLU (ffn) output codes
     int8_t  *q8;                                // H*D
     int32_t *acc;                               // max(hidden, H*D, ffn)
 } TrLlamaScratch;

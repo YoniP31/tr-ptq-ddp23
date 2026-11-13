@@ -237,6 +237,17 @@ Large sample: 300 windows of 256 tokens (`ppl_prepare.py 300 256 windows_300.npy
 
 Feeding the unit from `mk` instead of the raw sum of squares costs 0.1% or less. The ln/exp route needs about 6 fractional bits at the ln-to-exp interface (today Q4.4) to match the table; the ISCAS format sweep prices that at +6.2k for the backbone (Q4.4 to Q4.6, whole-VPU format change) against about 0.8k bits of table. On the 36-window set the same configurations read +1.69% (sum-fed, 32 entries) and +2.44% (`mk`-fed, 64 entries): sampling noise.
 
+### End-to-end check of HW2 (firmware on the host model)
+
+The Llama firmware (`tr_tensor_lib`, 12-bit result codes read as sign-extended halfwords) compiled for the host with `-DTR_HOST_MODEL` (`host/tr_host_model.cpp`, golden models of `tr_math_model.hpp`) was run on the 36 windows of 256 tokens (254 scored tokens each, 9,144 in all; one `qrun` job per window, `ppl_host_worker_hw2.sh`) and compared per token with `fw_torch` HW2 (`tables_hw2.npz`, whole path, on the GPU).
+
+| | perplexity | change vs exact (25.526) |
+|---|---|---|
+| `fw_torch` HW2, whole path | 26.148 | +2.44% |
+| firmware on the host model | 26.148 | +2.44% |
+
+Maximum per-token difference in nll over all 36 windows: 2.1e-13 (floating-point rounding; window 0: 5.7e-14). The chain Python = torch = C++ model = firmware therefore holds on the real model, and the RTL is bit-exact to the C++ model on the operator regressions.
+
 ## Evidence limits
 
 - 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu

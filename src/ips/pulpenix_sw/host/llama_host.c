@@ -26,7 +26,8 @@
 #define FFN TRM_FFN
 
 static float   xn[HID], q[H * D], k[HKV * D], v[HKV * D], attn[H * D], tmp[HID], gate[FFN], up[FFN], sbuf[TR_LLAMA_SBUF], rope[2 * D];
-static int8_t  x8[FFN], g8[FFN], u8[FFN], y8[FFN], q8[H * D];
+static int8_t  x8[FFN], g8[FFN], u8[FFN], q8[H * D];
+static int16_t y16[FFN];
 static int32_t acc[FFN];
 static float   qs[H], ks[HKV], vs[HKV];
 static int32_t smult[H];
@@ -46,7 +47,7 @@ int main(int argc, char **argv)
 
     TrLlamaCfg cfg = { HID, H, HKV, D, FFN };
     TrLlamaHead hd = { TRM_VOCAB, TRM_G_EMBED, { 0, TRM_G_FINAL_NORM }, TRM_G_LM_W, { 0, TRM_G_LM_S } };
-    TrLlamaScratch s = { xn, q, k, v, attn, tmp, sbuf, rope, gate, up, x8, g8, u8, y8, q8, acc };
+    TrLlamaScratch s = { xn, q, k, v, attn, tmp, sbuf, rope, gate, up, x8, g8, u8, y16, q8, acc };
     int8_t *kc[TRM_LAYERS], *vc[TRM_LAYERS];
     for (int L = 0; L < TRM_LAYERS; L++) {
         kc[L] = calloc((size_t)n * HKV * D, 1); vc[L] = calloc((size_t)n * HKV * D, 1);

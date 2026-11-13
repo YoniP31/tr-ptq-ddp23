@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate test data for apps/llama_layer_test: one decoder layer of a small Llama-shaped model (hidden 32, 2 query heads, 1 kv head,
 D = 16, ffn 64) run token by token over a 20-token sequence, expected outputs from tools/models/layer_fw.py (the bit-exact model of
-the firmware's float32 + VPU + MAC dataflow, tile results from the bit-exact softmax model with the shipped ln table).
+the firmware's float32 + VPU + MAC dataflow with the HW2 knobs: reciprocal-sqrt RMSNorm, symmetric sigma, 12-bit codes, tile results from the bit-exact softmax model with the shipped ln table).
 
 Usage: python3 tools/scripts/testgen/gen_llama_layer.py
 Output: src/ips/pulpenix_sw/apps/llama_layer_test/weights.h (everything embedded in the image), and for apps/llama_layer_ddr_test the
@@ -17,6 +17,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."
 sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join(ROOT, "tools", "scripts", "vpu_precision"))
 from infra.emit import c_array, write_header  # noqa: E402
 import models.layer_fw as LF  # noqa: E402
+import models.vpu_ops as O  # noqa: E402
 import models.llama32_1b as M  # noqa: E402
 from models import vpu_softmax_attn as VA  # noqa: E402
 
@@ -90,7 +91,7 @@ def main():
     dbg = []
     for p in range(T):
         d = {}
-        LF.step(CFG, w, x[p], p, st, tile, dbg=d)       # scales are still 1.0 here: only the float q/k/v are used
+        LF.step(CFG, w, x[p], p, st, tile, O.HW2, dbg=d)       # scales are still 1.0 here: only the float q/k/v are used
         dbg.append(d)
     qs = np.max([np.abs(d["q"]).max(axis=1) for d in dbg], axis=0) / f32(127)
     ks = np.max([np.abs(d["k"]).max(axis=1) for d in dbg], axis=0) / f32(127)
@@ -98,7 +99,7 @@ def main():
     # the float q/k/v do not depend on the scales except through the residual path, which only the attention reads: recompute
     w.q_scale, w.k_scale, w.v_scale = qs.astype(f32), ks.astype(f32), vs.astype(f32)
     st = LF.new_state(CFG, T)
-    out = np.stack([LF.step(CFG, w, x[p], p, st, tile) for p in range(T)])
+    out = np.stack([LF.step(CFG, w, x[p], p, st, tile, O.HW2) for p in range(T)])
     smult = LF.score_mults(CFG, w).astype(np.int32)
     dims = "\n".join(f"#define LL_{k.upper():<8} {v}" for k, v in dict(hidden=CFG.hidden, h=CFG.H, hkv=CFG.Hkv, d=CFG.D, ffn=CFG.ffn, t=T).items())
     arrays = "\n".join([

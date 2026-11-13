@@ -51,12 +51,12 @@ void tr_matmul_hw_raw_ddr(uint32_t ddr_W, const int8_t *x, int32_t *acc, int row
 // (hardware sequencer failed to signal done).  0 = every fire completed.
 extern volatile uint32_t tr_mm_timeout_count;
 
-// Llama RMSNorm of one row (no gamma): out = sat8(round(x * inv_rms / 256)).
+// Llama RMSNorm of one row (no gamma): out = sat12(round(x * inv_rms / 32)), a signed 12-bit Q5.7 code (real value = out / 128).
 // n must be a power of two >= 8 (Llama-3.2-1B: 2048). Host-sequenced over 8-lane
-// tiles with commands 0x07/0x08 (sum of squares), 0x09 (scale), 0x0A (apply);
-// bit-exact to rms_* in emulation/tr_math_model.hpp. Returns 0, or -1 if n is
-// invalid. Needs the tiled-RMSNorm RTL (not the removed single-tile cmd 0x03).
-int tr_rmsnorm_row(const int8_t *x, int8_t *out, int n);
+// tiles with commands 0x07/0x08 (sum of squares), 0x09 (scale: the reciprocal-sqrt unit on the ln lane's mean), 0x0A (apply);
+// bit-exact to rms2_* in emulation/tr_math_model.hpp (vpu_ops.HW2). Returns 0, or -1 if n is
+// invalid. The apply result is read as 8 sign-extended int16 halfwords (MEM1 line 4, words 0-3).
+int tr_rmsnorm_row(const int8_t *x, int16_t *out, int n);
 
 // Llama softmax tile (command 0x01): x holds 8 scores in Q4.4 (int8). p receives the 8 probabilities (Q0.8, 0..255)
 // computed against the tile's own maximum, z receives sat8(max + ln(sum exp(x - max))) (Q4.4), the offset a flash-style
@@ -90,11 +90,12 @@ int tr_attention_head(const int8_t *q8, const int8_t *K, const int8_t *V, int Hk
 int tr_attention(const TrAttnCfg *cfg, const int8_t *Q, const int8_t *K, const int8_t *V,
                  int pos0, int nq, int8_t *out);
 
-// Llama SwiGLU of one row: out = sat8(round_shift(4 * silu(gate) * up, 10 - e)) with the per-row gain e.
+// Llama SwiGLU of one row: out = sat12(round_shift(4 * silu(gate) * up, 10 - e)) with the per-row gain e (chosen so that the largest |prod|
+// fits 2047); the codes are signed 12-bit, read as int16 halfwords.
 // Two host-sequenced passes over 8-lane groups: commands 0x05/0x06 per group (silu, running max), 0x0B (gain),
 // then 0x05/0x0C per group (apply). n must be a multiple of 8 (Llama-3.2-1B: 8192). Returns the row gain e
-// (real value = out * 2^-e * up_scale), or -1000 if n is invalid. Bit-exact to sw_* in emulation/tr_math_model.hpp.
-int tr_swiglu_row(const int8_t *gate, const int8_t *up, int8_t *out, int n);
+// (real value = out * 2^-e * up_scale), or -1000 if n is invalid. Bit-exact to sw2_* in emulation/tr_math_model.hpp (vpu_ops.HW2).
+int tr_swiglu_row(const int8_t *gate, const int8_t *up, int16_t *out, int n);
 
 // ── CPU-only ops ─────────────────────────────────────────────────────────────
 // Element-wise saturating add: x[i] += b[i], result clamped to [-128, 127]

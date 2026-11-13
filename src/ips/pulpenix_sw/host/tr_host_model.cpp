@@ -1,4 +1,5 @@
-// Host software model of the XLR2 slot: registers, the two SRAMs, command execution with the golden models, and a file-backed DDR.
+// Host software model of the XLR2 slot: registers, the two SRAMs, command execution with the golden models (the HW2 flows: reciprocal-sqrt
+// RMSNorm, symmetric-sigma SwiGLU, 12-bit result codes), and a file-backed DDR.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -77,33 +78,37 @@ extern "C" void tr_host_fire(void) {
     }
     case 0x05:                                      // SwiGLU silu group (gate)
         staged(x);
-        for (int i = 0; i < 8; i++) sw_silu_s[i] = sw_silu(x[i]);
+        for (int i = 0; i < 8; i++) sw_silu_s[i] = sw2_silu(x[i]);
         break;
     case 0x06:                                      // SwiGLU running max of |silu * up|
         staged(x);
         for (int i = 0; i < 8; i++) { int32_t a = sw_abs_prod(sw_silu_s[i], x[i]); if (a > sw_max) sw_max = a; }
         break;
     case 0x0B:                                      // row gain, consumes the max
-        sw_e = sw_gain(sw_max);
+        sw_e = sw2_gain(sw_max);
         sw_max = 0;
         put_word(1, 4, 2, (int32_t)sw_e);
         break;
     case 0x0C:                                      // SwiGLU apply
         staged(x);
-        for (int i = 0; i < 8; i++) tr_host_mem[1][4][i] = (uint8_t)sw_apply(sw_silu_s[i], x[i], sw_e);
+        {
+            int16_t y[8];                           // 12-bit codes as sign-extended halfwords (words 0-3 of the result line, like xbox_xlr_trsoc)
+            for (int i = 0; i < 8; i++) y[i] = sw2_apply(sw_silu_s[i], x[i], sw_e);
+            std::memcpy(tr_host_mem[1][4], y, 16);
+        }
         break;
     case 0x07: case 0x08:                           // RMSNorm sum of squares (0x07 clears)
         staged(x);
         rms_S = rms_acc_tile(x, rms_S, cmd == 0x07);
         break;
     case 0x09:                                      // RMSNorm scale
-        rms_inv = rms_scale(rms_S, (int)(tr_host_regs[6] & 31));
+        rms_inv = rms2_scale(rms_S, (int)(tr_host_regs[6] & 31));
         break;
     case 0x0A: {                                    // RMSNorm apply
         staged(x);
-        int8_t y[8];
-        rms_apply_tile(x, rms_inv, y);
-        std::memcpy(tr_host_mem[1][4], y, 8);
+        int16_t y[8];                               // 12-bit Q5.7 codes as sign-extended halfwords
+        rms2_apply_tile(x, rms_inv, y);
+        std::memcpy(tr_host_mem[1][4], y, 16);
         break;
     }
     default:

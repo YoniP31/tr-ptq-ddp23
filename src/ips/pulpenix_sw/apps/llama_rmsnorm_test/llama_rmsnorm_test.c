@@ -4,7 +4,7 @@
 
 #define MAX_N 2048
 
-static int8_t out[MAX_N];
+static int16_t out[MAX_N];
 
 int main(void)
 {
