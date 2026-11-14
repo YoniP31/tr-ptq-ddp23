@@ -248,6 +248,8 @@ The Llama firmware (`tr_tensor_lib`, 12-bit result codes read as sign-extended h
 
 Maximum per-token difference in nll over all 36 windows: 2.1e-13 (floating-point rounding; window 0: 5.7e-14). The chain Python = torch = C++ model = firmware therefore holds on the real model, and the RTL is bit-exact to the C++ model on the operator regressions.
 
+Long context: 4 windows of 2048 tokens (8,184 scored tokens, baseline perplexity 15.108) give 15.413 (+2.01%) on both the `fw_torch` integer model and the host build, with a maximum per-token difference of 1.9e-13. The firmware's attention scratch (`TR_ATTN_MAX_SEQ`) is 1024 positions; the long windows use a host build with `make BUILD=build_long EXTRA=-DTR_ATTN_MAX_SEQ=2112` (about 2.5 hours per window on one cluster slot, `ppl_host_worker.sh` with `LLAMA_HOST`). The platform firmware itself is limited to 1024 positions unless that scratch (about 7 KB per 1024) is enlarged.
+
 ## Evidence limits
 
 - 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu
