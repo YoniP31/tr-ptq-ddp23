@@ -69,7 +69,7 @@ RECOMMENDED = Knobs(ln_mode="pwl", ln_segments=2, ln_coef_bits=8, ln_unified_bit
                     sw_frac_w=6, sw_scratch_bits=12, sw_gain="dynamic", sw_gain_max=10, sm_renorm=False, sm_tile_skip=True)
 # Candidate hardware of docs/llama/accuracy-study.md: reciprocal-sqrt unit (32 x 12 b, parity folded), 12-bit RMSNorm (Q5.7) and
 # SwiGLU output codes, 64-entry symmetric sigma table. Whole firmware path +1.60% perplexity (36 x 256 tokens, baseline exact).
-HW2 = replace(RECOMMENDED, rms_unit="rsq", rsq_src="mk", rsq_t=5, rsq_w=12, rms_out_frac=7, rms_out_bits=12, sw_sigma="sym", sw_sigma_drop=1, sw_out_bits=12)
+HW = replace(RECOMMENDED, rms_unit="rsq", rsq_src="mk", rsq_t=5, rsq_w=12, rms_out_frac=7, rms_out_bits=12, sw_sigma="sym", sw_sigma_drop=1, sw_out_bits=12)
 # Cheapest setting of every knob that stays close to RECOMMENDED: 1-segment ln, B=5, FRAC_W=5, k=1, 10-bit silu scratch.
 FALLBACK = Knobs(ln_mode="pwl", ln_segments=1, ln_coef_bits=6, ln_unified_bits=5,
                  rms_k=1, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,

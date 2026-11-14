@@ -9,6 +9,8 @@ EMU    := $(ROOT)/src/ips/tr_ptq/emulation
 BUILD  := build
 CFLAGS := -O2 -std=gnu11 -ffp-contract=off -fno-fast-math -DTR_HOST_MODEL -Wall -Wno-unused-function -Wno-unused-variable -Wno-missing-braces \
           -I. -Iinclude -I$(LIB)
+# EXTRA adds compile flags, e.g. make BUILD=build_long EXTRA=-DTR_ATTN_MAX_SEQ=2112 llama  (contexts longer than the default 1024)
+CFLAGS += $(EXTRA)
 CXXFLAGS := -O2 -std=c++17 -ffp-contract=off -DTR_HOST_MODEL -I. -Iinclude -I$(EMU) -I$(EMU)/mock_cuda
 
 TESTS := llama_rmsnorm_test llama_swiglu_test llama_softmax_test llama_attn_test llama_attention_test matmul_raw_test llama_layer_test llama_layer_ddr_test

@@ -1,7 +1,7 @@
 # Llama on the VPU: synthesis results
 
 Scope: timing, area and power of the Llama RTL in 65 nm. Audience: RTL and physical-design engineers.
-Status: `tr_soc_top_int` meets 3.3 ns, for both the earlier RTL (`56c819e`) and the HW2 RTL (`d92ec11`, reciprocal-sqrt unit,
+Status: `tr_soc_top_int` meets 3.3 ns, for both revisions compared here (`56c819e` and `d92ec11`: reciprocal-sqrt unit,
 64-entry sigma, 12-bit RMSNorm / SwiGLU codes). Flow, scripts and raw reports are in the TR-PTQ repository, branch
 `tr-vpu_synthesis` (`README.md` there explains how to run).
 Conditions: Cadence Genus 25.12, `ss_typical_max_0p90v_125c`, clock 3.3 ns. Areas are Genus
@@ -11,7 +11,7 @@ cell area in library units.
 
 Top level `tr_soc_top_int`, two RTL versions at the same flow and constraint:
 
-| | `56c819e` (before) | `d92ec11` (HW2) |
+| | `56c819e` | `d92ec11` |
 |---|---|---|
 | Timing | met in all groups, 0 violating paths | met in all groups, 0 violating paths |
 | Critical path | `s1_vec_in` to `s1b_ln_y` (ln stage) | `u_vpu/u_vecmul/a_reg` to `prod_reg` (vec-mul), slack 0 ps; in2reg 0.2 ps, reg2out 1.2 ps |
@@ -47,13 +47,13 @@ Inside the VPU:
 | `shared_lut_rom` | 125 | 134 |
 | glue (muxes, registers, shifters) | about 6,200 | about 6,180 |
 
-HW2 against the first RTL: RMSNorm no longer goes through the ln arithmetic, the exp and the growth-branch reciprocal (one controller state,
+`d92ec11` against `56c819e`: RMSNorm no longer goes through the ln arithmetic, the exp and the growth-branch reciprocal (one controller state,
 `recip_rom` removed, the post-ln stage is a pass-through); a 2 x 32-entry 12-bit table indexed by the ln lane's leading-one position and
 mantissa (`rsq_unit`, 1.1% of the VPU) gives the inverse rms; the RMSNorm and SwiGLU output codes are 12 bits wide and `vpu_data_out`
 is widened accordingly. The whole path is +2.08% perplexity against exact (36 windows: baseline 25.526; 300 windows: baseline 22.846),
-against +10.2% before (`docs/llama/accuracy-study.md`).
+against +10.2% for `56c819e` (`docs/llama/accuracy-study.md`).
 
-Things to take from the HW2 run:
+Things to take from the `d92ec11` run:
 - The sigma table shrank from 256 to 64 entries (symmetric) but its area only from 1,674 to 1,592. A lookup costs its per-lane logic
   (eight lanes, each with the absolute value, the conditional subtract and a 6-input decode), not its table bits: 199 per lane against 209.
   Table size is not an area lever here; accuracy is unchanged within noise.

@@ -72,13 +72,13 @@ def variants(spec):
         elif part == "rsqpar":                       # parity folded into the reciprocal-sqrt table (2 x 2^t entries, no separate sqrt(2) factor), 12-bit output
             tw = ((5, 12), (5, 14), (5, 16), (4, 12), (4, 14), (4, 16), (3, 12), (6, 12))
             out += [ex(rms=f"rsq7b12pt{t}w{w}") for t, w in tw] + [T.Ops(f"rsq7b12pt{t}w{w}", "hw12@sd1", "hw") for t, w in ((5, 12), (4, 12), (5, 16), (3, 12), (3, 10), (3, 14), (2, 12))] + [ex(rms=f"rsq7b12pt{t}w{w}") for t, w in ((3, 10), (3, 14), (2, 12))]
-        elif part == "hw2":                          # with tables_hw2.npz: the knob-driven integer hardware model (vpu_ops.HW2), each operator alone and all
+        elif part == "hw":                           # with tables_hw.npz: the knob-driven integer hardware model (vpu_ops.HW), each operator alone and all
             out += [ex(rms="hw"), ex(swiglu="hw"), T.Ops("hw", "hw", "fp"), T.Ops("hw", "hw", "hw")]
         elif part == "lnexp":                        # ideal ln/exp route, log-domain value at f fractional bits (12-bit output): the best the shared ln / exp could do
             out += [ex(rms=f"rlnf{f}") for f in (3, 4, 5, 6, 7, 8, 10)]
         elif part == "rsqmk":                        # reciprocal-sqrt unit fed by the rounded mean mk (shares the ln lane's leading-one detector and normalizer), 12-bit output
             out += [ex(rms=f"rsqm{t}w{w}") for t, w in ((3, 12), (4, 12), (5, 12), (4, 14), (4, 16), (6, 12))] + [ex(rms="rsq7b12pt4w12"), ex(rms="rsq7b12pt5w12")]
-        elif part == "big":                          # candidate-hardware configurations on a large window set (run with tables_hw2.npz)
+        elif part == "big":                          # candidate-hardware configurations on a large window set (run with tables_hw.npz)
             out += [ex(rms="hw"), ex(swiglu="hw"), T.Ops("hw", "hw", "fp"), T.Ops("hw", "hw", "hw"), ex(rms="rsq7b12pt4w12"), ex(rms="rsq7b12pt5w12"), ex(rms="rsqm4w12"), ex(rms="rlnf4"), ex(rms="rlnf6"),
                     T.Ops("rsq7b12pt4w12", "hw", "hw"), T.Ops("rsq7b12pt5w12", "hw", "hw")]
         elif part == "rmsonly":                      # RMSNorm hardware alone (used when sweeping the table configuration)

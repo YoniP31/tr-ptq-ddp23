@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """fw_torch (ops all 'hw') against the per-token numpy predictor fw_model.py on a short prompt: the logits of the last position must be
-bit-identical. Usage: python3 tools/scripts/llama32_1b/test_fw_torch.py [n_tokens] [recommended|hw2]"""
+bit-identical. Usage: python3 tools/scripts/llama32_1b/test_fw_torch.py [n_tokens] [recommended|hw]"""
 import os
 import sys
 
@@ -21,7 +21,7 @@ def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 12
     ids = np.load(os.path.join(G, "ppl", "windows.npy"))[0, :n].astype(np.int64)
     name = sys.argv[2] if len(sys.argv) > 2 else "recommended"
-    K = {"recommended": FW.LF.O.RECOMMENDED, "hw2": FW.LF.O.HW2}[name]
+    K = {"recommended": FW.LF.O.RECOMMENDED, "hw": FW.LF.O.HW}[name]
     tb = os.path.join(G, "golden", f"tables_{name}.npz")
     ln16 = np.load(tb)["ln16"]
 

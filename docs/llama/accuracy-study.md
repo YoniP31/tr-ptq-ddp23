@@ -220,15 +220,15 @@ Parity folded into the reciprocal-sqrt table (`rsq7b12p`: index = parity of (log
 
 Eight entries is too few; 16 to 64 entries are equal within noise.
 
-### Integer model of the candidate hardware (`vpu_ops.HW2`)
+### Integer model of the candidate hardware (`vpu_ops.HW`)
 
-`vpu_ops.HW2` is the knob-driven integer definition of the candidate hardware. RMSNorm: reciprocal-sqrt unit (`rsq_inv_mk`) fed by the rounded mean `mk` that the ln lane already receives, so it shares the ln unit's leading-one finder and normalizer: `mk = 2^k (1 + f)`, table of 2 x 32 12-bit entries indexed by `k & 1` and the top 5 bits of `f` (entries below 2, one integer bit), one shift, one half-up rounding, cap 4095; Q5.7 output code (12 bits). SwiGLU: 64-entry symmetric sigma table on `|x| >> 1` (negative codes: 64 - entry; 7-bit entries 0..64), gain chosen for the 12-bit range, 12-bit output code. Tables: `export_tables.py hw2` -> `tables_hw2.npz`. `fw_torch.py` and the numpy model `fw_model.py` give bit-identical logits (`test_fw_torch.py 12 hw2`); the C++ golden model (`rmsnorm2`, `swiglu2` in TR-PTQ `emulation/`) matches on all generated rows. For typical rows (mean square of 64 codes^2 or more) the register is within about 1% of the ideal; it is coarser only for very small means (`mk` has 6 fractional bits; up to 9% for a mean around 8 to 16).
+`vpu_ops.HW` is the knob-driven integer definition of the candidate hardware. RMSNorm: reciprocal-sqrt unit (`rsq_inv_mk`) fed by the rounded mean `mk` that the ln lane already receives, so it shares the ln unit's leading-one finder and normalizer: `mk = 2^k (1 + f)`, table of 2 x 32 12-bit entries indexed by `k & 1` and the top 5 bits of `f` (entries below 2, one integer bit), one shift, one half-up rounding, cap 4095; Q5.7 output code (12 bits). SwiGLU: 64-entry symmetric sigma table on `|x| >> 1` (negative codes: 64 - entry; 7-bit entries 0..64), gain chosen for the 12-bit range, 12-bit output code. Tables: `export_tables.py hw` -> `tables_hw.npz`. `fw_torch.py` and the numpy model `fw_model.py` give bit-identical logits (`test_fw_torch.py 12 hw`); the C++ golden model (`rmsnorm2`, `swiglu2` in TR-PTQ `emulation/`) matches on all generated rows. For typical rows (mean square of 64 codes^2 or more) the register is within about 1% of the ideal; it is coarser only for very small means (`mk` has 6 fractional bits; up to 9% for a mean around 8 to 16).
 
 Large sample: 300 windows of 256 tokens (`ppl_prepare.py 300 256 windows_300.npy`, 76,200 scored tokens), baseline perplexity 22.846 (the 36-window set has baseline 25.526; differences under about 0.4% there are noise, under about 0.1% here). Group `big`.
 
 | Configuration | Cost |
 |---|---|
-| RMSNorm alone, `mk`-fed 64 x 12 b (HW2) | +0.55% |
+| RMSNorm alone, `mk`-fed 64 x 12 b (chosen configuration) | +0.55% |
 | RMSNorm alone, sum-of-squares-fed 32 / 64 entries; `mk`-fed 32 entries | +0.53% / +0.45% / +0.59% |
 | RMSNorm alone, ideal ln/exp route, log-domain value at 4 / 6 fractional bits (`rlnf`) | +1.23% / +0.44% |
 | SwiGLU alone (12-bit output, 64-entry sigma) | +0.96% |
@@ -237,13 +237,13 @@ Large sample: 300 windows of 256 tokens (`ppl_prepare.py 300 256 windows_300.npy
 
 Feeding the unit from `mk` instead of the raw sum of squares costs 0.1% or less. The ln/exp route needs about 6 fractional bits at the ln-to-exp interface (today Q4.4) to match the table; the ISCAS format sweep prices that at +6.2k for the backbone (Q4.4 to Q4.6, whole-VPU format change) against about 0.8k bits of table. On the 36-window set the same configurations read +1.69% (sum-fed, 32 entries) and +2.44% (`mk`-fed, 64 entries): sampling noise.
 
-### End-to-end check of HW2 (firmware on the host model)
+### End-to-end check (firmware on the host model)
 
-The Llama firmware (`tr_tensor_lib`, 12-bit result codes read as sign-extended halfwords) compiled for the host with `-DTR_HOST_MODEL` (`host/tr_host_model.cpp`, golden models of `tr_math_model.hpp`) was run on the 36 windows of 256 tokens (254 scored tokens each, 9,144 in all; one `qrun` job per window, `ppl_host_worker_hw2.sh`) and compared per token with `fw_torch` HW2 (`tables_hw2.npz`, whole path, on the GPU).
+The Llama firmware (`tr_tensor_lib`, 12-bit result codes read as sign-extended halfwords) compiled for the host with `-DTR_HOST_MODEL` (`host/tr_host_model.cpp`, golden models of `tr_math_model.hpp`) was run on the 36 windows of 256 tokens (254 scored tokens each, 9,144 in all; one `qrun` job per window, `ppl_host_worker.sh`) and compared per token with `fw_torch` (`tables_hw.npz`, whole path, on the GPU).
 
 | | perplexity | change vs exact (25.526) |
 |---|---|---|
-| `fw_torch` HW2, whole path | 26.148 | +2.44% |
+| `fw_torch` integer model, whole path | 26.148 | +2.44% |
 | firmware on the host model | 26.148 | +2.44% |
 
 Maximum per-token difference in nll over all 36 windows: 2.1e-13 (floating-point rounding; window 0: 5.7e-14). The chain Python = torch = C++ model = firmware therefore holds on the real model, and the RTL is bit-exact to the C++ model on the operator regressions.

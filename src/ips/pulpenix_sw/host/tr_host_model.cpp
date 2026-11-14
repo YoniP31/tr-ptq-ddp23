@@ -1,4 +1,4 @@
-// Host software model of the XLR2 slot: registers, the two SRAMs, command execution with the golden models (the HW2 flows: reciprocal-sqrt
+// Host software model of the XLR2 slot: registers, the two SRAMs, command execution with the golden models (reciprocal-sqrt
 // RMSNorm, symmetric-sigma SwiGLU, 12-bit result codes), and a file-backed DDR.
 #include <cstdint>
 #include <cstdio>

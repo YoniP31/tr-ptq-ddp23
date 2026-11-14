@@ -4,7 +4,7 @@
 Input rows are taken from tools/data/llama32_1b/golden/recommended.npz (written by
 tools/scripts/llama32_1b/export_golden.py): real Llama RMSNorm rows (n = 2048)
 and synthetic rows covering other lengths, small means and saturation.
-Expected outputs are the bit-exact 12-bit Q5.7 apply codes of the HW2 flow (vpu_ops.HW2: reciprocal-sqrt unit fed by the rounded mean,
+Expected outputs are the bit-exact 12-bit Q5.7 apply codes of the flow (vpu_ops.HW: reciprocal-sqrt unit fed by the rounded mean,
 apply shift 5), computed here.
 
 Usage: python3 tools/scripts/testgen/gen_llama_rmsnorm.py
@@ -29,7 +29,7 @@ SYNTH = [7, 20, 8, 14, 5, 10, 3]    # n = 8, 8 (growth), 16 (growth), 64 (growth
 
 def main():
     d = np.load(GOLDEN, allow_pickle=True)
-    K = O.HW2
+    K = O.HW
     so, lim = O.FW + K.rms_inv_bits + 4 - K.rms_out_frac, 1 << (K.rms_out_bits - 1)
 
     def apply(x):

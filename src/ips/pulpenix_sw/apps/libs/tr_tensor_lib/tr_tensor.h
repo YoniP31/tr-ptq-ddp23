@@ -54,7 +54,7 @@ extern volatile uint32_t tr_mm_timeout_count;
 // Llama RMSNorm of one row (no gamma): out = sat12(round(x * inv_rms / 32)), a signed 12-bit Q5.7 code (real value = out / 128).
 // n must be a power of two >= 8 (Llama-3.2-1B: 2048). Host-sequenced over 8-lane
 // tiles with commands 0x07/0x08 (sum of squares), 0x09 (scale: the reciprocal-sqrt unit on the ln lane's mean), 0x0A (apply);
-// bit-exact to rms2_* in emulation/tr_math_model.hpp (vpu_ops.HW2). Returns 0, or -1 if n is
+// bit-exact to rms2_* in emulation/tr_math_model.hpp (vpu_ops.HW). Returns 0, or -1 if n is
 // invalid. The apply result is read as 8 sign-extended int16 halfwords (MEM1 line 4, words 0-3).
 int tr_rmsnorm_row(const int8_t *x, int16_t *out, int n);
 
@@ -94,7 +94,7 @@ int tr_attention(const TrAttnCfg *cfg, const int8_t *Q, const int8_t *K, const i
 // fits 2047); the codes are signed 12-bit, read as int16 halfwords.
 // Two host-sequenced passes over 8-lane groups: commands 0x05/0x06 per group (silu, running max), 0x0B (gain),
 // then 0x05/0x0C per group (apply). n must be a multiple of 8 (Llama-3.2-1B: 8192). Returns the row gain e
-// (real value = out * 2^-e * up_scale), or -1000 if n is invalid. Bit-exact to sw2_* in emulation/tr_math_model.hpp (vpu_ops.HW2).
+// (real value = out * 2^-e * up_scale), or -1000 if n is invalid. Bit-exact to sw2_* in emulation/tr_math_model.hpp (vpu_ops.HW).
 int tr_swiglu_row(const int8_t *gate, const int8_t *up, int16_t *out, int n);
 
 // ── CPU-only ops ─────────────────────────────────────────────────────────────

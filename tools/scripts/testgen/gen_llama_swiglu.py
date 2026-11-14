@@ -3,7 +3,7 @@
 
 Rows come from tools/data/llama32_1b/golden/recommended.npz (written by
 tools/scripts/llama32_1b/export_golden.py): real Llama FFN rows (n = 8192) and synthetic rows of other lengths,
-including a row whose gain hits the cap. Expected outputs are the bit-exact 12-bit results and the row gain e of the HW2 flow (vpu_ops.HW2: symmetric 64-entry sigma, gain for 2047),
+including a row whose gain hits the cap. Expected outputs are the bit-exact 12-bit results and the row gain e of the flow (vpu_ops.HW: symmetric 64-entry sigma, gain for 2047),
 computed here from the input rows.
 
 The simulation image loads at most 24 KB of initialized data, so the inputs are stored (gate, up) and the outputs are checked
@@ -31,13 +31,13 @@ SYNTH = [0, 1, 2, 3, 4]           # n = 8, 16 (gain at the cap), 64, 256, 1024
 
 def main():
     d = np.load(GOLDEN, allow_pickle=True)
-    def hw2(g, u):
-        y, e = O.swiglu(g[None].astype(np.int64), u[None].astype(np.int64), O.HW2)
+    def hw(g, u):
+        y, e = O.swiglu(g[None].astype(np.int64), u[None].astype(np.int64), O.HW)
         return y[0].astype(np.int64), int(np.asarray(e).reshape(-1)[0])
 
     rows = []
     for g, u in [(d[f"sw_gate_L{L}"][r], d[f"sw_up_L{L}"][r]) for L, r in REAL] + [(d[f"swsyn_gate_{i}"], d[f"swsyn_up_{i}"]) for i in SYNTH]:
-        y, e = hw2(g, u)
+        y, e = hw(g, u)
         rows.append((g, u, y, e))
     lens = np.array([len(g) for g, _, _, _ in rows], dtype=np.int32)
     es = np.array([e for _, _, _, e in rows], dtype=np.int32)
