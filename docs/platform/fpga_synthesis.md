@@ -64,6 +64,13 @@ Runs map → fit → asm → cpf. Checks:
 > never need a new VQM — just steps 1–2. Regenerating the VQM (core/SoC changes)
 > needs Synplify and is out of scope for accelerator work.
 
+### 2b. Power and results (optional)
+
+After a fit, `quartus_pow <revision>` (run in the project folder; or Processing > Start > Start PowerPlay Power Analyzer) writes `<revision>.pow.rpt` and `.pow.summary`.
+Without an activity file the estimate is vectorless (default 12.5% toggle rate, confidence Low); only the core dynamic figure belongs to the design (core static is device leakage).
+The power clock comes from the SDC: for `fpgnix` the PLL clock `clk10` (10 MHz), for the standalone VPU the `create_clock` period in `tr_nonlinear_vpu_standalone.sdc`.
+Fmax: TimeQuest, Multicorner Timing Analysis Summary, worst (Slow 1200mV 100C) corner. Results of the latest fits: [synthesis-results](../llama/synthesis-results.md#fpga-fit-cyclone-iv-e).
+
 ### 3. Program the board
 
 ```powershell

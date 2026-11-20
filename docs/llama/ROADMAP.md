@@ -9,7 +9,7 @@ Status as of 2026-10-25. Detail lives in the linked pages; this page only tracks
 | Software reference and accuracy study | done | [accuracy study](accuracy-study.md) |
 | RTL: shared ln, RMSNorm, SwiGLU, softmax tile | done, bit-exact against the golden models | [hardware spec](hardware-spec.md) |
 | Timing, `tr_soc_top_int` at 3.3 ns | met | [synthesis](synthesis-results.md) |
-| Area, `tr_soc_top_int` | 178,000 (VPU 46,706) | [synthesis](synthesis-results.md) |
+| Area, `tr_soc_top_int` | 180,630 (VPU 46,587), RTL `27b71b5` | [synthesis](synthesis-results.md) |
 | Golden package for the GPU port | done | [handoff](handoff.md) |
 | Perplexity | first reading done with the host build: WikiText-2, 36 windows of 256 tokens: fp16 25.07, W8A8 exact 25.65, hardware 28.13 (+12.2% over fp16, +9.7% over W8A8); full-length runs and sweeps are the GPU port's job | [accuracy study](accuracy-study.md#perplexity), [handoff](handoff.md) |
 | Firmware: operator sequences, integer attention, one decoder layer, embedding and LM head (`tr_llama_layer`, `tr_llama_head`) | done; bit-exact in RTL simulation (small layer, weights in TCM and in DDR) and on the host at full size | [apps](../platform/apps.md#llama_layer_test), [host build](../platform/host_build.md) |
