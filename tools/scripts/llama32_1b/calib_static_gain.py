@@ -20,7 +20,7 @@ import fw_torch as T  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fw", required=True); ap.add_argument("--tables", required=True); ap.add_argument("--windows", required=True)
-    ap.add_argument("--ko", action="append", default=[]);
+    ap.add_argument("--ko", action="append", default=[]); ap.add_argument("--pct", type=float, default=50.0, help="percentile of e over the calibration windows (50 = median, 0 = minimum, 5 = low percentile that rarely saturates)")
     ap.add_argument("--out", required=True); ap.add_argument("--device", default="cuda"); ap.add_argument("--batch", type=int, default=6)
     a = ap.parse_args()
     win = np.load(a.windows).astype(np.int64)
@@ -33,8 +33,8 @@ def main():
     e = np.zeros(m.nl, dtype=np.int64)
     for L in range(m.nl):
         v = torch.cat(m.rec_e[L]).numpy()
-        e[L] = int(np.floor(np.median(v)))
-        print(f"layer {L:2d}: median {np.median(v):5.1f} -> {e[L]:2d}   quartiles {np.percentile(v, 25):.0f} / {np.percentile(v, 75):.0f}   min {v.min()} max {v.max()}")
+        e[L] = int(np.floor(np.percentile(v, a.pct)))
+        print(f"layer {L:2d}: p{a.pct:g} {np.percentile(v, a.pct):5.1f} -> {e[L]:2d}   median {np.median(v):.0f}  quartiles {np.percentile(v, 25):.0f} / {np.percentile(v, 75):.0f}   min {v.min()} max {v.max()}")
     np.save(a.out, e)
 
 

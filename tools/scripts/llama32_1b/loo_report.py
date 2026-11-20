@@ -72,6 +72,10 @@ def main():
     t, res = table(d, MAIN, loo, r0, r1)
     out += ["Main table (one part removed per row, everything else as frozen):", ""] + t + [""]
     t2, _ = table(d, APP, app, r0, r1)
+    gain = A.variants("loo_gain")
+    t3, _ = table(d, ["R1 frozen design (dynamic gain)", "3b static gain, median exponent", "3b static gain, 5th-percentile exponent", "3b static gain, per-layer minimum exponent"], gain, r0, r1)
+    if any("missing" not in r for r in t3[2:]):
+        out += ["Row 3b against the calibration percentile (static gain; the smallest cost is the conservative contribution of the dynamic gain):", ""] + t3 + [""]
     out += ["Appendix rows (per-site rounding and the silu sufficiency check):", ""] + t2 + [""]
     singles = [res.get(MAIN[i]) for i in (1, 2, 3, 6, 7, 8, 9)]                      # 1a, 2a, 3b, 4c, 5b, 6, 7
     if all(v is not None for v in singles) and res.get(MAIN[10]) is not None:

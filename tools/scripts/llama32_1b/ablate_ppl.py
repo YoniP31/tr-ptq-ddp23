@@ -105,6 +105,9 @@ def variants(spec):
                         dataclasses.replace(fz, rms="rlnf4", ko=everything, tbl="seg1", se="med_r2")]     # R2: everything removed (static gain calibrated under R2's own knobs)
             else:
                 out += [dataclasses.replace(fz, ko=ko(**{k: v})) for k, v in rows] + [dataclasses.replace(fz, ko=ko(sw_scratch_bits=None))]      # 2b-2e, 5a
+        elif part == "loo_gain":                     # robustness of row 3b to the calibration percentile (needs --static med=... p5=... min=...)
+            fz = T.Ops("hw", "hw", "hw")
+            out += [fz] + [dataclasses.replace(fz, se=n) for n in ("med", "p5", "min")]
         elif part == "loo_in":                       # leave-one-in: R2 (all parts removed) with one part restored at a time (needs --static med=... med_r2=...)
             fz = T.Ops("hw", "hw", "hw")
             floors = dict(rms_round=False, rms_apply_round=False, sw_silu_round=False, sw_apply_round=False)
