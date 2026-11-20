@@ -20,6 +20,23 @@ import tr_vpu_model as _vpu  # noqa: E402
 from models.vpu_softmax_attn import attention_vpu  # noqa: E402
 
 FW = 4                                   # shared Q4.4 fractional bits
+
+
+def rms_log2n(n: int) -> int:
+    """Value written to RMS_LOG2N for a row of n elements: ceil(log2 n). The mean is a right shift by this amount, so a row whose length is not
+    a power of two is averaged over 2^ceil(log2 n) >= n elements and the result must be corrected by rms_corr(n) (folded into gamma)."""
+    return max(int(n) - 1, 0).bit_length()
+
+
+def rms_corr(n: int) -> np.float32:
+    """Correction factor sqrt(n / 2^ceil(log2 n)) applied (last, in float32) to the gamma-scaled RMSNorm output of a row of n elements:
+    the hardware divides the sum of squares by 2^ceil(log2 n) instead of n, so its inverse rms is too large by sqrt(2^ceil(log2 n) / n).
+    1.0 exactly for a power of two. A fixed float32 Newton iteration (no libm), mirrored in tr_llama.c::_rms_corr."""
+    r = np.float32(n) / np.float32(1 << rms_log2n(n))
+    s = np.float32(1.0)
+    for _ in range(6):
+        s = np.float32(0.5) * (s + r / s)
+    return np.float32(s)
 _ANCH8 = _vpu.exp_anchor_table(8, 8)
 
 
@@ -176,7 +193,7 @@ def rms_trace(x_code: np.ndarray, K: Knobs = RECOMMENDED) -> dict:
     (ln at Q4.4), half (-0.5 ln, rounded), growth (sign-guard flip), ew (exp result at 8 fractional bits) and inv (wide
     inv_rms, the register the apply tiles multiply by)."""
     n = x_code.shape[0]
-    log2n = int(round(math.log2(n)))
+    log2n = rms_log2n(n)
     k = K.rms_k
     S = int(np.sum(x_code.astype(np.int64) ** 2))
     if K.rms_unit == "rsq":
@@ -209,23 +226,24 @@ def rms_trace(x_code: np.ndarray, K: Knobs = RECOMMENDED) -> dict:
 
 
 def rmsnorm(x_real: np.ndarray, gamma: np.ndarray, K: Knobs = RECOMMENDED) -> np.ndarray:
-    """RMSNorm over one token vector (power-of-2 length). Returns float rmsnorm(x)*gamma; the output of the hardware
+    """RMSNorm over one token vector (any length that is a multiple of 8; non-powers of two are corrected by rms_corr). Returns float rmsnorm(x)*gamma; the output of the hardware
     is the int8 code y_code at per-token scale (returned already multiplied by that scale)."""
     in_scale = np.max(np.abs(x_real)) / 127.0
     x_code = np.clip(np.round(x_real / in_scale), -128, 127).astype(np.int64)
     inv = rms_trace(x_code, K)["inv"]
     b = K.rms_inv_bits
+    c = float(rms_corr(x_code.shape[0]))
     if K.rms_unit == "rsq":
         so, lim = FW + b + 4 - K.rms_out_frac, 1 << (K.rms_out_bits - 1)
         y = np.clip((x_code * inv + (1 << (so - 1))) >> so, -lim, lim - 1)
-        return y.astype(np.float64) / (1 << K.rms_out_frac) * gamma
+        return y.astype(np.float64) / (1 << K.rms_out_frac) * gamma * c
     if K.rms_dynamic_shift:
         sh = max(1, int(inv).bit_length())
         y = np.clip((x_code * inv + (1 << (sh - 1))) >> sh, -128, 127)
-        return y.astype(np.float64) * (2.0 ** sh / (256.0 * (1 << b))) * gamma
+        return y.astype(np.float64) * (2.0 ** sh / (256.0 * (1 << b))) * gamma * c
     sh = FW + b
     y = np.clip((x_code * inv + ((1 << (sh - 1)) if K.rms_round else 0)) >> sh, -128, 127)
-    return y.astype(np.float64) / (1 << FW) * gamma
+    return y.astype(np.float64) / (1 << FW) * gamma * c
 
 
 # ---------------------------------------------------------------- SwiGLU

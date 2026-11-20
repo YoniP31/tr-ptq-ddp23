@@ -229,6 +229,7 @@ def rmsnorm_hw_wide_v2(x_real: np.ndarray, weight: np.ndarray, frac_w: int = 4,
     Returns (n,) float64 = rmsnorm(x) * weight."""
     n = x_real.shape[0]
     log2n = int(round(math.log2(n)))
+    assert 1 << log2n == n, "legacy rmsnorm model assumes a power-of-2 width (see vpu_ops.rms_corr for the production flow)"
     k = mean_extra_bits
     in_scale = np.max(np.abs(x_real)) / 127.0
     x_code = np.clip(np.round(x_real / in_scale), -128, 127).astype(np.int64)

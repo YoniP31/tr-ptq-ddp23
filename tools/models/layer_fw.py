@@ -82,13 +82,13 @@ def score_mults(cfg: Cfg, w: Weights) -> np.ndarray:
 
 
 def rms_hw(x: np.ndarray, gamma: np.ndarray, K=O.RECOMMENDED) -> np.ndarray:
-    """VPU RMSNorm of one row (float32 in/out); the row length is a power of two."""
+    """VPU RMSNorm of one row (float32 in/out); the row length is a multiple of 8 (non-powers of two: corrected by O.rms_corr, last, as in tr_llama.c)."""
     xc, _ = quant_dyn(x)
     inv = O.rms_trace(xc.astype(np.int64), K)["inv"]
     sh = O.FW + K.rms_inv_bits + 4 - K.rms_out_frac
     lim = 1 << (K.rms_out_bits - 1)
     y = np.clip((xc.astype(np.int64) * inv + ((1 << (sh - 1)) if K.rms_round else 0)) >> sh, -lim, lim - 1)
-    return (y.astype(f32) * f32(1.0 / (1 << K.rms_out_frac))) * gamma
+    return ((y.astype(f32) * f32(1.0 / (1 << K.rms_out_frac))) * gamma) * O.rms_corr(x.shape[-1])
 
 
 def rms_exact(x: np.ndarray, gamma: np.ndarray) -> np.ndarray:

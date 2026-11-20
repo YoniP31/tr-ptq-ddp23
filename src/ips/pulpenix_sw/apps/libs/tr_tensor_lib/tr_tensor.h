@@ -52,7 +52,8 @@ void tr_matmul_hw_raw_ddr(uint32_t ddr_W, const int8_t *x, int32_t *acc, int row
 extern volatile uint32_t tr_mm_timeout_count;
 
 // Llama RMSNorm of one row (no gamma): out = sat12(round(x * inv_rms / 32)), a signed 12-bit Q5.7 code (real value = out / 128).
-// n must be a power of two >= 8 (Llama-3.2-1B: 2048). Host-sequenced over 8-lane
+// n must be a multiple of 8 (Llama-3.2-1B: 2048, 3B: 3072). The mean is a right shift by ceil(log2 n), so for a row that is not a power of two the
+// result is too large by sqrt(2^ceil(log2 n) / n); the caller multiplies the gamma-scaled output by sqrt(n / 2^ceil(log2 n)) (tr_llama.c). Host-sequenced over 8-lane
 // tiles with commands 0x07/0x08 (sum of squares), 0x09 (scale: the reciprocal-sqrt unit on the ln lane's mean), 0x0A (apply);
 // bit-exact to rms2_* in emulation/tr_math_model.hpp (vpu_ops.HW). Returns 0, or -1 if n is
 // invalid. The apply result is read as 8 sign-extended int16 halfwords (MEM1 line 4, words 0-3).

@@ -323,8 +323,8 @@ int tr_rmsnorm_row(const int8_t *x, int16_t *out, int n)
 {
     int t, i, log2n = 0, tiles = n / TR_N;
 
-    if (n < TR_N || (n & (n - 1))) return -1;       // power of two, at least one tile
-    while ((1 << log2n) < n) log2n++;
+    if (n < TR_N || (n % TR_N) || n > (1 << 30)) return -1;   // whole 8-lane tiles
+    while ((1 << log2n) < n) log2n++;                          // ceil(log2 n): the mean is a shift; rows that are not a power of two need the caller's sqrt(n / 2^log2n) factor
 
     for (i = 0; i < TR_M * TR_N; i++) XLR2_AMAT[i]  = 0;
     for (i = 0; i < TR_N;         i++) XLR2_BVEC[i]  = 0;

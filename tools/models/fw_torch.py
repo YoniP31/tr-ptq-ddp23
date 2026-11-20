@@ -30,6 +30,20 @@ LN2_12 = 2839
 FW = 4
 
 
+def rms_log2n(n: int) -> int:
+    """ceil(log2 n): the RMS_LOG2N value (vpu_ops.rms_log2n)."""
+    return max(int(n) - 1, 0).bit_length()
+
+
+def rms_corr(n: int) -> float:
+    """sqrt(n / 2^ceil(log2 n)) as the same float32 Newton iteration as vpu_ops.rms_corr and tr_llama.c::_rms_corr (1.0 for a power of two)."""
+    r = np.float32(n) / np.float32(1 << rms_log2n(n))
+    s = np.float32(1.0)
+    for _ in range(6):
+        s = np.float32(0.5) * (s + r / s)
+    return float(s)
+
+
 @dataclass(frozen=True)
 class Ops:
     rms: str = "hw"
@@ -151,6 +165,14 @@ class Model:
 
     # ------------------------------------------------------------------ operators
     def rms(self, x, gamma, mode):
+        """Hardware RMSNorm with the non-power-of-two correction applied last (float32), as in tr_llama.c::_rms; see _rms_core for the modes."""
+        out = self._rms_core(x, gamma, mode)
+        c = rms_corr(x.shape[-1])
+        if c == 1.0 or (mode[:-4] if mode.endswith("fold") else mode) in ("exact", "inq", "outq", "outclip", "outround"):
+            return out
+        return out * torch.tensor(c, dtype=F32, device=out.device)
+
+    def _rms_core(self, x, gamma, mode):
         """mode: exact | hw | hwdyn (per-row output shift) | hwf3 / hwf2 (Q5.3 / Q6.2 output code) | and single-effect probes of the hardware path (everything else exact):
         inq (8-bit input code), outq / outclip / outround (Q4.4 output: round and clip / clip only / round only), inv (inverse-rms table)."""
         mode = mode[:-4] if mode.endswith("fold") else mode        # the final norm keeps its gamma
@@ -172,7 +194,7 @@ class Model:
         K = self.knobs
         xc, sc = quant_dyn(x)
         n = x.shape[-1]
-        sh = FW + int(round(math.log2(n))) - K["rms_k"]
+        sh = FW + rms_log2n(n) - K["rms_k"]
         S = (xc * xc).sum(-1)
         mk = ((S + (1 << (sh - 1))) >> sh) if K["rms_round"] else (S >> sh)
         mk = torch.clamp(mk & 0xFFFFFFFF, max=(1 << K["rms_w_mac"]) - 1)
@@ -219,7 +241,7 @@ class Model:
             idx = torch.floor((Sd / torch.pow(torch.full_like(Sd, 2.0), kk.double()) - 1.0) * float(1 << tm)).clamp(0, (1 << tm) - 1)
             tab = torch.round(float(1 << tw) / torch.sqrt(1.0 + (idx + 0.5) / float(1 << tm))) / float(1 << tw)   # mid-bucket 1/sqrt(1+s), 16-bit entries
             if mw and mw.group(3):                                                          # p: parity (of log2 n - k) folded into the table, one shift, one rounding;
-                ln2 = int(round(math.log2(n)))                                              # entries carry one integer bit (value < 2): tw bits = 1 + (tw - 1) fractional
+                ln2 = rms_log2n(n)                                              # entries carry one integer bit (value < 2): tw bits = 1 + (tw - 1) fractional
                 d = ln2 - kk
                 par = (d & 1).to(torch.bool)
                 e2 = torch.div(d, 2, rounding_mode="floor")
@@ -254,7 +276,7 @@ class Model:
         else:
             x = S.clamp(min=1)
             k = torch.frexp(x.double())[1].to(torch.int64) - 1                        # leading-one position (S < 2^53: exact)
-            d = int(round(math.log2(n))) - k
+            d = rms_log2n(n) - k
         i = ((x << t) >> k) & ((1 << t) - 1)
         sh = FW + K["rms_inv_bits"] + 4 + (d >> 1) - (w - 1)
         v = self.rsq_tab[d & 1, i]
@@ -285,12 +307,14 @@ class Model:
             return (x64 / torch.sqrt((x64 * x64).mean(-1, keepdim=True) + 1e-5)).to(F32)
         xc, _ = quant_dyn(x)
         n = x.shape[-1]
-        sh = FW + int(round(math.log2(n))) - K["rms_k"]
+        sh = FW + rms_log2n(n) - K["rms_k"]
         S = (xc * xc).sum(-1)
         mk = ((S + (1 << (sh - 1))) >> sh) if K["rms_round"] else (S >> sh)
         mk = torch.clamp(mk & 0xFFFFFFFF, max=(1 << K["rms_w_mac"]) - 1)
         inv = self.rsq_inv(S, n, mk) if (mode == "hw" and K.get("rms_unit") == "rsq") else self.rms_inv[mk][..., None]
-        return self._rms_out(xc, inv, mode)
+        y, xs = self._rms_out(xc, inv, mode)
+        c = rms_corr(n)
+        return (y, xs) if c == 1.0 else (y, xs * torch.tensor(c, dtype=F32, device=xs.device))
 
     def fold_gamma(self):
         """Per layer: int8 weights and row scales of wq/wk/wv with ln1 and of wg/wu with ln2 folded in (requantized per output row)."""

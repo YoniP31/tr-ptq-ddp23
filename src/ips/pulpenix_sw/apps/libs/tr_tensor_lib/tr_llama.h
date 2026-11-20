@@ -14,7 +14,7 @@
 #define TR_LLAMA_SBUF 64                        // floats per streamed chunk (multiple of 4)
 
 typedef struct {
-    int hidden, H, Hkv, D, ffn;                 // hidden and ffn: powers of two for the VPU RMSNorm row; H*D == hidden for Llama
+    int hidden, H, Hkv, D, ffn;                 // hidden: multiple of 8 (RMSNorm row; non-powers of two are corrected in _rms); H*D == hidden for Llama
 } TrLlamaCfg;
 
 typedef struct { const float *p; uint32_t ddr; } TrVec;     // float vector in TCM (p != NULL) or DDR (byte address)

@@ -57,15 +57,27 @@ static void _linear(const TrMat *m, const float *x, int rows, int cols, int8_t *
     _dequant(m, acc, xs, rows, sbuf, out);
 }
 
-// VPU RMSNorm of x[n] (power-of-two length): xn = (y_code / 128) * gamma, y_code a signed 12-bit Q5.7 code.
+// sqrt(n / 2^ceil(log2 n)) in float32 by a fixed Newton iteration (no libm): the correction for a row that is not a power of two (1.0f exactly for
+// a power of two). Bit-identical to vpu_ops.rms_corr.
+static float _rms_corr(int n)
+{
+    int l = 0;
+    while ((1 << l) < n) l++;
+    float r = (float)n / (float)(1 << l), s = 1.0f;
+    for (int i = 0; i < 6; i++) s = 0.5f * (s + r / s);
+    return s;
+}
+
+// VPU RMSNorm of x[n] (a multiple of 8): xn = ((y_code / 128) * gamma) * sqrt(n / 2^ceil(log2 n)), y_code a signed 12-bit Q5.7 code.
 static void _rms(const float *x, const TrVec *gamma, int n, int8_t *x8, int16_t *y16, float *sbuf, float *xn)
 {
     _quant_dyn(x, n, x8);
     tr_rmsnorm_row(x8, y16, n);
+    const float corr = _rms_corr(n);
     for (int i0 = 0; i0 < n; i0 += TR_LLAMA_SBUF) {
         int m = n - i0 < TR_LLAMA_SBUF ? n - i0 : TR_LLAMA_SBUF;
         const float *g = _vec(gamma, i0, m, sbuf);
-        for (int i = 0; i < m; i++) xn[i0 + i] = ((float)y16[i0 + i] * 0.0078125f) * g[i];
+        for (int i = 0; i < m; i++) xn[i0 + i] = (((float)y16[i0 + i] * 0.0078125f) * g[i]) * corr;
     }
 }
 
@@ -94,7 +106,7 @@ int tr_llama_layer(const TrLlamaCfg *c, const TrLlamaLayer *w, TrKv *kv, TrLlama
 {
     const int hid = c->hidden, H = c->H, Hkv = c->Hkv, D = c->D, ffn = c->ffn, g = H / Hkv;
     const int qd = H * D, kd = Hkv * D;
-    if ((hid & (hid - 1)) || (ffn % 8) || (D % 8) || (D & 1) || (H % Hkv)) return -1;
+    if ((hid % 8) || (ffn % 8) || (D % 8) || (D & 1) || (H % Hkv)) return -1;
 
     // attention block
     _rms(x, &w->ln1, hid, s->x8, s->y16, s->sbuf, s->xn);
