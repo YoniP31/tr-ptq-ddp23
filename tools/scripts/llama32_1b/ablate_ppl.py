@@ -3,7 +3,7 @@
 firmware dataflow (tools/models/fw_torch.py). Resumable: finished variants are read back from <out>/nll_<tag>.npy.
 
 Usage: python ablate_ppl.py --fw DIR --tables FILE --windows FILE --out DIR [--n 36] [--device cuda] [--batch 6]
-                            [--variants core+ladder+decomp+sites+layers]
+                            [--variants core+ladder+decomp+sites+layers] [--alt name=ln16.npz ...] [--static name=e.npy ...]
   core    the 8 combinations of {exact, hw}^3 (attention exact = 'fp')
   ladder  attention exact -> q8 -> qc -> hw with RMSNorm and SwiGLU exact
   decomp  single-effect probes of every RMSNorm and SwiGLU stage, all else exact (fw_torch.Model.rms / .swiglu docstrings)
@@ -14,10 +14,15 @@ Usage: python ablate_ppl.py --fw DIR --tables FILE --windows FILE --out DIR [--n
   wide    12- and 16-bit output codes (rsq<fo>b<bits>, hw<bits>)
   rmsonly RMSNorm hw / hwdyn / hwf3 alone
   layers  RMSNorm (ln1+ln2) or SwiGLU hardware in one layer at a time
+  loo     leave-one-out of the parts of the frozen design (tables_hw.npz), whole path: one part removed per row, plus all removed together (needs --alt seg1=... --static med=...)
+  loo_in  leave-one-in: all parts removed (R2) with one part restored per row
+  skip2048 masked-tile skip on / off (frozen design, whole path)
+  loo_app the per-site rounding rows and the 12-bit silu sufficiency row of the leave-one-out study
 Groups combine with '+'.
 Output: per-variant nll arrays (float64 [n, N-2]) and a table of perplexity and mean-nll change against the all-exact baseline.
 """
 import argparse
+import dataclasses
 import itertools
 import os
 import sys
@@ -81,6 +86,46 @@ def variants(spec):
         elif part == "big":                          # candidate-hardware configurations on a large window set (run with tables_hw.npz)
             out += [ex(rms="hw"), ex(swiglu="hw"), T.Ops("hw", "hw", "fp"), T.Ops("hw", "hw", "hw"), ex(rms="rsq7b12pt4w12"), ex(rms="rsq7b12pt5w12"), ex(rms="rsqm4w12"), ex(rms="rlnf4"), ex(rms="rlnf6"),
                     T.Ops("rsq7b12pt4w12", "hw", "hw"), T.Ops("rsq7b12pt5w12", "hw", "hw")]
+        elif part in ("loo", "loo_app"):
+            fz = T.Ops("hw", "hw", "hw")
+            ko = lambda **kw: tuple(sorted(kw.items()))
+            rows = [("rms_round", False), ("rms_apply_round", False), ("sw_silu_round", False), ("sw_apply_round", False)]
+            if part == "loo":
+                everything = ko(**dict(rows), rms_out_frac=4, rms_out_bits=8, sw_out_bits=8, sw_scratch_bits=8, sm_tile_skip=False)
+                out += [fz,
+                        dataclasses.replace(fz, tbl="seg1"),                                              # 1a: one linear segment instead of two in the ln unit's mantissa fit (softmax)
+                        dataclasses.replace(fz, ko=ko(**dict(rows))),                                     # 2a: floor at every rounding shift
+                        dataclasses.replace(fz, se="med"),                                                # 3b: static per-layer SwiGLU gain
+                        dataclasses.replace(fz, ko=ko(rms_out_frac=4, rms_out_bits=8)),                   # 4a: 8-bit RMSNorm code
+                        dataclasses.replace(fz, ko=ko(sw_out_bits=8)),                                    # 4b: 8-bit SwiGLU code
+                        dataclasses.replace(fz, ko=ko(rms_out_frac=4, rms_out_bits=8, sw_out_bits=8)),    # 4c: both
+                        dataclasses.replace(fz, ko=ko(sw_scratch_bits=8)),                                # 5b: 8-bit silu
+                        dataclasses.replace(fz, rms="rlnf4"),                                             # reciprocal-sqrt unit -> ideal ln/exp route at 4 fractional bits
+                        dataclasses.replace(fz, ko=ko(sm_tile_skip=False)),                               # masked-tile skip off
+                        dataclasses.replace(fz, rms="rlnf4", ko=everything, tbl="seg1", se="med_r2")]     # R2: everything removed (static gain calibrated under R2's own knobs)
+            else:
+                out += [dataclasses.replace(fz, ko=ko(**{k: v})) for k, v in rows] + [dataclasses.replace(fz, ko=ko(sw_scratch_bits=None))]      # 2b-2e, 5a
+        elif part == "loo_in":                       # leave-one-in: R2 (all parts removed) with one part restored at a time (needs --static med=... med_r2=...)
+            fz = T.Ops("hw", "hw", "hw")
+            floors = dict(rms_round=False, rms_apply_round=False, sw_silu_round=False, sw_apply_round=False)
+            r2 = dict(floors, rms_out_frac=4, rms_out_bits=8, sw_out_bits=8, sw_scratch_bits=8, sm_tile_skip=False)
+            ko = lambda d: tuple(sorted(d.items()))
+            R2 = dict(rms="rlnf4", ko=ko(r2), tbl="seg1", se="med_r2")
+            def back(**ch):
+                d = {**R2, **ch}
+                return dataclasses.replace(fz, **d)
+            drop = lambda *ks: ko({k: v for k, v in r2.items() if k not in ks})
+            out += [back(),                                                                       # R2
+                    back(tbl=""),                                                                 # + 1a mantissa fit
+                    back(ko=drop(*floors)),                                                       # + 2a rounded shifts
+                    back(se=""),                                                                  # + 3b row gain
+                    back(ko=drop("rms_out_frac", "rms_out_bits", "sw_out_bits"), se="med"),       # + 4 12-bit codes (static gain calibrated for 12-bit codes)
+                    back(ko=drop("sw_scratch_bits")),                                             # + 5b 12-bit silu
+                    back(rms="hw"),                                                               # + 6 reciprocal-sqrt unit
+                    back(ko=drop("sm_tile_skip"))]                                                # + 7 tile skip
+        elif part == "skip2048":                     # masked-tile skip on and off, whole path (run on the 2048-token windows)
+            fz = T.Ops("hw", "hw", "hw")
+            out += [fz, dataclasses.replace(fz, ko=(("sm_tile_skip", False),))]
         elif part == "rmsonly":                      # RMSNorm hardware alone (used when sweeping the table configuration)
             out += [ex(rms=m) for m in ("hw", "hwdyn", "hwf3")]
         elif part == "layers":                       # each layer alone
@@ -95,12 +140,20 @@ def main():
     ap.add_argument("--fw", required=True); ap.add_argument("--tables", required=True); ap.add_argument("--windows", required=True)
     ap.add_argument("--out", required=True); ap.add_argument("--n", type=int, default=0); ap.add_argument("--device", default="cuda")
     ap.add_argument("--batch", type=int, default=6); ap.add_argument("--variants", default="core")
+    ap.add_argument("--alt", action="append", default=[], help="name=path.npz: alternative softmax ln16 table (Ops.tbl)")
+    ap.add_argument("--static", action="append", default=[], help="name=path.npy: static SwiGLU gain exponent per layer (Ops.se)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     win = np.load(a.windows).astype(np.int64)
     if a.n:
         win = win[:a.n]
     m = T.Model(a.fw, a.tables, a.device)
+    for kv in a.alt:
+        k, v = kv.split("=", 1)
+        m.alt_ln16[k] = torch.from_numpy(np.ascontiguousarray(np.load(v, allow_pickle=True)["ln16"])).to(a.device)
+    for kv in a.static:
+        k, v = kv.split("=", 1)
+        m.static_e[k] = np.load(v).astype(np.int64)
     base = T.Ops("exact", "exact", "fp")
     res = {}
     for ops in [base] + [o for o in variants(a.variants) if o != base]:

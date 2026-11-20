@@ -52,6 +52,9 @@ class Ops:
     rms_sites: tuple = ("ln1", "ln2", "final")      # norm sites that use `rms` (the others stay exact)
     rms_layers: Optional[tuple] = None              # layers whose ln1/ln2 use `rms` (None = all); the final norm ignores it
     sw_layers: Optional[tuple] = None               # layers whose SwiGLU uses `swiglu` (None = all)
+    ko: tuple = ()                                  # knob overrides, ((name, value), ...): the table knobs of the model for this variant (leave-one-out studies)
+    tbl: str = ""                                   # name of an alternative softmax ln16 table registered with Model.alt_ln16 ('' = the model's own)
+    se: str = ""                                    # name of a static per-layer SwiGLU gain exponent registered with Model.static_e ('' = dynamic row gain)
 
     def tag(self):
         r = f"rms-{self.rms}"
@@ -60,7 +63,14 @@ class Ops:
         if self.rms_layers is not None:
             r += "_L" + "+".join(map(str, self.rms_layers))
         s = f"swiglu-{self.swiglu}" + ("" if self.sw_layers is None else "_L" + "+".join(map(str, self.sw_layers)))
-        return f"{r}_{s}_attn-{self.attn}"
+        t = f"{r}_{s}_attn-{self.attn}"
+        if self.ko:
+            t += "_ko-" + ",".join(f"{k}={v}" for k, v in self.ko)
+        if self.tbl:
+            t += f"_tbl-{self.tbl}"
+        if self.se:
+            t += f"_se-{self.se}"
+        return t
 
     def rms_mode(self, L, site):
         if site not in self.rms_sites:
@@ -128,6 +138,8 @@ class Model:
         tb = np.load(tables_path, allow_pickle=True)
         self.sigma = t(tb["sigma"]); self.rsq_tab = t(tb["rsq_tab"]) if "rsq_tab" in tb.files else None; self.rms_inv = t(tb["rms_inv"]); self.raw = t(tb["raw"]); self.ln16 = t(tb["ln16"])
         self.knobs = json.loads(str(tb["knobs"]))
+        self.base_knobs, self.ln16_base = dict(self.knobs), self.ln16
+        self.alt_ln16, self.static_e, self.se, self.rec_e = {}, {}, None, None
         self.diag = None; self.cur = None; self.cache = {}
         self.exp16 = torch.tensor(EXP16, dtype=torch.int64, device=device)
         self.lnm12 = torch.tensor(LNM12, dtype=torch.int64, device=device)
@@ -212,9 +224,10 @@ class Model:
             m = S.double().clamp(min=1) / float(n)
             q = torch.floor(0.5 * torch.log(m) * float(1 << f) + 0.5) / float(1 << f)
             inv = torch.floor(float(1 << s2) * 16.0 * torch.exp(-q) + 0.5).clamp(max=4095).to(torch.int64)[..., None]
-            so = s2 + 4 - 7
-            y = ((xc * inv + (1 << (so - 1))) >> so).clamp(-2048, 2047)
-            return (y.to(F32) * (1.0 / 128)) * gamma
+            fo_, ob_ = K.get("rms_out_frac", 7), K.get("rms_out_bits", 12)
+            so = s2 + 4 - fo_
+            y = (((xc * inv + (1 << (so - 1))) if K.get("rms_apply_round", True) else (xc * inv)) >> so).clamp(-(1 << (ob_ - 1)), (1 << (ob_ - 1)) - 1)
+            return (y.to(F32) * (1.0 / (1 << fo_))) * gamma
         mm = re.fullmatch(r"rsqm(\d+)w(\d+)", mode)
         if mm:                                                # reciprocal-sqrt from the rounded mean mk (what the ln lane sees): leading one and top t mantissa bits of mk
             t, w = int(mm.group(1)), int(mm.group(2))
@@ -295,7 +308,7 @@ class Model:
         fo = {"hw": K.get("rms_out_frac", 4), "hwf3": 3, "hwf2": 2}[mode]   # fractional bits of the output code (4: Q4.4, range +-8)
         lim = 1 << (K.get("rms_out_bits", 8) - 1) if mode == "hw" else 128
         so = s2 + 4 - fo
-        y = ((xc * inv + (1 << (so - 1))) >> so).clamp(-lim, lim - 1)
+        y = (((xc * inv + (1 << (so - 1))) if K.get("rms_apply_round", True) else (xc * inv)) >> so).clamp(-lim, lim - 1)
         return y, torch.full(y.shape[:-1] + (1,), 1.0 / (1 << fo), dtype=F32, device=y.device)
 
     def rms_codes(self, x, mode):
@@ -415,20 +428,26 @@ class Model:
         drop = 8 + fw - n if (n is not None and n < 8 + fw) else 0
         if mode in ("gsig", "gsc"):
             if mode == "gsc" and drop:
-                w = (((w + (1 << (drop - 1))) >> drop).clamp(-(1 << (n - 1)), (1 << (n - 1)) - 1)) << drop
+                w = ((((w + (1 << (drop - 1))) if K.get("sw_silu_round", True) else w) >> drop).clamp(-(1 << (n - 1)), (1 << (n - 1)) - 1)) << drop
             return (w.to(F32) / float(1 << (fw + 4))) * up
         u8, us = quant_dyn(up)
         if drop:
             lim = 1 << (n - 1)
-            prod = ((w + (1 << (drop - 1))) >> drop).clamp(-lim, lim - 1) * u8 << drop
+            prod = (((w + (1 << (drop - 1))) if K.get("sw_silu_round", True) else w) >> drop).clamp(-lim, lim - 1) * u8 << drop
         else:
             prod = w * u8
         total = fw + 4
         top = (1 << (K.get("sw_out_bits", 8) - 1)) - 1 if mode in ("hw", "hwdirect") else 127
         mx = prod.abs().amax(-1, keepdim=True).clamp(min=1).double()
         e = torch.floor(torch.log2(torch.full_like(mx, float(top) * float(1 << total)) / mx)).to(torch.int64).clamp(-8, K["sw_gain_max"])
+        if mode in ("hw", "hwdirect"):
+            if self.rec_e is not None:
+                self.rec_e[self.cur[0]].append(e.flatten().cpu())
+            if self.se is not None:                                # static gain: one exponent per layer instead of the row's own
+                e = torch.full_like(e, int(self.se[self.cur[0]]))
         sh = total - e
-        y = torch.where(sh > 0, (prod + (1 << (sh - 1).clamp(min=0))) >> sh.clamp(min=0), prod << (-sh).clamp(min=0)).clamp(-top - 1, top)
+        rnd = (1 << (sh - 1).clamp(min=0)) if K.get("sw_apply_round", True) else torch.zeros_like(sh)
+        y = torch.where(sh > 0, (prod + rnd) >> sh.clamp(min=0), prod << (-sh).clamp(min=0)).clamp(-top - 1, top)
         scale = us * torch.pow(torch.tensor(2.0, dtype=F32, device=gate.device), -e.to(F32))
         mo = re.fullmatch(r"hw(\d+)", mode)
         if mo:                                                 # wider SwiGLU output code, dequantized to float: the next linear requantizes it exactly
@@ -528,7 +547,9 @@ class Model:
         z = (mx[..., 0] + ln_s).clamp(-128, 127)
         d2 = (c - z[..., None]).clamp(-128, 127)
         p8 = (self.raw[d2 + 128] >> 4).clamp(max=255)
-        live = vm.any(-1) & ~torch.where(vm, c == -128, torch.ones_like(vm)).all(-1)
+        live = vm.any(-1)
+        if self.knobs.get("sm_tile_skip", True):                                               # skip tiles whose valid keys are all clipped at -128
+            live = live & ~torch.where(vm, c == -128, torch.ones_like(vm)).all(-1)
         zmax = torch.where(live, z, torch.full_like(z, -1000)).amax(-1, keepdim=True)
         Sc = torch.where(live, self.exp16[(zmax - z).clamp(0, 255)], torch.zeros_like(z)).sum(-1, keepdim=True).clamp(min=1)
         lse = zmax + ((self.ln_q12(Sc) + 128) >> 8)
@@ -545,8 +566,15 @@ class Model:
         bits = self.embed_bits[ids.cpu().long()]
         return (bits.to(torch.int32) << 16).view(torch.float32).to(self.dev)
 
+    def apply_variant(self, ops):
+        """Select the table knobs, softmax ln table and static SwiGLU gain of a variant (Ops.ko / .tbl / .se); the plain Ops leave the model as built."""
+        self.knobs = {**self.base_knobs, **dict(ops.ko)}
+        self.ln16 = self.alt_ln16[ops.tbl] if ops.tbl else self.ln16_base
+        self.se = self.static_e[ops.se] if ops.se else None
+
     def hidden_states(self, ids, ops, log=None):
         """ids: (W,N) int64 windows (position 0 = BOS). Returns float32 hidden states of positions 1..N-1 after the last layer."""
+        self.apply_variant(ops)
         W, N = ids.shape
         x = self.embed(ids[:, 1:])
         cos, sin = self.cos[1:N], self.sin[1:N]

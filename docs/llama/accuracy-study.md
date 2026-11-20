@@ -237,6 +237,74 @@ Large sample: 300 windows of 256 tokens (`ppl_prepare.py 300 256 windows_300.npy
 
 Feeding the unit from `mk` instead of the raw sum of squares costs 0.1% or less. The ln/exp route needs about 6 fractional bits at the ln-to-exp interface (today Q4.4) to match the table; the ISCAS format sweep prices that at +6.2k for the backbone (Q4.4 to Q4.6, whole-VPU format change) against about 0.8k bits of table. On the 36-window set the same configurations read +1.69% (sum-fed, 32 entries) and +2.44% (`mk`-fed, 64 entries): sampling noise.
 
+### Contribution of each part of the frozen design (leave-one-out)
+
+Each row takes the frozen design (`tables_hw.npz`, whole path: RMSNorm, SwiGLU and integer attention on the VPU model, +2.08% against the all-exact dataflow) and removes one part; the rest stays as frozen.
+300 windows of 256 tokens (76,200 scored tokens), baseline R0 = the all-exact dataflow of the firmware, perplexity 22.846. "vs R1" is the change against the frozen design, which is the contribution of the part.
+The standard error is paired: the per-window mean nll difference to R1 over the same 300 windows (tokens inside a window are correlated, so the window is the sample); a change is "significant" when it exceeds twice its error.
+Tools: `ablate_ppl.py --variants loo+loo_app+loo_in`, `calib_static_gain.py`, `loo_report.py` (tables), results in `tools/data/llama32_1b/ppl/loo_w256_300/` (not tracked).
+
+| Row | Removed variant | Perplexity | vs R0 (%) | vs R1 (%) | +-SE (%) | Significant |
+|---|---|---|---|---|---|---|
+| R1 | frozen design | 23.321 | +2.08 | 0 | | |
+| 1a | mantissa fit: one linear segment instead of two in the ln unit (softmax) | 23.314 | +2.05 | -0.03 | 0.17 | no |
+| 2a | rounded shifts: floor at all four sites | 23.302 | +2.00 | -0.08 | 0.16 | no |
+| 3b | row gain: one static exponent per layer (median over calibration windows) | 23.679 | +3.65 | +1.54 | 0.19 | yes |
+| 4a | 12-bit codes: RMSNorm output 8 bit (Q4.4) | 24.039 | +5.22 | +3.08 | 0.19 | yes |
+| 4b | 12-bit codes: SwiGLU output 8 bit | 23.770 | +4.04 | +1.92 | 0.16 | yes |
+| 4c | 12-bit codes: both | 24.488 | +7.19 | +5.00 | 0.21 | yes |
+| 5b | 12-bit silu: 8-bit silu | 24.342 | +6.55 | +4.38 | 0.22 | yes |
+| 6 | reciprocal-sqrt unit: ideal ln/exp route, 4 fractional bits (`rlnf4`) | 23.460 | +2.69 | +0.60 | 0.17 | yes |
+| 7 | masked-tile skip off | 23.360 | +2.25 | +0.17 | 0.13 | no |
+| R2 | all of the above removed together | 35.994 | +57.55 | +54.34 | 0.61 | yes |
+
+Appendix rows:
+
+| Row | Variant | Perplexity | vs R1 (%) | +-SE (%) | Significant |
+|---|---|---|---|---|---|
+| 2b | mean shift floor (RMSNorm) | 23.335 | +0.06 | 0.15 | no |
+| 2c | RMSNorm apply floor | 23.232 | -0.38 | 0.15 | yes (floor is better) |
+| 2d | silu floor | 23.315 | -0.02 | 0.14 | no |
+| 2e | SwiGLU apply floor | 23.299 | -0.09 | 0.14 | no |
+| 5a | wide silu (no truncation), sufficiency check | 23.297 | -0.10 | 0.13 | no |
+
+Definitions. 1a: `ln_segments=1` only (`tables_hw_ln_segments1.npz`): of the tables only the softmax `ln16` changes (17% of its entries, by at most one Q4.4 LSB); `rsq_unit` does not use the fitted logarithm, so RMSNorm is unaffected.
+2: round-half-up replaced by floor in the RMSNorm mean shift, the RMSNorm apply shift, the silu `(x * sigma + 2) >> 2` and the SwiGLU apply shift. 3b: the gain exponent of every row of a layer is the median
+(floored) of the dynamic exponent over 100 calibration windows (windows 300 to 399 of the WikiText-2 test split, the evaluation set is windows 0 to 299, so they do not overlap; both come from the test split because the
+train split is not in the tree); it ranges from 3 to 6 over the layers. 4: `rms_out_frac=4, rms_out_bits=8` and `sw_out_bits=8`. 5b: `sw_scratch_bits=8` (12 in the frozen design); 5a: no truncation.
+6: the ideal ln/exp route (`rlnf4`: exact ln and exp, the log-domain value kept at 4 fractional bits, 12-bit output), so it is an optimistic version of what the shared ln / exp unit could do; the real route
+can only be worse, and the contribution of the reciprocal-sqrt unit is at least this row. 7: `sm_tile_skip=False`.
+
+Reading the table:
+- Not measurable at this sample: the mantissa fit (-0.03 +- 0.17%), the rounded shifts (-0.08 +- 0.16%) and the sufficiency of the 12-bit silu (5a, -0.10 +- 0.13%: 12 bits lose nothing against wide). Their contribution is
+  not in the perplexity of the frozen design. The sample resolves about 0.3% (twice the error).
+- Clear contributions: the 12-bit codes (+5.00% for both, RMSNorm +3.08% and SwiGLU +1.92%), the 12-bit silu against 8 bit (+4.38%), the row gain against a calibrated static exponent (+1.54%) and the
+  reciprocal-sqrt unit against the ideal ln/exp route (+0.60% or more).
+- The rounding in the RMSNorm apply does not help here: flooring it reads -0.38 +- 0.15% (2.5 errors, one of twelve comparisons, so weak evidence for a benefit of flooring and none for a benefit of rounding). At the
+  operator level (`rms_round_check.py`, random heavy-tailed rows of 2048 codes) rounding lowers the RMS error of the Q5.7 code from 0.77 to 0.62 LSB (-20%, not a halving) and removes a floor bias of -0.43 LSB; the
+  inverse-rms register itself is 0.27% low on average. The gain from rounding is invisible in perplexity at 12 bits.
+- The masked-tile skip does not matter at 256 tokens (+0.17 +- 0.13%) and matters a lot at long context: on 4 windows of 2048 tokens (8,184 scored tokens) the frozen design reads 15.413 (+2.01% against 15.108) and
+  without the skip 19.679 (+30.25%); the per-window nll change is +0.246, +0.196, +0.255 and +0.281, all four in the same direction. Without it every tile whose valid keys are all clipped at -128 contributes `exp(-8)` instead of
+  about 0, and the number of such tiles grows with the context.
+
+Interaction. R2 is +54.34% against R1, 4.7 times the sum of the single removals (+11.57%: 1a, 2a, 3b, 4c, 5b, 6, 7), well above the 1.5 threshold, so the parts are not additive. The leave-one-in rows (R2 with one part restored,
+the static gain recalibrated where the code width changes) show where the interaction is:
+
+| Row | Perplexity | vs R1 (%) | gain over R2 (%) | +-SE (%) |
+|---|---|---|---|---|
+| R2 all parts removed | 35.994 | +54.34 | 0 | |
+| + 1a mantissa fit | 34.665 | +48.64 | -3.69 | 0.24 |
+| + 2a rounded shifts | 27.102 | +16.21 | -24.70 | 0.56 |
+| + 3b dynamic row gain | 35.059 | +50.33 | -2.60 | 0.32 |
+| + 4 12-bit codes | 30.196 | +29.48 | -16.11 | 0.32 |
+| + 5b 12-bit silu | 28.271 | +21.22 | -21.46 | 0.50 |
+| + 6 reciprocal-sqrt unit | 35.224 | +51.04 | -2.14 | 0.25 |
+| + 7 tile skip | 34.589 | +48.32 | -3.90 | 0.23 |
+
+Rounded shifts and wide codes are complements: with 12-bit codes and a 12-bit silu the floor bias is under a tenth of a code step and costs nothing (2a: -0.08%), but with 8-bit codes and an 8-bit silu the same floors
+are worth 24.7% (restoring them is the largest single gain from R2). So the leave-one-out cost of the rounded shifts (zero) understates what they protect; the thesis table should give both views.
+Caveats: R2 is a design nobody would build, the interaction rows were run once, and in the leave-one-in rows the restored static gain for the 12-bit row is the one calibrated under the frozen knobs.
+
 ### End-to-end check (firmware on the host model)
 
 The Llama firmware (`tr_tensor_lib`, 12-bit result codes read as sign-extended halfwords) compiled for the host with `-DTR_HOST_MODEL` (`host/tr_host_model.cpp`, golden models of `tr_math_model.hpp`) was run on the 36 windows of 256 tokens (254 scored tokens each, 9,144 in all; one `qrun` job per window, `ppl_host_worker.sh`) and compared per token with `fw_torch` (`tables_hw.npz`, whole path, on the GPU).
