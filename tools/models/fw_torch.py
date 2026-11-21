@@ -113,6 +113,7 @@ class Model:
         (nll_all runs layer-major over all windows); for models whose int8 weights do not fit the device (Llama-3.1-8B on an 8 GB card)."""
         self.dev = device
         self.stream = stream
+        self.probe = None                                  # diagnosis hook: {(layer, site): stats of max|x|/rms and the rms of the norm input} filled by rms()
         self.cap = None                                    # calibration hook: {layer: [max|q|, max|k|, max|v|] per head} filled by _layer
         im = Image(fw_dir)
         l = im.lay
@@ -184,6 +185,11 @@ class Model:
     # ------------------------------------------------------------------ operators
     def rms(self, x, gamma, mode):
         """Hardware RMSNorm with the non-power-of-two correction applied last (float32), as in tr_llama.c::_rms; see _rms_core for the modes."""
+        if self.probe is not None and self.cur is not None and self.cur[0] is not None:      # activation statistics of the norm input (diagnosis)
+            xd = x.double(); r = xd.abs().amax(-1) / torch.sqrt((xd * xd).mean(-1) + 1e-5)
+            pr = self.probe.setdefault(self.cur, {"n": 0, "clip": 0, "gt8": 0, "max": 0.0, "rmsq": []})
+            pr["n"] += r.numel(); pr["clip"] += int((r > 15.99).sum()); pr["gt8"] += int((r > 8).sum()); pr["max"] = max(pr["max"], float(r.max()))
+            pr["rmsq"].append(torch.sqrt((xd * xd).mean(-1)).flatten().float().cpu())
         out = self._rms_core(x, gamma, mode)
         c = rms_corr(x.shape[-1])
         if c == 1.0 or (mode[:-4] if mode.endswith("fold") else mode) in ("exact", "inq", "outq", "outclip", "outround"):

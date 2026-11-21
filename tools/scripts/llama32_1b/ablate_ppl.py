@@ -13,6 +13,7 @@ Usage: python ablate_ppl.py --fw DIR --tables FILE --windows FILE --out DIR [--n
   best    dedicated reciprocal-sqrt unit (rsq), Q5.3 output (f3), exact SwiGLU output scale (hwx), and their combinations
   wide    12- and 16-bit output codes (rsq<fo>b<bits>, hw<bits>)
   rmsonly RMSNorm hw / hwdyn / hwf3 alone
+  ln2layers / ln1layers  hardware RMSNorm at one layer's ln2 (ln1) only, 32 layers
   layers  RMSNorm (ln1+ln2) or SwiGLU hardware in one layer at a time
   loo     leave-one-out of the parts of the frozen design (tables_hw.npz), whole path: one part removed per row, plus all removed together (needs --alt seg1=... --static med=...)
   loo_in  leave-one-in: all parts removed (R2) with one part restored per row
@@ -131,6 +132,13 @@ def variants(spec):
             out += [fz, dataclasses.replace(fz, ko=(("sm_tile_skip", False),))]
         elif part == "rmsonly":                      # RMSNorm hardware alone (used when sweeping the table configuration)
             out += [ex(rms=m) for m in ("hw", "hwdyn", "hwf3")]
+        elif part == "rmsrange":                     # RMSNorm output code range: Q5.7 (frozen, +-16) against Q6.6 (+-32) and Q7.5 (+-64 = sqrt(4096), never clips), 12-bit code
+            ko_ = lambda f: (("rms_out_frac", f),)
+            out += [T.Ops("hw", "exact", "fp", ko=ko_(f)) for f in (6, 5)] + [T.Ops("hw", "hw", "hw", ko=ko_(f)) for f in (6, 5)]
+        elif part == "ln2layers":                    # hardware RMSNorm at ln2 of one layer only (32 layers: Llama-3.1-8B), everything else exact
+            out += [ex(rms="hw", rms_sites=("ln2",), rms_layers=(L,)) for L in range(32)]
+        elif part == "ln1layers":                    # the same at ln1
+            out += [ex(rms="hw", rms_sites=("ln1",), rms_layers=(L,)) for L in range(32)]
         elif part == "layers":                       # each layer alone
             out += [ex(rms="hw", rms_sites=("ln1", "ln2"), rms_layers=(L,)) for L in range(16)] + [ex(swiglu="hw", sw_layers=(L,)) for L in range(16)]
         else:

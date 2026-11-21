@@ -364,7 +364,7 @@ Long context, 4 windows of 2048 tokens (8,184 scored tokens), change against R0:
 
 Reading:
 - The 3B reproduces the 1B (+2.15% against +2.08%) and the 8B costs twice as much (+4.28%). No per-model tuning was done, so this is the price of the frozen design on a model it was not designed on.
-- The RMSNorm accounts for the growth: alone +0.55%, +1.36%, +3.08% for 1B, 3B, 8B, while the SwiGLU is flat (+0.96, +0.63, +0.80%) and the softmax stays under 0.3%. On the 8B the cost sits at the pre-MLP norm: hardware RMSNorm at `ln1` only +0.34 +- 0.10%, at `ln2` only +2.11 +- 0.13%, at the final norm only +0.23 +- 0.03% (300 windows). The cause is not isolated (which layers, and whether it is the 12-bit code range or the reciprocal-sqrt register); per-layer rows on the 8B would localize it.
+- The RMSNorm accounts for the growth: alone +0.55%, +1.36%, +3.08% for 1B, 3B, 8B, while the SwiGLU is flat (+0.96, +0.63, +0.80%) and the softmax stays under 0.3%. On the 8B the cost sits at the pre-MLP norm: hardware RMSNorm at `ln1` only +0.34 +- 0.10%, at `ln2` only +2.11 +- 0.13%, at the final norm only +0.23 +- 0.03% (300 windows). The cause is the output code range, see the diagnosis below.
 - The masked-tile skip is essential at every size (+66 to +73% without it at 2048 tokens), the 1B result is not a fluke of that model.
 - The effects add up roughly linearly here (3B: 1.36 + 0.63 + 0.28 = 2.27 against 2.15; 8B: 3.08 + 0.80 + 0.04 = 3.92 against 4.28), unlike the 8-bit variants of the 1B study.
 
@@ -375,9 +375,32 @@ Caveats:
 - R0 contains float32 attention and is not bit-reproducible across devices (CPU against GPU changes individual token losses, the mean nll by about 5e-4 on two windows); the hardware path is integer and is bit-exact. Rows of one model were all run on the same GPU.
 - The calibration windows are from the test split (non-overlapping with the evaluation windows); the 1B scales were made differently, from prompts.
 - The 2048-token rows are 4 windows; the paired SE is large for the tile-skip-off rows.
-- The 8B RMSNorm growth is the main open point for the RMSNorm design; no change was tried.
+- The 8B RMSNorm growth is explained by the output code range (diagnosis below); the wider code was evaluated but is not part of the frozen design yet.
 
-Reproducing (from the repository root): `export_image.py export --ckpt <dir> --out <fw>`, `calib_scales.py --fw <fw> --tables tools/data/llama32_1b/golden/tables_hw.npz --windows tools/data/llama32_1b/ppl/windows_cal100.npy --n 32 --out scales.npz [--stream]`, `export_image.py patch --out <fw> --scales scales.npz`, `ablate_ppl.py --variants core [--stream]` on `windows_300.npy` and `--variants skip2048` on `windows_2048.npy`, then `scale_report.py`. Image hashes (SHA-256 of `model.bin`): 3B `5a78ea37...5198` (server and PC identical), 8B `4440332c...8bf5` (PC). Data: `tools/data/llama32_3b/`, `tools/data/llama31_8b/` (`ppl/`, `scales.npz`), 1B rows in `tools/data/llama32_1b/ppl/scale_300/`.
+### Diagnosis of the 8B RMSNorm cost
+
+**Probe** (20 windows, R0 path): fraction of norm-input rows whose largest element exceeds 15.99 x rms, the clip of the 12-bit Q5.7 output code (+-16 before gamma). Mean over layers, ln1 / ln2: 1B 0.08 / 0.24, 3B 0.23 / 0.29, 8B 0.62 / 0.69 (largest ratio seen 30.8, 39.4, 50.5; bound sqrt(hidden) = 64 for hidden 4096). It follows the RMSNorm-alone cost (+0.55, +1.36, +3.08%). On the 8B the ln2 fraction is 0.84 to 0.95 in layers 24 to 31.
+
+**Per layer** (8B, hardware RMSNorm at one norm, rest exact, change in perplexity vs R0, 300 windows): almost every layer is within +-0.15% at both norms. The exceptions are the last two ln2 norms, layer 30 +0.41% and layer 31 +0.79%, and ln1 of layers 29 and 31 (+0.17, +0.13%). The cost is therefore mostly spread over all layers (sum of the single-layer rows is well below the all-layers +2.11% at ln2), with the final layers the largest contributors.
+
+**Wider output code** (`rms_out_frac` 6 = Q6.6 clips at +-32, 5 = Q7.5 at +-64; same 12 bits, same tables), change in perplexity vs each model's own R0, 300 windows, paired SE about 0.1 to 0.17:
+
+| Model | RMSNorm alone Q5.7 (frozen) | Q6.6 | Q7.5 | Whole path Q5.7 | Q6.6 | Q7.5 |
+|---|---|---|---|---|---|---|
+| 8B | +3.12 | +1.68 | +1.36 | +4.32 | +2.47 | +2.28 |
+| 3B | +1.38 | +0.64 | +0.77 | +2.17 | +1.63 | +1.50 |
+| 1B | +0.57 | +0.39 | +0.34 | +2.11 | +1.82 | +1.98 |
+
+(The 8B R0 baseline differs by about 0.04 points from the main table, the float32 attention again.) Q6.6 helps all three and costs resolution only at the small end; Q7.5 gains a little more on 8B, loses on 3B and on the 1B whole path. Q6.6 is the candidate. The remaining 8B cost of RMSNorm (+1.7%) is not clipping at +-32 for most rows, so part of it is the 12-bit resolution or the reciprocal-sqrt register; not isolated.
+
+**Hardware and firmware support.** The output position is a constant everywhere, no table or datapath change:
+- RTL: `vecmul_out_cast` parameter `RMS_SHIFT` (rtl_soc/mult_engines/vecmul_out_cast.sv), default 5 (= FRAC_W + INV_BITS + 4 - 7); Q6.6 is `RMS_SHIFT = 6`. The instance in `tr_nonlinear_vpu` uses the default, so it is a one-line change (a constant shifter: no area or timing change expected, to be confirmed by synthesis). The 12-bit saturation is unchanged.
+- C++ model: `RMS2_OUT_FRAC` in `emulation/tr_math_model.hpp` (7 to 6); the host model and the firmware use it through `rms2_apply_tile`.
+- Firmware: the decode factor `0.0078125f` (1/128) in `_rms` of `tr_llama.c`, and the comments in `tr_tensor.h` / `tr_llama.c`.
+- Python golden: `rms_out_frac` in `vpu_ops.HW`; the testgen vectors (`gen_llama_rmsnorm.py`) follow it.
+Not done: none of these was edited, and the RTL testbench was not rerun with the new shift. Because the frozen design changes, the 1B, 3B and 8B rows, the leave-one-out table and the 2048-token rows would have to be rerun.
+
+Reproducing (from the repository root): `export_image.py export --ckpt <dir> --out <fw>`, `calib_scales.py --fw <fw> --tables tools/data/llama32_1b/golden/tables_hw.npz --windows tools/data/llama32_1b/ppl/windows_cal100.npy --n 32 --out scales.npz [--stream]`, `export_image.py patch --out <fw> --scales scales.npz`, `ablate_ppl.py --variants core [--stream]` on `windows_300.npy` and `--variants skip2048` on `windows_2048.npy`, then `scale_report.py`. Diagnosis: `probe_rms.py <fw> <tables> <windows> <n> <out.json> [device] [--stream]`, `ablate_ppl.py --variants ln2layers|ln1layers|rmsrange`. Image hashes (SHA-256 of `model.bin`): 3B `5a78ea37...5198` (server and PC identical), 8B `4440332c...8bf5` (PC). Data: `tools/data/llama32_3b/`, `tools/data/llama31_8b/` (`ppl/`, `scales.npz`), 1B rows in `tools/data/llama32_1b/ppl/scale_300/`.
 
 ## Evidence limits
 
