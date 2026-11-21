@@ -28,6 +28,7 @@ F32 = torch.float32
 EXP16 = [round(65536 * math.exp(-d / 16)) for d in range(256)]
 LNM12 = [round(4096 * math.log(1 + (k + 0.5) / 64)) for k in range(64)]
 LN2_12 = 2839
+EXP64 = [round(65536 * math.exp(-d / 64)) for d in range(1024)]      # Q4.6 softmax interface variant (sm_z_frac = 6, model only)
 FW = 4
 
 
@@ -150,6 +151,8 @@ class Model:
         self.diag = None; self.cur = None; self.cache = {}
         self.exp16 = torch.tensor(EXP16, dtype=torch.int64, device=device)
         self.lnm12 = torch.tensor(LNM12, dtype=torch.int64, device=device)
+        self.raw6 = t(tb["raw6"]) if "raw6" in tb.files else None          # tables_hw_sm_q46.npz: exp backbone at FRAC_W = 6
+        self.exp64 = torch.tensor(EXP64, dtype=torch.int64, device=device)
 
     # ------------------------------------------------------------------ matmul
     def imm(self, x8, W8):
@@ -555,17 +558,29 @@ class Model:
         mx = c.amax(-1, keepdim=True)
         d = (c - mx).clamp(-128, 127)
         Ssum = self.raw[d + 128].sum(-1)
-        ln_s = self.ln16[(Ssum >> 8) & 0xFFFF].clamp(-128, 127)
-        z = (mx[..., 0] + ln_s).clamp(-128, 127)
-        d2 = (c - z[..., None]).clamp(-128, 127)
-        p8 = (self.raw[d2 + 128] >> 4).clamp(max=255)
+        q46 = self.knobs.get("sm_z_frac", 4) == 6                                              # model-only variant: Q4.6 ln-to-exp interface
+        if q46:                                                                                # (export_tables_sm_q46.py): z and x - z at 6 fractional bits
+            ln_s = self.ln16[(Ssum >> 8) & 0xFFFF].clamp(-512, 511)
+            z = (4 * mx[..., 0] + ln_s).clamp(-512, 511)
+            d2 = (4 * c - z[..., None]).clamp(-512, 511)
+            p8 = (self.raw6[d2 + 512] >> 6).clamp(max=255)
+        else:
+            ln_s = self.ln16[(Ssum >> 8) & 0xFFFF].clamp(-128, 127)
+            z = (mx[..., 0] + ln_s).clamp(-128, 127)
+            d2 = (c - z[..., None]).clamp(-128, 127)
+            p8 = (self.raw[d2 + 128] >> 4).clamp(max=255)
         live = vm.any(-1)
         if self.knobs.get("sm_tile_skip", True):                                               # skip tiles whose valid keys are all clipped at -128
             live = live & ~torch.where(vm, c == -128, torch.ones_like(vm)).all(-1)
-        zmax = torch.where(live, z, torch.full_like(z, -1000)).amax(-1, keepdim=True)
-        Sc = torch.where(live, self.exp16[(zmax - z).clamp(0, 255)], torch.zeros_like(z)).sum(-1, keepdim=True).clamp(min=1)
-        lse = zmax + ((self.ln_q12(Sc) + 128) >> 8)
-        resc = torch.where(live, self.exp16[(lse - z).clamp(0, 255)], torch.zeros_like(z))
+        zmax = torch.where(live, z, torch.full_like(z, -100000)).amax(-1, keepdim=True)
+        if q46:
+            Sc = torch.where(live, self.exp64[(zmax - z).clamp(0, 1023)], torch.zeros_like(z)).sum(-1, keepdim=True).clamp(min=1)
+            lse = zmax + ((self.ln_q12(Sc) + 32) >> 6)
+            resc = torch.where(live, self.exp64[(lse - z).clamp(0, 1023)], torch.zeros_like(z))
+        else:
+            Sc = torch.where(live, self.exp16[(zmax - z).clamp(0, 255)], torch.zeros_like(z)).sum(-1, keepdim=True).clamp(min=1)
+            lse = zmax + ((self.ln_q12(Sc) + 128) >> 8)
+            resc = torch.where(live, self.exp16[(lse - z).clamp(0, 255)], torch.zeros_like(z))
         pw = torch.where(vm & live[..., None], p8 * resc[..., None], torch.zeros_like(p8))
         pw = pw.reshape(Wc, Hkv, g, S1, T * 8)[..., :N].double()
         y = torch.einsum("wkgqs,wskd->wqkgd", pw, V8.double())                                 # exact: < 2^53

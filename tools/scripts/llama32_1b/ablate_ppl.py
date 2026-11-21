@@ -130,6 +130,8 @@ def variants(spec):
         elif part == "skip2048":                     # masked-tile skip on and off, whole path (run on the 2048-token windows)
             fz = T.Ops("hw", "hw", "hw")
             out += [fz, dataclasses.replace(fz, ko=(("sm_tile_skip", False),))]
+        elif part == "smq":                          # ln-to-exp interface study (run once with tables_hw.npz and once with tables_hw_sm_q46.npz): R0, attention alone, whole path
+            out += [T.Ops("exact", "exact", "fp"), T.Ops("exact", "exact", "hw"), T.Ops("hw", "hw", "hw")]
         elif part == "rmsonly":                      # RMSNorm hardware alone (used when sweeping the table configuration)
             out += [ex(rms=m) for m in ("hw", "hwdyn", "hwf3")]
         elif part == "rmsrange":                     # RMSNorm output code range: Q5.7 (frozen, +-16) against Q6.6 (+-32) and Q7.5 (+-64 = sqrt(4096), never clips), 12-bit code

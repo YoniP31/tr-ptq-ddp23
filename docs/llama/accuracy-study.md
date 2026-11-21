@@ -403,6 +403,50 @@ Checks: all 14 Xcelium regressions bit-exact, the 8 host firmware tests, and the
 
 Reproducing (from the repository root): `export_image.py export --ckpt <dir> --out <fw>`, `calib_scales.py --fw <fw> --tables tools/data/llama32_1b/golden/tables_hw.npz --windows tools/data/llama32_1b/ppl/windows_cal100.npy --n 32 --out scales.npz [--stream]`, `export_image.py patch --out <fw> --scales scales.npz`, `ablate_ppl.py --variants core [--stream]` on `windows_300.npy` and `--variants skip2048` on `windows_2048.npy`, then `scale_report.py`. Diagnosis: `probe_rms.py <fw> <tables> <windows> <n> <out.json> [device] [--stream]`, `ablate_ppl.py --variants ln2layers|ln1layers|rmsrange` (run with the Q5.7 tables, i.e. `tables_hw.npz` before commit `8205d34`; the `rmsrange` rows set the code width per row). Image hashes (SHA-256 of `model.bin`): 3B `5a78ea37...5198` (server and PC identical), 8B `4440332c...8bf5` (PC). Data: `tools/data/llama32_3b/`, `tools/data/llama31_8b/` (`ppl/`, `scales.npz`), 1B rows in `tools/data/llama32_1b/ppl/`.
 
+### ln-to-exp interface precision (Q4.4 against Q4.6)
+
+Softmax is the only operator that passes a value from the logarithm unit to the exponential: per 8-key tile, z = sat8(max + ln S), then exp(x - z). The ln unit computes at 6 fractional bits
+(`ln_unified_bits` 6, 10-bit output) and its result is rounded to Q4.4 before the post-ln stage and the exponential. RMSNorm (`rsq_unit`) and SwiGLU (sigma table) do not cross this interface.
+Decision D8 kept Q4.4; this section measures what a Q4.6 interface would change. No earlier perplexity result of this comparison exists in the repository (the Q4.4 against Q4.6 syntheses of the
+paper-era VPU are an area study, and the Q4.6 rows in the paper-era GELU study are idealized operator errors), so everything below was run for this section. Model only; nothing was built.
+
+**The Q4.6 variant** (`tables_hw_sm_q46.npz`, `export_tables_sm_q46.py`; `fw_torch.py` knob `sm_z_frac = 6`). Identical to the frozen design except at the interface: pass 1 still sums the Q4.4 exponentials of the
+Q4.4 score codes (x - max); the ln table keeps the unit's native Q4.6 output (the frozen table rounded back by two bits, which the export script checks); z = sat10(4 max + ln S) is held in Q4.6, a 10-bit
+signed value with the same real range (-8 to +8) as the int8 Q4.4 z; the exponential's input 4x - z is formed and saturated at 10 bits and evaluated at FRAC_W = 6 (`raw6`, the same backbone model at 6 fractional
+bits), p = raw6 >> 6 (Q0.8 as before); the CPU log-sum-exp runs on Q4.6 offsets with EXP64[d] = round(65536 exp(-d/64)), d = 0..1023, and rounds ln to 6 fractional bits. The tile skip, RMSNorm
+(Q6.6 code), SwiGLU, and the attention scale handling are the frozen ones. `tables_hw.npz` is untouched; the frozen path still reproduces the saved whole-path nll to 4e-15, and the variant's attention matches
+an independent numpy implementation of the tile exactly (`sm_q46_check.py`).
+
+**Perplexity** (change against each model's own all-exact dataflow R0, paired SE over windows, `sm_q46_report.py`; windows 0..299 of 256 tokens unless stated). Rows a and c are the frozen design (c reproduces the +1.80% of the leave-one-out as a setup check).
+
+| Model, windows | a: attention alone, Q4.4 | b: attention alone, Q4.6 | c: whole path, Q4.4 | d: whole path, Q4.6 | b - a | d - c |
+|---|---|---|---|---|---|---|
+| Llama-3.2-1B, 300 x 256 (R0 22.846) | +0.22 +- 0.10 | +0.20 +- 0.10 | +1.80 +- 0.13 | +1.77 +- 0.13 | -0.018 +- 0.107 (no) | -0.023 +- 0.147 (no) |
+| Llama-3.2-1B, 4 x 2048 (R0 15.108) | +0.55 +- 0.22 | +0.44 +- 0.32 | +2.07 +- 0.39 | +2.37 +- 0.46 | -0.114 +- 0.180 (no) | **+0.286 +- 0.105 (yes, worse)** |
+| Llama-3.2-3B, 300 x 256 (R0 16.832) | +0.28 +- 0.08 | +0.46 +- 0.07 | +1.61 +- 0.12 | +1.71 +- 0.11 | **+0.184 +- 0.083 (yes, worse)** | +0.098 +- 0.135 (no) |
+| Llama-3.1-8B, 300 x 256 (R0 11.332) | +0.04 +- 0.09 | -0.02 +- 0.08 | +2.44 +- 0.14 | +2.28 +- 0.15 | -0.063 +- 0.088 (no) | -0.158 +- 0.145 (no) |
+
+(%; "no" = within twice the paired SE; the 2048-token rows are 4 windows, so their SE is a rough one.) The two figures asked for, on the 1B at 256 tokens: **b - a = -0.018 +- 0.107%** and **d - c = -0.023 +- 0.147%**, neither significant.
+
+Reading:
+- Q4.6 buys nothing measurable. Of the eight paired differences, six are within two errors and scatter on both sides of zero (-0.16 to +0.18%). Two exceed two errors and both are in the direction of Q4.6 being worse (1B whole path at 2048 tokens, +0.29%; 3B attention alone, +0.18%); with eight comparisons two hits near 2.2 to 2.7 errors are not strong evidence of a harm, but there is no evidence of a benefit.
+- The most a Q4.6 interface could be gaining at 256 tokens is bounded by the errors: on the whole path about 0.3% (1B), 0.4% (8B) and 0.2% (3B) of perplexity at the 2-error level. That is the size of the loss accepted by keeping Q4.4: at most a few tenths of a percent, and probably zero.
+- Operator level (1,500 attention-like tiles of the golden package, against exact softmax and log-sum-exp): the tile probabilities improve (mean |error| 0.90 to 0.63 Q0.8 LSB, rms 1.63 to 1.16), but z does not (mean |error| 0.0215 to 0.0232 nat, bias -0.015 to -0.023), and the probabilities of the Q4.6 tile sum to 258.9 against 256 (Q4.4: 253.8), a bias of the opposite sign. The tile-level gain is below what the Q4.4 score codes, the Q0.8 probabilities and the Q0.16 rescale factors already limit downstream, which is why it does not reach the perplexity (an interpretation, not separately tested).
+
+**Area.** The "about 6.2k" of decision D8 is the cell-area difference of `u_backbone` (9,508 to 15,686 = +6,179) between the Q4.4 and Q4.6 runs of the paper-era `tr_nonlinear_vpu` synthesis (TR-PTQ tag `tr-vpu_synthesis-ISCAS-20261013`,
+`reports/tr_nonlinear_vpu/synthesis_q4.4` and `synthesis_q4.6`, commit 87f94d0 of 2026-09-24). It comes from the ISCAS format sweep, a whole-VPU change of FRAC_W from 4 to 6 in that design (eight ln lanes, the GELU alpha stabilizer): the same runs show the
+whole VPU growing from 41,710 to 62,024 (+20.3k), with `u_alpha` +3.2k, `u_mac` +4.6k, `u_vecmul` +4.5k, `u_post_ln` +0.9k, `u_sub` +0.4k, and each of the eight ln lanes from about 0.52k to 1.05k. No estimate of the interface alone (round-back,
+z register, exponential input width in the 8 lanes) exists, and none was synthesized for this section; the +6.2k belongs to a different, wider change in an older design and should be quoted as such, not as the cost of this variant.
+
+Commands (repository root; result directories `tools/data/<model>/ppl/sm_*` are not tracked):
+```
+python3 tools/scripts/llama32_1b/export_tables_sm_q46.py                                   # tables_hw_sm_q46.npz
+python3 tools/scripts/llama32_1b/sm_q46_check.py                                           # checks and operator-level errors
+python3 tools/scripts/llama32_1b/ablate_ppl.py --fw <fw> --tables <tables_hw.npz | tables_hw_sm_q46.npz> --windows <windows_300.npy | windows_2048.npy> \
+    --out <dir> --device cuda --variants smq [--n 300] [--stream]                           # R0, attention alone, whole path; once per table
+python3 tools/scripts/llama32_1b/sm_q46_report.py "<label>=<dir_q44>,<dir_q46>" ...        # the tables above
+```
+
 ## Evidence limits
 
 - The operator-level study (first sections) used 4 short prompts and an 80-token attention check. The Einstein prompt is borderline (even exact silu
