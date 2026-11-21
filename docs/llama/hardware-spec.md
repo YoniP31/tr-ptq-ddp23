@@ -26,7 +26,7 @@ Commands and registers:
 | `0x06` | SwiGLU max group: running maximum of `abs(silu_s * up)` over the row |
 | `0x07`, `0x08` | RMSNorm sum of squares (accumulator cleared on `0x07`) |
 | `0x09` | RMSNorm scale: mean `mk`, shared ln lane (leading one, mantissa), reciprocal-sqrt unit, `inv_rms` register |
-| `0x0A` | RMSNorm apply: `sat12(round(x * inv_rms / 32))`, a Q5.7 code; result as 8 sign-extended int16 halfwords (MEM1 line 4, words 0-3) |
+| `0x0A` | RMSNorm apply: `sat12(round(x * inv_rms / 64))`, a Q6.6 code; result as 8 sign-extended int16 halfwords (MEM1 line 4, words 0-3) |
 | `0x0B` | SwiGLU row gain `e` from the running maximum (consumes and clears it) |
 | `0x0C` | SwiGLU apply: `sat12(round_shift(4 * silu_s * up, 10 - e))`; result as 8 sign-extended int16 halfwords (MEM1 line 4, words 0-3) |
 

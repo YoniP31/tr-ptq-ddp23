@@ -68,7 +68,7 @@ static float _rms_corr(int n)
     return s;
 }
 
-// VPU RMSNorm of x[n] (a multiple of 8): xn = ((y_code / 128) * gamma) * sqrt(n / 2^ceil(log2 n)), y_code a signed 12-bit Q5.7 code.
+// VPU RMSNorm of x[n] (a multiple of 8): xn = ((y_code / 64) * gamma) * sqrt(n / 2^ceil(log2 n)), y_code a signed 12-bit Q6.6 code.
 static void _rms(const float *x, const TrVec *gamma, int n, int8_t *x8, int16_t *y16, float *sbuf, float *xn)
 {
     _quant_dyn(x, n, x8);
@@ -77,7 +77,7 @@ static void _rms(const float *x, const TrVec *gamma, int n, int8_t *x8, int16_t 
     for (int i0 = 0; i0 < n; i0 += TR_LLAMA_SBUF) {
         int m = n - i0 < TR_LLAMA_SBUF ? n - i0 : TR_LLAMA_SBUF;
         const float *g = _vec(gamma, i0, m, sbuf);
-        for (int i = 0; i < m; i++) xn[i0 + i] = (((float)y16[i0 + i] * 0.0078125f) * g[i]) * corr;
+        for (int i = 0; i < m; i++) xn[i0 + i] = (((float)y16[i0 + i] * 0.015625f) * g[i]) * corr;
     }
 }
 

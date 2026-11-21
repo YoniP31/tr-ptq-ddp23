@@ -4,8 +4,8 @@
 Input rows are taken from tools/data/llama32_1b/golden/recommended.npz (written by
 tools/scripts/llama32_1b/export_golden.py): real Llama RMSNorm rows (n = 2048)
 and synthetic rows covering other lengths, small means and saturation.
-Expected outputs are the bit-exact 12-bit Q5.7 apply codes of the flow (vpu_ops.HW: reciprocal-sqrt unit fed by the rounded mean,
-apply shift 5), computed here.
+Expected outputs are the bit-exact 12-bit Q6.6 apply codes of the flow (vpu_ops.HW: reciprocal-sqrt unit fed by the rounded mean,
+apply shift 6), computed here.
 
 Usage: python3 tools/scripts/testgen/gen_llama_rmsnorm.py
 Output: src/ips/pulpenix_sw/apps/llama_rmsnorm_test/weights.h

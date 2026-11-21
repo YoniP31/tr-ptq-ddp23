@@ -17,3 +17,4 @@ tools/data/llama32_1b/cache/*.pkl
 tools/data/llama32_3b/
 tools/data/llama31_8b/
 src/ips/pulpenix_sw/host/build_3b/
+src/ips/pulpenix_sw/host/build_q66_1b/

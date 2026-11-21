@@ -91,7 +91,7 @@ reference, across several shapes. This is the correctness gate for the hardware 
 
 ## llama_rmsnorm_test
 Llama RMSNorm through the host-sequenced tiled commands (`tr_rmsnorm_row`, cmds `0x07`..`0x0A`): 9 rows from the golden package
-(two real Llama rows, n = 2048, and synthetic rows of n = 8 to 2048 covering small means and saturation), 12-bit Q5.7 codes read as int16 halfwords, compared bit-exactly with `vpu_ops.HW`.
+(two real Llama rows, n = 2048, and synthetic rows of n = 8 to 2048 covering small means and saturation), 12-bit Q6.6 codes read as int16 halfwords, compared bit-exactly with `vpu_ops.HW`.
 - **Sim:** `ddp23_make APP=llama_rmsnorm_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_rmsnorm.py`)
 
 ## llama_swiglu_test

@@ -106,7 +106,7 @@ extern "C" void tr_host_fire(void) {
         break;
     case 0x0A: {                                    // RMSNorm apply
         staged(x);
-        int16_t y[8];                               // 12-bit Q5.7 codes as sign-extended halfwords
+        int16_t y[8];                               // 12-bit Q6.6 codes as sign-extended halfwords
         rms2_apply_tile(x, rms_inv, y);
         std::memcpy(tr_host_mem[1][4], y, 16);
         break;

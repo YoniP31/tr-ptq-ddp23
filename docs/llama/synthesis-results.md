@@ -68,6 +68,22 @@ Things to take from the `d92ec11` run:
 - Against the paper-era design: the ISCAS VPU synthesized standalone at 42,612; the Llama VPU is 46,587 in the SoC (+9%), mostly the wider vec-mul and shared max.
 - Software cost of the same dataflow: RMSNorm of one 8-element tile takes 15 cycles (energy pilot) against 23 for the paper's RMSNorm schedule.
 
+## Q6.6 RMSNorm output code (`353d5e4`, Nov 21 2026)
+
+The RMSNorm output code changed from Q5.7 to Q6.6 (`vecmul_out_cast` `RMS_SHIFT` 5 to 6, the same in `tr_rmsnorm` and `ibert_rmsnorm`; reason and accuracy in `accuracy-study.md`). `tr_soc_top_int` at the same flow and constraint as `27b71b5` (default flow, 30% boundary delay):
+
+| | `27b71b5` | `353d5e4` |
+|---|---|---|
+| Timing | met, 0 violating paths | met, 0 violating paths (slack reg2reg 0.0, in2reg 1.1, in2out 39.5, reg2out 7.0 ps) |
+| Cell area | 180,630 | 180,303 (-0.2%) |
+| `u_vpu` | 46,587 | 46,679 (+0.2%) |
+| `u_vecmul_cast` | 6,599 | 6,582 |
+| Power (vectorless) | 34.4 mW | 34.06 mW |
+| Leaf instances | 42,611 | 42,448 |
+| Gated flops | 3,272 of 3,843 | 3,272 of 3,843 |
+
+The change moves a constant in the output shifter, so there is no real area or timing effect; the differences are the optimizer's run-to-run variation. The operator comparison matrix was rerun on the same RTL (`standalone-comparison-results.md`): all modules meet 3.3 ns, `tr_rmsnorm` 17,100, `ibert_rmsnorm` 11,308, the VPU alone 48,053 (gated, 10% boundary delay), energies per tile within 3% of the previous round. The FPGA fits below are on `eed162c` (Q5.7) and were not rerun.
+
 ## FPGA fit (Cyclone IV E)
 
 Quartus Prime 21.1.0 Lite, EP4CE115F23I7, fits of Nov 20 2026 on `tr-vpu_rtl` at `eed162c` (the ASIC runs above are on earlier RTL). Flow: `docs/platform/fpga_synthesis.md`;
