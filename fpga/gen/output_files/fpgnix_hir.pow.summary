@@ -1,0 +1,12 @@
+Power Analyzer Status : Successful - Sat Nov 21 16:47:17 2026
+Quartus Prime Version : 21.1.0 Build 842 10/21/2021 SJ Lite Edition
+Revision Name : fpgnix_hir
+Top-level Entity Name : fpgnix
+Family : Cyclone IV E
+Device : EP4CE115F23I7
+Power Models : Final
+Total Thermal Power Dissipation : 517.02 mW
+Core Dynamic Thermal Power Dissipation : 260.70 mW
+Core Static Thermal Power Dissipation : 112.18 mW
+I/O Thermal Power Dissipation : 144.14 mW
+Power Estimation Confidence : Low: user provided insufficient toggle rate data

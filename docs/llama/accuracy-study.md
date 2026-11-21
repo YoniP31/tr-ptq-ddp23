@@ -1,7 +1,7 @@
 # Llama on the VPU: accuracy study
 
 Scope: how the VPU changes were found and chosen. Audience: researchers and anyone who wants to re-run or extend the study.
-Status: complete for 4 short prompts and operator-level data; no perplexity yet ([handoff](handoff.md)).
+Status: complete. Current result (frozen design, RTL `353d5e4`, Q6.6 RMSNorm code): whole path against each model's own all-exact W8A8 dataflow, 300 windows of 256 tokens, +1.80% (Llama-3.2-1B), +1.61% (3B), +2.44% (3.1-8B); at 2048 tokens +2.07%, +1.60%, +2.38%. The sections are in the order the work was done: operator-level study on short prompts, first perplexity readings and GPU ablations (36 windows, older designs), the candidate hardware, then the frozen design (leave-one-out, end-to-end check, validation on larger models). Numbers in the earlier sections describe the design at that stage, not the frozen one.
 
 ## Method
 
@@ -222,9 +222,9 @@ Eight entries is too few; 16 to 64 entries are equal within noise.
 
 ### Integer model of the candidate hardware (`vpu_ops.HW`)
 
-`vpu_ops.HW` is the knob-driven integer definition of the candidate hardware. RMSNorm: reciprocal-sqrt unit (`rsq_inv_mk`) fed by the rounded mean `mk` that the ln lane already receives, so it shares the ln unit's leading-one finder and normalizer: `mk = 2^k (1 + f)`, table of 2 x 32 12-bit entries indexed by `k & 1` and the top 5 bits of `f` (entries below 2, one integer bit), one shift, one half-up rounding, cap 4095; Q5.7 output code (12 bits). SwiGLU: 64-entry symmetric sigma table on `|x| >> 1` (negative codes: 64 - entry; 7-bit entries 0..64), gain chosen for the 12-bit range, 12-bit output code. Tables: `export_tables.py hw` -> `tables_hw.npz`. `fw_torch.py` and the numpy model `fw_model.py` give bit-identical logits (`test_fw_torch.py 12 hw`); the C++ golden model (`rmsnorm2`, `swiglu2` in TR-PTQ `emulation/`) matches on all generated rows. For typical rows (mean square of 64 codes^2 or more) the register is within about 1% of the ideal; it is coarser only for very small means (`mk` has 6 fractional bits; up to 9% for a mean around 8 to 16).
+`vpu_ops.HW` is the knob-driven integer definition of the candidate hardware. RMSNorm: reciprocal-sqrt unit (`rsq_inv_mk`) fed by the rounded mean `mk` that the ln lane already receives, so it shares the ln unit's leading-one finder and normalizer: `mk = 2^k (1 + f)`, table of 2 x 32 12-bit entries indexed by `k & 1` and the top 5 bits of `f` (entries below 2, one integer bit), one shift, one half-up rounding, cap 4095; Q6.6 output code (12 bits; Q5.7 until the validation on larger models, see below). SwiGLU: 64-entry symmetric sigma table on `|x| >> 1` (negative codes: 64 - entry; 7-bit entries 0..64), gain chosen for the 12-bit range, 12-bit output code. Tables: `export_tables.py hw` -> `tables_hw.npz`. `fw_torch.py` and the numpy model `fw_model.py` give bit-identical logits (`test_fw_torch.py 12 hw`); the C++ golden model (`rmsnorm2`, `swiglu2` in TR-PTQ `emulation/`) matches on all generated rows. For typical rows (mean square of 64 codes^2 or more) the register is within about 1% of the ideal; it is coarser only for very small means (`mk` has 6 fractional bits; up to 9% for a mean around 8 to 16).
 
-Large sample: 300 windows of 256 tokens (`ppl_prepare.py 300 256 windows_300.npy`, 76,200 scored tokens), baseline perplexity 22.846 (the 36-window set has baseline 25.526; differences under about 0.4% there are noise, under about 0.1% here). Group `big`.
+Large sample (design selection, measured with the Q5.7 code; the frozen design's numbers are in the leave-one-out and validation sections): 300 windows of 256 tokens (`ppl_prepare.py 300 256 windows_300.npy`, 76,200 scored tokens), baseline perplexity 22.846 (the 36-window set has baseline 25.526; differences under about 0.4% there are noise, under about 0.1% here). Group `big`.
 
 | Configuration | Cost |
 |---|---|
@@ -237,86 +237,85 @@ Large sample: 300 windows of 256 tokens (`ppl_prepare.py 300 256 windows_300.npy
 
 Feeding the unit from `mk` instead of the raw sum of squares costs 0.1% or less. The ln/exp route needs about 6 fractional bits at the ln-to-exp interface (today Q4.4) to match the table; the ISCAS format sweep prices that at +6.2k for the backbone (Q4.4 to Q4.6, whole-VPU format change) against about 0.8k bits of table. On the 36-window set the same configurations read +1.69% (sum-fed, 32 entries) and +2.44% (`mk`-fed, 64 entries): sampling noise.
 
-### Contribution of each part of the frozen design (leave-one-out, Q5.7 version; the Q6.6 rerun is further below)
+### Contribution of each part of the frozen design (leave-one-out)
 
-Each row takes the frozen design (`tables_hw.npz`, whole path: RMSNorm, SwiGLU and integer attention on the VPU model, +2.08% against the all-exact dataflow) and removes one part; the rest stays as frozen.
+Each row takes the frozen design (`tables_hw.npz`, RTL `353d5e4`: Q6.6 RMSNorm code; whole path: RMSNorm, SwiGLU and integer attention on the VPU model, +1.80% against the all-exact dataflow) and removes one part; the rest stays as frozen.
 300 windows of 256 tokens (76,200 scored tokens), baseline R0 = the all-exact dataflow of the firmware, perplexity 22.846. "vs R1" is the change against the frozen design, which is the contribution of the part.
 The standard error is paired: the per-window mean nll difference to R1 over the same 300 windows (tokens inside a window are correlated, so the window is the sample); a change is "significant" when it exceeds twice its error.
-Tools: `ablate_ppl.py --variants loo+loo_app+loo_in`, `calib_static_gain.py`, `loo_report.py` (tables), results in `tools/data/llama32_1b/ppl/loo_w256_300/` (not tracked).
+Tools: `ablate_ppl.py --variants loo+loo_app+loo_in+loo_gain`, `calib_static_gain.py`, `loo_report.py` (tables), results in `tools/data/llama32_1b/ppl/q66_loo300/` (not tracked).
 
 | Row | Removed variant | Perplexity | vs R0 (%) | vs R1 (%) | +-SE (%) | Significant |
 |---|---|---|---|---|---|---|
-| R1 | frozen design | 23.321 | +2.08 | 0 | | |
-| 1a | mantissa fit: one linear segment instead of two in the ln unit (softmax) | 23.314 | +2.05 | -0.03 | 0.17 | no |
-| 2a | rounded shifts: floor at all four sites | 23.302 | +2.00 | -0.08 | 0.16 | no |
-| 3b | row gain: one static exponent per layer (5th percentile over calibration windows; the median reads +1.54 +- 0.19%, see below) | 23.311 | +2.03 | -0.04 | 0.16 | no |
-| 4a | 12-bit codes: RMSNorm output 8 bit (Q4.4) | 24.039 | +5.22 | +3.08 | 0.19 | yes |
-| 4b | 12-bit codes: SwiGLU output 8 bit | 23.770 | +4.04 | +1.92 | 0.16 | yes |
-| 4c | 12-bit codes: both | 24.488 | +7.19 | +5.00 | 0.21 | yes |
-| 5b | 12-bit silu: 8-bit silu | 24.342 | +6.55 | +4.38 | 0.22 | yes |
-| 6 | reciprocal-sqrt unit: ideal ln/exp route, 4 fractional bits (`rlnf4`) | 23.460 | +2.69 | +0.60 | 0.17 | yes |
-| 7 | masked-tile skip off | 23.360 | +2.25 | +0.17 | 0.13 | no |
-| R2 | all of the above removed together | 35.994 | +57.55 | +54.34 | 0.61 | yes |
+| R1 | frozen design | 23.256 | +1.80 | 0 | | |
+| 1a | mantissa fit: one linear segment instead of two in the ln unit (softmax) | 23.380 | +2.34 | +0.53 | 0.16 | yes |
+| 2a | rounded shifts: floor at all four sites | 23.301 | +1.99 | +0.19 | 0.16 | no |
+| 3b | row gain: one static exponent per layer (5th percentile over calibration windows; the median reads +1.61 +- 0.19%, see below) | 23.289 | +1.94 | +0.14 | 0.15 | no |
+| 4a | 12-bit codes: RMSNorm output 8 bit (Q4.4) | 24.039 | +5.22 | +3.37 | 0.19 | yes |
+| 4b | 12-bit codes: SwiGLU output 8 bit | 23.645 | +3.50 | +1.67 | 0.17 | yes |
+| 4c | 12-bit codes: both | 24.488 | +7.19 | +5.30 | 0.21 | yes |
+| 5b | 12-bit silu: 8-bit silu | 24.323 | +6.47 | +4.59 | 0.20 | yes |
+| 6 | reciprocal-sqrt unit: ideal ln/exp route, 4 fractional bits (`rlnf4`) | 23.420 | +2.51 | +0.71 | 0.17 | yes |
+| 7 | masked-tile skip off | 23.308 | +2.02 | +0.22 | 0.13 | no |
+| R2 | all of the above removed together | 35.994 | +57.55 | +54.77 | 0.58 | yes |
 
 Appendix rows:
 
 | Row | Variant | Perplexity | vs R1 (%) | +-SE (%) | Significant |
 |---|---|---|---|---|---|
-| 2b | mean shift floor (RMSNorm) | 23.335 | +0.06 | 0.15 | no |
-| 2c | RMSNorm apply floor | 23.232 | -0.38 | 0.15 | yes (floor is better) |
-| 2d | silu floor | 23.315 | -0.02 | 0.14 | no |
-| 2e | SwiGLU apply floor | 23.299 | -0.09 | 0.14 | no |
-| 5a | wide silu (no truncation), sufficiency check | 23.297 | -0.10 | 0.13 | no |
+| 2b | mean shift floor (RMSNorm) | 23.273 | +0.07 | 0.15 | no |
+| 2c | RMSNorm apply floor | 23.275 | +0.08 | 0.15 | no |
+| 2d | silu floor | 23.263 | +0.03 | 0.13 | no |
+| 2e | SwiGLU apply floor | 23.237 | -0.08 | 0.14 | no |
+| 5a | wide silu (no truncation), sufficiency check | 23.257 | +0.00 | 0.13 | no |
 
-Definitions. 1a: `ln_segments=1` only (`tables_hw_ln_segments1.npz`): of the tables only the softmax `ln16` changes (17% of its entries, by at most one Q4.4 LSB); `rsq_unit` does not use the fitted logarithm, so RMSNorm is unaffected.
+Definitions. 1a: `ln_segments=1` softmax table only (`--alt seg1=tables_hw_ln_segments1.npz`; only its `ln16` is used, the knobs stay those of the frozen design): 17% of the entries change, by at most one Q4.4 LSB; `rsq_unit` does not use the fitted logarithm, so RMSNorm is unaffected.
 2: round-half-up replaced by floor in the RMSNorm mean shift, the RMSNorm apply shift, the silu `(x * sigma + 2) >> 2` and the SwiGLU apply shift. 3b: the gain exponent of every row of a layer is a low percentile
 (floored) of the dynamic exponent over 100 calibration windows (windows 300 to 399 of the WikiText-2 test split, the evaluation set is windows 0 to 299, so they do not overlap; both come from the test split because the
-train split is not in the tree); it ranges from 2 to 5 over the layers for the 5th percentile. The percentile is a design choice, so three were run (next table) and the smallest cost is the one reported, the conservative contribution of the dynamic gain. 4: `rms_out_frac=4, rms_out_bits=8` and `sw_out_bits=8`. 5b: `sw_scratch_bits=8` (12 in the frozen design); 5a: no truncation.
+train split is not in the tree). The percentile is a design choice, so three were run (next table) and the smallest cost is the one reported, the conservative contribution of the dynamic gain. 4: `rms_out_frac=4, rms_out_bits=8` and `sw_out_bits=8`. 5b: `sw_scratch_bits=8` (12 in the frozen design); 5a: no truncation.
 6: the ideal ln/exp route (`rlnf4`: exact ln and exp, the log-domain value kept at 4 fractional bits, 12-bit output), so it is an optimistic version of what the shared ln / exp unit could do; the real route
 can only be worse, and the contribution of the reciprocal-sqrt unit is at least this row. 7: `sm_tile_skip=False`.
 
-Row 3b against the calibration percentile (same 300 windows, paired SE against R1; the static exponents per layer are in `static_{med,p5,min}.npy`):
+Row 3b against the calibration percentile (same 300 windows, paired SE against R1; static exponents in `tools/data/llama32_1b/static_q66/`):
 
 | Static exponent | Perplexity | vs R1 (%) | +-SE (%) | Significant |
 |---|---|---|---|---|
-| median | 23.679 | +1.54 | 0.19 | yes |
-| 5th percentile | 23.311 | -0.04 | 0.16 | no |
-| per-layer minimum | 23.366 | +0.20 | 0.14 | no |
+| median | 23.631 | +1.61 | 0.19 | yes |
+| 5th percentile | 23.289 | +0.14 | 0.15 | no |
+| per-layer minimum | 23.303 | +0.20 | 0.14 | no |
 
-The +1.54% of the median was partly a choice of percentile: a low percentile saturates rarely and costs resolution that this model does not need. The dynamic row gain is therefore not measurable in perplexity against a
+The median saturates the rows whose own exponent is below it; a low percentile saturates rarely and costs resolution that this model does not need. The dynamic row gain is therefore not measurable in perplexity against a
 well-chosen static exponent on this model and these windows. What it buys is not needing the calibration: the exponent here comes from windows of the same text distribution as the evaluation, and a static exponent
-calibrated on other data, or a model with heavier tails, saturates rows (the operator-level study above: a static gain is worse than none at the median). The leave-one-in row "+ 3b dynamic row gain" below uses the median calibration of R2.
+calibrated on other data, or a model with heavier tails, saturates rows (the operator-level study above: a static gain is worse than none at the median).
 
 Reading the table:
-- Not measurable at this sample: the dynamic row gain against a static per-layer exponent chosen at the 5th percentile (-0.04 +- 0.16%; the median exponent reads +1.54 +- 0.19% because rows below it saturate, the minimum +0.20 +- 0.14% because of the lost resolution), the mantissa fit (-0.03 +- 0.17%), the rounded shifts (-0.08 +- 0.16%) and the sufficiency of the 12-bit silu (5a, -0.10 +- 0.13%: 12 bits lose nothing against wide). Their contribution is
-  not in the perplexity of the frozen design. The sample resolves about 0.3% (twice the error).
-- Clear contributions: the 12-bit codes (+5.00% for both, RMSNorm +3.08% and SwiGLU +1.92%), the 12-bit silu against 8 bit (+4.38%), the reciprocal-sqrt unit against the ideal ln/exp route (+0.60% or more).
-- The rounding in the RMSNorm apply does not help here: flooring it reads -0.38 +- 0.15% (2.5 errors, one of twelve comparisons, so weak evidence for a benefit of flooring and none for a benefit of rounding). At the
-  operator level (`rms_round_check.py`, random heavy-tailed rows of 2048 codes) rounding lowers the RMS error of the Q5.7 code from 0.77 to 0.62 LSB (-20%, not a halving) and removes a floor bias of -0.43 LSB; the
-  inverse-rms register itself is 0.27% low on average. The gain from rounding is invisible in perplexity at 12 bits.
-- The masked-tile skip does not matter at 256 tokens (+0.17 +- 0.13%) and matters a lot at long context: on 4 windows of 2048 tokens (8,184 scored tokens) the frozen design reads 15.413 (+2.01% against 15.108) and
-  without the skip 19.679 (+30.25%); the per-window nll change is +0.246, +0.196, +0.255 and +0.281, all four in the same direction. Without it every tile whose valid keys are all clipped at -128 contributes `exp(-8)` instead of
+- Not measurable at this sample: the dynamic row gain against a static exponent at the 5th percentile (+0.14 +- 0.15%), the rounded shifts (+0.19 +- 0.16%), the tile skip at 256 tokens (+0.22 +- 0.13%) and the sufficiency of the 12-bit silu (5a, +0.00 +- 0.13%: 12 bits lose nothing against wide). The sample resolves about 0.3% (twice the error).
+- Clear contributions: the 12-bit codes (+5.30% for both, RMSNorm +3.37% and SwiGLU +1.67%), the 12-bit silu against 8 bit (+4.59%), the reciprocal-sqrt unit against the ideal ln/exp route (+0.71% or more), and the two-segment mantissa fit (+0.53 +- 0.16%).
+- The mantissa fit is borderline: the same row read -0.03 +- 0.17% in the Q5.7 round of this study (the softmax table is the same; only R1 differs). A swing of about 3 errors between two rounds shows how weak a single 2-error call is; treat its contribution as between zero and about 0.5%.
+- Rounding at the individual sites is invisible in perplexity at 12 bits (2b to 2e within +-0.1%). At the operator level (`rms_round_check.py`, random heavy-tailed rows of 2048 codes; measured on the Q5.7 code) rounding lowers the RMS error of the RMSNorm code by 20% and removes a floor bias of -0.43 LSB.
+- The masked-tile skip does not matter at 256 tokens and matters a lot at long context: on 4 windows of 2048 tokens (8,184 scored tokens) the frozen design reads +2.07 +- 0.39% against R0 (15.108) and without the skip +30.01 +- 1.95%. Without it every tile whose valid keys are all clipped at -128 contributes `exp(-8)` instead of
   about 0, and the number of such tiles grows with the context.
 
-Interaction. R2 is +54.34% against R1, 5.4 times the sum of the single removals (+10.0%: 1a, 2a, 3b at the 5th percentile, 4c, 5b, 6, 7; 4.7 times +11.57% with the median 3b), well above the 1.5 threshold, so the parts are not additive. The leave-one-in rows (R2 with one part restored,
+Interaction. R2 is +54.77% against R1, 4.7 times the sum of the single removals (+11.68%: 1a, 2a, 3b at the 5th percentile, 4c, 5b, 6, 7), well above the 1.5 threshold, so the parts are not additive. The leave-one-in rows (R2 with one part restored,
 the static gain recalibrated where the code width changes) show where the interaction is:
 
 | Row | Perplexity | vs R1 (%) | gain over R2 (%) | +-SE (%) |
 |---|---|---|---|---|
-| R2 all parts removed | 35.994 | +54.34 | 0 | |
-| + 1a mantissa fit | 34.665 | +48.64 | -3.69 | 0.24 |
-| + 2a rounded shifts | 27.102 | +16.21 | -24.70 | 0.56 |
-| + 3b dynamic row gain | 35.059 | +50.33 | -2.60 | 0.32 |
-| + 4 12-bit codes | 30.196 | +29.48 | -16.11 | 0.32 |
-| + 5b 12-bit silu | 28.271 | +21.22 | -21.46 | 0.50 |
-| + 6 reciprocal-sqrt unit | 35.224 | +51.04 | -2.14 | 0.25 |
-| + 7 tile skip | 34.589 | +48.32 | -3.90 | 0.23 |
+| R2 all parts removed | 35.994 | +54.77 | 0 | |
+| + 1a mantissa fit | 34.665 | +49.05 | -3.69 | 0.24 |
+| + 2a rounded shifts | 27.102 | +16.54 | -24.70 | 0.56 |
+| + 3b dynamic row gain | 35.059 | +50.75 | -2.60 | 0.32 |
+| + 4 12-bit codes | 30.147 | +29.63 | -16.24 | 0.34 |
+| + 5b 12-bit silu | 28.271 | +21.56 | -21.46 | 0.50 |
+| + 6 reciprocal-sqrt unit | 35.224 | +51.46 | -2.14 | 0.25 |
+| + 7 tile skip | 34.589 | +48.73 | -3.90 | 0.23 |
 
-Rounded shifts and wide codes are complements: with 12-bit codes and a 12-bit silu the floor bias is under a tenth of a code step and costs nothing (2a: -0.08%), but with 8-bit codes and an 8-bit silu the same floors
-are worth 24.7% (restoring them is the largest single gain from R2). So the leave-one-out cost of the rounded shifts (zero) understates what they protect; the thesis table should give both views.
-Caveats: R2 is a design nobody would build, the interaction rows were run once, and in the leave-one-in rows the restored static gain for the 12-bit row is the one calibrated under the frozen knobs.
+Rounded shifts and wide codes are complements: with 12-bit codes and a 12-bit silu the floor bias is under a tenth of a code step and costs little (2a: +0.19%), but with 8-bit codes and an 8-bit silu the same floors
+are worth 24.7% (restoring them is the largest single gain from R2). So the leave-one-out cost of the rounded shifts understates what they protect; the thesis table should give both views.
+Caveats: R2 is a design nobody would build (it does not depend on the output code: its RMSNorm code is forced to Q4.4), the interaction rows were run once, and in the leave-one-in rows the restored static gain for the 12-bit row is the one calibrated under the frozen knobs.
 
 ### End-to-end check (firmware on the host model)
+
+Run with the Q5.7 code (the check is of the chain, not of the code; with Q6.6 the 1B host build was rechecked on 2 windows, see the validation section).
 
 The Llama firmware (`tr_tensor_lib`, 12-bit result codes read as sign-extended halfwords) compiled for the host with `-DTR_HOST_MODEL` (`host/tr_host_model.cpp`, golden models of `tr_math_model.hpp`) was run on the 36 windows of 256 tokens (254 scored tokens each, 9,144 in all; one `qrun` job per window, `ppl_host_worker.sh`) and compared per token with `fw_torch` (`tables_hw.npz`, whole path, on the GPU).
 
@@ -329,14 +328,15 @@ Maximum per-token difference in nll over all 36 windows: 2.1e-13 (floating-point
 
 Long context: 4 windows of 2048 tokens (8,184 scored tokens, baseline perplexity 15.108) give 15.413 (+2.01%) on both the `fw_torch` integer model and the host build, with a maximum per-token difference of 1.9e-13. The firmware's attention scratch (`TR_ATTN_MAX_SEQ`) is 1024 positions; the long windows use a host build with `make BUILD=build_long EXTRA=-DTR_ATTN_MAX_SEQ=2112` (about 2.5 hours per window on one cluster slot, `ppl_host_worker.sh` with `LLAMA_HOST`). The platform firmware itself is limited to 1024 positions unless that scratch (about 7 KB per 1024) is enlarged.
 
-## Validation on Llama-3.2-3B and Llama-3.1-8B (Q5.7 version; the Q6.6 rerun is in "Q6.6 output code" below)
+## Validation on Llama-3.2-3B and Llama-3.1-8B
 
-The frozen design (`vpu_ops.HW`, `tables_hw.npz`) on two larger W8A8 checkpoints of the same recipe, with no change of any table, knob or rule: the only per-model inputs are the checkpoint, the static attention scales and the BOS K/V entries.
+The frozen design (`vpu_ops.HW`, `tables_hw.npz`, Q6.6 RMSNorm code) on two larger W8A8 checkpoints of the same recipe, with no change of any table, knob or rule: the only per-model inputs are the checkpoint, the static attention scales and the BOS K/V entries.
+The first round of this validation (Q5.7 RMSNorm code) found the 8B RMSNorm cost; the diagnosis and the change it led to follow the tables.
 
 Setup:
 - Checkpoints (RedHat AI, SmoothQuant + GPTQ, int8 weights per output channel, dynamic per-token int8 activations, `lm_head` not quantized): `RedHatAI/Llama-3.2-3B-Instruct-quantized.w8a8` at revision `505dad2e5ceed6c787249c634a05f2d6cf8ad9e4`, and `RedHatAI/Meta-Llama-3.1-8B-Instruct-quantized.w8a8` at `024e24cbe4153670f747383ea3265d0fb197c727` (files verified against the SHA-256 of the hub). The 1B numbers are those of the checkpoint used throughout this document; its revision was not recorded.
 - Dimensions: 3B hidden 3072 (not a power of two), ffn 8192, 28 layers, 24 heads / 8 KV heads, head dim 128, tied head; 8B hidden 4096, ffn 14336, 32 layers, 32 / 8 heads, head dim 128, untied head (quantized per row like the tied one), RoPE factor 8. The image is made by `tools/scripts/llama_scale/export_image.py` from the checkpoint's `config.json`; it reproduces the 1B image byte for byte.
-- Calibration: `calib_scales.py`, per-head `1.25 * max|.| / 127` of the post-RoPE q, k, v over 32 windows of 256 tokens (test-split windows 300..331, the evaluation set is windows 0..299) through the model's own all-exact dataflow, and the BOS K/V from the exact float path (no BOS code clipped; max |code| 75 (8B) and 64 (3B)). The 1B scales come from the short prompts of `gather_activations.py`, not from windows.
+- Calibration: `calib_scales.py`, per-head `1.25 * max|.| / 127` of the post-RoPE q, k, v over 32 windows of 256 tokens (test-split windows 300..331, the evaluation set is windows 0..299) through the model's own all-exact dataflow, and the BOS K/V from the exact float path (no BOS code clipped; max |code| 75 (8B) and 64 (3B)). The 1B scales come from the short prompts of `gather_activations.py`, not from windows. The calibration does not depend on the RMSNorm code.
 - Protocol: the same 300 windows of 256 tokens (76,200 scored tokens; the three tokenizers give identical ids on the whole test text, the 3B file only needs its `truncation` entry removed) and 4 windows of 2048 tokens, each model against its own R0 (all-exact firmware dataflow with float attention, W8A8 weights). Paired standard error over windows. The 8B does not fit the 8 GB card, so `fw_torch.Model(stream=True)` runs layer-major with one layer on the device at a time and the head in vocabulary blocks (checked bit-identical to the resident model on 1B).
 
 Per-operator and whole-path rows, change in perplexity against each model's R0 (+- paired SE):
@@ -344,40 +344,41 @@ Per-operator and whole-path rows, change in perplexity against each model's R0 (
 | Row | Llama-3.2-1B | Llama-3.2-3B | Llama-3.1-8B |
 |---|---|---|---|
 | R0 perplexity | 22.846 | 16.832 | 11.332 |
-| RMSNorm alone | +0.55 +- 0.11 | +1.36 +- 0.10 | +3.08 +- 0.16 |
+| RMSNorm alone | +0.37 +- 0.11 | +0.63 +- 0.09 | +1.65 +- 0.13 |
 | SwiGLU alone | +0.96 +- 0.12 | +0.63 +- 0.09 | +0.80 +- 0.10 |
 | softmax attention alone | +0.22 +- 0.10 | +0.28 +- 0.08 | +0.04 +- 0.09 (not significant) |
-| RMSNorm + SwiGLU (float attention) | +1.63 +- 0.13 | +1.86 +- 0.10 | +4.07 +- 0.16 |
-| RMSNorm + attention | +0.89 +- 0.12 | +1.66 +- 0.10 | +3.37 +- 0.15 |
+| RMSNorm + SwiGLU (float attention) | +1.25 +- 0.13 | +1.39 +- 0.10 | +1.99 +- 0.14 |
+| RMSNorm + attention | +0.78 +- 0.12 | +0.95 +- 0.09 | +1.61 +- 0.13 |
 | SwiGLU + attention | +1.45 +- 0.12 | +0.86 +- 0.10 | +0.85 +- 0.11 |
-| **whole path** | **+2.08 +- 0.14** | **+2.15 +- 0.12** | **+4.28 +- 0.16** |
+| **whole path** | **+1.80 +- 0.13** | **+1.61 +- 0.12** | **+2.44 +- 0.14** |
 
-(%, 300 windows of 256 tokens; `scale_report.py`. The 1B column is a rerun of the same rows on the 300 windows, the older 36-window values elsewhere in this document are not comparable.)
+(%, 300 windows of 256 tokens; `scale_report.py`, results in `tools/data/<model>/ppl/q66_<size>_300/`. The older 36-window values elsewhere in this document are not comparable.)
 
 Long context, 4 windows of 2048 tokens (8,184 scored tokens), change against R0:
 
 | | R0 perplexity | frozen design | masked-tile skip off |
 |---|---|---|---|
-| Llama-3.2-1B | 15.108 | +2.01% | +30.25% |
-| Llama-3.2-3B | 11.625 | +1.91 +- 0.30% | +72.91 +- 2.13% |
-| Llama-3.1-8B | 8.422 | +3.71 +- 0.19% | +66.32 +- 4.40% |
+| Llama-3.2-1B | 15.108 | +2.07 +- 0.39% | +30.01 +- 1.95% |
+| Llama-3.2-3B | 11.625 | +1.60 +- 0.54% | +70.33 +- 2.36% |
+| Llama-3.1-8B | 8.422 | +2.38 +- 0.38% | +62.46 +- 3.68% |
 
 Reading:
-- The 3B reproduces the 1B (+2.15% against +2.08%) and the 8B costs twice as much (+4.28%). No per-model tuning was done, so this is the price of the frozen design on a model it was not designed on.
-- The RMSNorm accounts for the growth: alone +0.55%, +1.36%, +3.08% for 1B, 3B, 8B, while the SwiGLU is flat (+0.96, +0.63, +0.80%) and the softmax stays under 0.3%. On the 8B the cost sits at the pre-MLP norm: hardware RMSNorm at `ln1` only +0.34 +- 0.10%, at `ln2` only +2.11 +- 0.13%, at the final norm only +0.23 +- 0.03% (300 windows). The cause is the output code range, see the diagnosis below.
-- The masked-tile skip is essential at every size (+66 to +73% without it at 2048 tokens), the 1B result is not a fluke of that model.
-- The effects add up roughly linearly here (3B: 1.36 + 0.63 + 0.28 = 2.27 against 2.15; 8B: 3.08 + 0.80 + 0.04 = 3.92 against 4.28), unlike the 8-bit variants of the 1B study.
+- All three models are inside the +3% target of the ROADMAP, at 256 and at 2048 tokens. No per-model tuning was done.
+- The 8B is still the highest: its RMSNorm alone costs +1.65% against +0.37% (1B) and +0.63% (3B); SwiGLU is flat (+0.96, +0.63, +0.80%) and the softmax stays under 0.3%. The remaining 8B RMSNorm cost is not clipping (Q6.6 clips at 32 x rms, the largest ratio seen is 50 but few rows exceed 32); it is the 12-bit resolution or the reciprocal-sqrt register, not isolated.
+- The masked-tile skip is essential at every size (+30 to +70% without it at 2048 tokens).
+- The effects add up roughly linearly (3B: 0.63 + 0.63 + 0.28 = 1.54 against 1.61; 8B: 1.65 + 0.80 + 0.04 = 2.49 against 2.44).
 
-Firmware check at hidden 3072 (the first run of the non-power-of-two RMSNorm correction on a real model): the 3B image on the host build of the firmware (`llama_host`, `-DTR_HOST_MODEL`) against `fw_torch` on windows 0 to 3 of 256 tokens (254 scored tokens each): maximum per-token difference in nll 6.0e-14, mean nll 2.4792, 2.5594, 3.1093, 2.9414 identical to 1e-15. The 8B was not run on the host build (about 2 hours per window at the 3B speed of 11 s per position, scaled by size) and 2048 tokens were not run on the 3B firmware.
+Firmware checks: at hidden 3072 (the first run of the non-power-of-two RMSNorm correction on a real model), the 3B image on the host build of the firmware (`llama_host`, `-DTR_HOST_MODEL`) against `fw_torch` on windows 0 to 3 of 256 tokens: maximum per-token difference in nll 6.0e-14 (run with the Q5.7 code; the correction does not depend on it). With the Q6.6 code, the 1B host build against `fw_torch` on windows 0 and 1: maximum difference 7.5e-14. The 8B was not run on the host build (about 2 hours per window).
 
 Caveats:
 - No fp16 reference for 3B and 8B (the original checkpoints are gated); the baseline is each model's own W8A8 dataflow. Published fp16 numbers on WikiText-2 are not comparable to these 256-token windows.
 - R0 contains float32 attention and is not bit-reproducible across devices (CPU against GPU changes individual token losses, the mean nll by about 5e-4 on two windows); the hardware path is integer and is bit-exact. Rows of one model were all run on the same GPU.
 - The calibration windows are from the test split (non-overlapping with the evaluation windows); the 1B scales were made differently, from prompts.
 - The 2048-token rows are 4 windows; the paired SE is large for the tile-skip-off rows.
-- The 8B RMSNorm growth is explained by the output code range (diagnosis below); the wider code was evaluated but is not part of the frozen design yet.
 
-### Diagnosis of the 8B RMSNorm cost
+### Diagnosis of the 8B RMSNorm cost (first round, Q5.7 code)
+
+In the first round the 12-bit RMSNorm code was Q5.7 (+-16 x rms) and the whole path cost +2.08% (1B), +2.15% (3B) and +4.28% (8B), with RMSNorm alone at +0.55, +1.36 and +3.08% (8B per site: ln1 +0.34, ln2 +2.11, final norm +0.23%). This section finds the cause.
 
 **Probe** (20 windows, R0 path): fraction of norm-input rows whose largest element exceeds 15.99 x rms, the clip of the 12-bit Q5.7 output code (+-16 before gamma). Mean over layers, ln1 / ln2: 1B 0.08 / 0.24, 3B 0.23 / 0.29, 8B 0.62 / 0.69 (largest ratio seen 30.8, 39.4, 50.5; bound sqrt(hidden) = 64 for hidden 4096). It follows the RMSNorm-alone cost (+0.55, +1.36, +3.08%). On the 8B the ln2 fraction is 0.84 to 0.95 in layers 24 to 31.
 
@@ -385,7 +386,7 @@ Caveats:
 
 **Wider output code** (`rms_out_frac` 6 = Q6.6 clips at +-32, 5 = Q7.5 at +-64; same 12 bits, same tables), change in perplexity vs each model's own R0, 300 windows, paired SE about 0.1 to 0.17:
 
-| Model | RMSNorm alone Q5.7 (frozen) | Q6.6 | Q7.5 | Whole path Q5.7 | Q6.6 | Q7.5 |
+| Model | RMSNorm alone Q5.7 (first round) | Q6.6 | Q7.5 | Whole path Q5.7 | Q6.6 | Q7.5 |
 |---|---|---|---|---|---|---|
 | 8B | +3.12 | +1.68 | +1.36 | +4.32 | +2.47 | +2.28 |
 | 3B | +1.38 | +0.64 | +0.77 | +2.17 | +1.63 | +1.50 |
@@ -393,124 +394,22 @@ Caveats:
 
 (The 8B R0 baseline differs by about 0.04 points from the main table, the float32 attention again.) Q6.6 helps all three and costs resolution only at the small end; Q7.5 gains a little more on 8B, loses on 3B and on the 1B whole path. Q6.6 is the candidate. The remaining 8B cost of RMSNorm (+1.7%) is not clipping at +-32 for most rows, so part of it is the 12-bit resolution or the reciprocal-sqrt register; not isolated.
 
-**Hardware and firmware support.** The output position is a constant everywhere, no table or datapath change:
-- RTL: `vecmul_out_cast` parameter `RMS_SHIFT` (rtl_soc/mult_engines/vecmul_out_cast.sv), default 5 (= FRAC_W + INV_BITS + 4 - 7); Q6.6 is `RMS_SHIFT = 6`. The instance in `tr_nonlinear_vpu` uses the default, so it is a one-line change (a constant shifter: no area or timing change expected, to be confirmed by synthesis). The 12-bit saturation is unchanged.
-- C++ model: `RMS2_OUT_FRAC` in `emulation/tr_math_model.hpp` (7 to 6); the host model and the firmware use it through `rms2_apply_tile`.
-- Firmware: the decode factor `0.0078125f` (1/128) in `_rms` of `tr_llama.c`, and the comments in `tr_tensor.h` / `tr_llama.c`.
-- Python golden: `rms_out_frac` in `vpu_ops.HW`; the testgen vectors (`gen_llama_rmsnorm.py`) follow it.
-Done afterwards: see the next section (all edits made and re-validated).
+**The change.** The 12-bit RMSNorm output code is now Q6.6 (range +-32 x rms). Q6.6 helps all three models, Q7.5 gains a little more on the 8B but loses on the 3B and on the 1B whole path. The output position is a constant everywhere, no table or datapath change:
+- RTL (`tr-vpu_rtl` `353d5e4`): `vecmul_out_cast` parameter `RMS_SHIFT` 5 to 6 (= FRAC_W + INV_BITS + 4 - 6); the standalone `tr_rmsnorm` and the divider-based `ibert_rmsnorm` baseline moved to Q6.6 too, so the operator comparison stays at equal precision. Synthesis: no area or timing change (`synthesis-results.md`).
+- C++ model: `RMS2_OUT_FRAC` 6 in `emulation/tr_math_model.hpp` (the divider baseline has its own `IBERT_RMSNORM_OUT_FRAC`).
+- Firmware: decode factor 1/64 in `_rms` of `tr_llama.c`.
+- Python golden: `rms_out_frac=6` in `vpu_ops.HW`; `tables_hw.npz` regenerated (only the knob differs); the test vectors regenerated.
+Checks: all 14 Xcelium regressions bit-exact, the 8 host firmware tests, and the 1B host firmware against `fw_torch` (above). All perplexity tables in this document that describe the frozen design use the Q6.6 code; the static-gain calibrations were redone with it.
 
-Reproducing (from the repository root): `export_image.py export --ckpt <dir> --out <fw>`, `calib_scales.py --fw <fw> --tables tools/data/llama32_1b/golden/tables_hw.npz --windows tools/data/llama32_1b/ppl/windows_cal100.npy --n 32 --out scales.npz [--stream]`, `export_image.py patch --out <fw> --scales scales.npz`, `ablate_ppl.py --variants core [--stream]` on `windows_300.npy` and `--variants skip2048` on `windows_2048.npy`, then `scale_report.py`. Diagnosis: `probe_rms.py <fw> <tables> <windows> <n> <out.json> [device] [--stream]`, `ablate_ppl.py --variants ln2layers|ln1layers|rmsrange`. Image hashes (SHA-256 of `model.bin`): 3B `5a78ea37...5198` (server and PC identical), 8B `4440332c...8bf5` (PC). Data: `tools/data/llama32_3b/`, `tools/data/llama31_8b/` (`ppl/`, `scales.npz`), 1B rows in `tools/data/llama32_1b/ppl/scale_300/`.
-
-### Q6.6 output code: the frozen design after the change
-
-The diagnosis above led to one change of the frozen design: the 12-bit RMSNorm output code is Q6.6 (range +-32 x rms) instead of Q5.7 (+-16 x rms). RTL: `RMS_SHIFT` 5 to 6 in `vecmul_out_cast` (and in the standalone `tr_rmsnorm`; the divider-based `ibert_rmsnorm` baseline moved to Q6.6 too so the comparison stays at equal precision); C++ model `RMS2_OUT_FRAC`; firmware decode factor 1/64; `vpu_ops.HW` `rms_out_frac=6`; `tables_hw.npz` regenerated (only the knob differs; the previous file is kept as `tables_hw_q57.npz`). Checks: all 14 Xcelium blocks bit-exact (RTL `353d5e4` in `tr-vpu_rtl`), the 8 host firmware tests, and the 1B host firmware against `fw_torch` on 2 windows (max nll difference 7e-14). The 3B 3072 firmware check and the 8B were not rerun on the host build. The tables above (leave-one-out, validation, 2048) were measured with Q5.7 and are superseded by the ones below; the static-gain calibrations were redone with the new tables.
-
-Same protocol as the validation section (300 windows of 256 tokens, each model's own R0, paired SE), frozen design with Q6.6:
-
-1B: 300 windows of 256 tokens, 76200 scored tokens, R0 perplexity 22.846. Windows 0..299 of the WikiText-2 test split.
-
-| Row | Perplexity | vs R0 (%) | +-SE (%) | Significant |
-|---|---|---|---|---|
-| R0 all exact (W8A8 dataflow, float attention) | 22.846 | +0.00 | 0.00 | no |
-| RMSNorm alone | 22.931 | +0.37 | 0.11 | yes |
-| SwiGLU alone | 23.066 | +0.96 | 0.12 | yes |
-| softmax attention alone | 22.896 | +0.22 | 0.10 | yes |
-| RMSNorm + SwiGLU (float attention) | 23.133 | +1.25 | 0.13 | yes |
-| RMSNorm + attention | 23.024 | +0.78 | 0.12 | yes |
-| SwiGLU + attention | 23.177 | +1.45 | 0.12 | yes |
-| whole path (frozen design) | 23.256 | +1.80 | 0.13 | yes |
-
-3B: 300 windows of 256 tokens, 76200 scored tokens, R0 perplexity 16.832. Windows 0..299 of the WikiText-2 test split.
-
-| Row | Perplexity | vs R0 (%) | +-SE (%) | Significant |
-|---|---|---|---|---|
-| R0 all exact (W8A8 dataflow, float attention) | 16.832 | +0.00 | 0.00 | no |
-| RMSNorm alone | 16.937 | +0.63 | 0.09 | yes |
-| SwiGLU alone | 16.938 | +0.63 | 0.09 | yes |
-| softmax attention alone | 16.878 | +0.28 | 0.08 | yes |
-| RMSNorm + SwiGLU (float attention) | 17.066 | +1.39 | 0.10 | yes |
-| RMSNorm + attention | 16.992 | +0.95 | 0.09 | yes |
-| SwiGLU + attention | 16.977 | +0.86 | 0.10 | yes |
-| whole path (frozen design) | 17.102 | +1.61 | 0.12 | yes |
-
-8B: 300 windows of 256 tokens, 76200 scored tokens, R0 perplexity 11.332. Windows 0..299 of the WikiText-2 test split.
-
-| Row | Perplexity | vs R0 (%) | +-SE (%) | Significant |
-|---|---|---|---|---|
-| R0 all exact (W8A8 dataflow, float attention) | 11.332 | +0.00 | 0.00 | no |
-| RMSNorm alone | 11.519 | +1.65 | 0.13 | yes |
-| SwiGLU alone | 11.422 | +0.80 | 0.10 | yes |
-| softmax attention alone | 11.337 | +0.04 | 0.09 | no |
-| RMSNorm + SwiGLU (float attention) | 11.558 | +1.99 | 0.14 | yes |
-| RMSNorm + attention | 11.514 | +1.61 | 0.13 | yes |
-| SwiGLU + attention | 11.428 | +0.85 | 0.11 | yes |
-| whole path (frozen design) | 11.609 | +2.44 | 0.14 | yes |
-
-
-Against Q5.7 (whole path): 1B +2.08 to +1.80%, 3B +2.15 to +1.61%, 8B +4.28 to +2.44%. RMSNorm alone: 1B +0.55 to +0.37%, 3B +1.36 to +0.63%, 8B +3.08 to +1.65%; SwiGLU and softmax are unchanged. All three models are now inside the +3% target of the ROADMAP; the 8B is still the highest (RMSNorm alone +1.65%, the rest is 12-bit resolution or the reciprocal-sqrt register, not isolated). 2048-token windows (4 windows, 8,184 scored tokens): frozen design 1B +2.07 +- 0.39%, 3B +1.60 +- 0.54%, 8B +2.38 +- 0.38% (Q5.7: +2.01, +1.91, +3.71%); tile skip off 1B +30.0%, 3B +70.3%, 8B +62.5%.
-
-Leave-one-out on the 1B with Q6.6 (same protocol as the section above; the static gains of rows 3b were recalibrated):
-
-Windows: 300 of 256 tokens, 76200 scored tokens. R0 (all exact) perplexity 22.846.
-
-Main table (one part removed per row, everything else as frozen):
-
-| Row | Perplexity | vs R0 (%) | vs R1 (%) | +-SE (%) | Significant |
-|---|---|---|---|---|---|
-| R1 frozen design (all parts on) | 23.256 | +1.80 | +0.00 | 0.00 | no |
-| 1a mantissa fit: 1 linear segment instead of 2 (softmax ln) | 23.380 | +2.34 | +0.53 | 0.16 | yes |
-| 2a rounded shifts: floor at all four sites | 23.301 | +1.99 | +0.19 | 0.16 | no |
-| 3b row gain: static per-layer exponent (median of calibration windows) | 23.631 | +3.44 | +1.61 | 0.19 | yes |
-| 4a 12-bit codes: RMSNorm output 8 bit (Q4.4) | 24.039 | +5.22 | +3.37 | 0.19 | yes |
-| 4b 12-bit codes: SwiGLU output 8 bit | 23.645 | +3.50 | +1.67 | 0.17 | yes |
-| 4c 12-bit codes: both 8 bit | 24.488 | +7.19 | +5.30 | 0.21 | yes |
-| 5b 12-bit silu: 8-bit silu | 24.323 | +6.47 | +4.59 | 0.20 | yes |
-| 6 reciprocal-sqrt unit: ideal ln/exp route, 4 fractional bits (`rlnf4`) | 23.420 | +2.51 | +0.71 | 0.17 | yes |
-| 7 masked-tile skip off | 23.308 | +2.02 | +0.22 | 0.13 | no |
-| R2 all of the above removed together (1a, 2a, 3b, 4a+4b, 5b, 6, 7) | 35.994 | +57.55 | +54.77 | 0.58 | yes |
-
-Row 3b against the calibration percentile (static gain; the smallest cost is the conservative contribution of the dynamic gain):
-
-| Row | Perplexity | vs R0 (%) | vs R1 (%) | +-SE (%) | Significant |
-|---|---|---|---|---|---|
-| R1 frozen design (dynamic gain) | 23.256 | +1.80 | +0.00 | 0.00 | no |
-| 3b static gain, median exponent | 23.631 | +3.44 | +1.61 | 0.19 | yes |
-| 3b static gain, 5th-percentile exponent | 23.289 | +1.94 | +0.14 | 0.15 | no |
-| 3b static gain, per-layer minimum exponent | 23.303 | +2.00 | +0.20 | 0.14 | no |
-
-Appendix rows (per-site rounding and the silu sufficiency check):
-
-| Row | Perplexity | vs R0 (%) | vs R1 (%) | +-SE (%) | Significant |
-|---|---|---|---|---|---|
-| 2b rounded shifts: mean shift floor (RMSNorm) | 23.273 | +1.87 | +0.07 | 0.15 | no |
-| 2c rounded shifts: RMSNorm apply floor | 23.275 | +1.88 | +0.08 | 0.15 | no |
-| 2d rounded shifts: silu floor | 23.263 | +1.82 | +0.03 | 0.13 | no |
-| 2e rounded shifts: SwiGLU apply floor | 23.237 | +1.71 | -0.08 | 0.14 | no |
-| 5a 12-bit silu: wide silu (no truncation), sufficiency check | 23.257 | +1.80 | +0.00 | 0.13 | no |
-
-Interaction: R2 vs R1 is +54.77%, the sum of the single removals (1a, 2a, 3b, 4c, 5b, 6, 7) is +13.15% (ratio 4.17).
-Leave-one-in (R2 with one part restored, everything else removed):
-
-| Row | Perplexity | vs R0 (%) | vs R1 (%) | gain over R2 (%) | +-SE (%) |
-|---|---|---|---|---|---|
-| R2 all parts removed | 35.994 | +57.55 | +54.77 | +0.00 | 0.00 |
-| R2 + 1a mantissa fit restored | 34.665 | +51.73 | +49.05 | -3.69 | 0.24 |
-| R2 + 2a rounded shifts restored | 27.102 | +18.63 | +16.54 | -24.70 | 0.56 |
-| R2 + 3b dynamic row gain restored | 35.059 | +53.46 | +50.75 | -2.60 | 0.32 |
-| R2 + 4 12-bit codes restored (static gain recalibrated) | 30.147 | +31.96 | +29.63 | -16.24 | 0.34 |
-| R2 + 5b 12-bit silu restored | 28.271 | +23.74 | +21.56 | -21.46 | 0.50 |
-| R2 + 6 reciprocal-sqrt unit restored | 35.224 | +54.18 | +51.46 | -2.14 | 0.25 |
-| R2 + 7 tile skip restored | 34.589 | +51.40 | +48.73 | -3.90 | 0.23 |
-
-
+Reproducing (from the repository root): `export_image.py export --ckpt <dir> --out <fw>`, `calib_scales.py --fw <fw> --tables tools/data/llama32_1b/golden/tables_hw.npz --windows tools/data/llama32_1b/ppl/windows_cal100.npy --n 32 --out scales.npz [--stream]`, `export_image.py patch --out <fw> --scales scales.npz`, `ablate_ppl.py --variants core [--stream]` on `windows_300.npy` and `--variants skip2048` on `windows_2048.npy`, then `scale_report.py`. Diagnosis: `probe_rms.py <fw> <tables> <windows> <n> <out.json> [device] [--stream]`, `ablate_ppl.py --variants ln2layers|ln1layers|rmsrange` (run with the Q5.7 tables, i.e. `tables_hw.npz` before commit `8205d34`; the `rmsrange` rows set the code width per row). Image hashes (SHA-256 of `model.bin`): 3B `5a78ea37...5198` (server and PC identical), 8B `4440332c...8bf5` (PC). Data: `tools/data/llama32_3b/`, `tools/data/llama31_8b/` (`ppl/`, `scales.npz`), 1B rows in `tools/data/llama32_1b/ppl/`.
 
 ## Evidence limits
 
-- 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu
-  flips between two tokens), so token matches there are noisy.
+- The operator-level study (first sections) used 4 short prompts and an 80-token attention check. The Einstein prompt is borderline (even exact silu
+  flips between two tokens), so token matches there are noisy. Perplexity on WikiText-2 windows replaced it for every later decision.
 - An early RMSNorm evaluation used layer 0's gamma for every layer, which made the int8 output clip look dominant;
   with each layer's gamma the clip is worth about 2 pt and the dynamic output shift is unnecessary. All numbers above
   use the corrected evaluation.
 - `RECOMMENDED` is about 0.005 below an earlier, more expensive bundle (0.9687 against 0.9741): the price of one
   shared ln unit and no dynamic RMSNorm shift.
+- Perplexity is on 256-token windows (300) and 2048-token windows (4) of the WikiText-2 test split, against each model's own W8A8 dataflow; there is no full-test-set run and no fp16 baseline for 3B and 8B.

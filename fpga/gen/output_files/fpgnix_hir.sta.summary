@@ -3,7 +3,7 @@ Timing Analyzer Summary
 ------------------------------------------------------------
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
-Slack : 1.597
+Slack : 1.596
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_mimic'
@@ -11,15 +11,15 @@ Slack : 1.701
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 2.978
+Slack : 4.118
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 4.059
+Slack : 4.327
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDSS'
-Slack : 6.662
+Slack : 6.661
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDSS'
@@ -27,7 +27,7 @@ Slack : 6.692
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDSS'
-Slack : 6.712
+Slack : 6.711
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDSS'
@@ -35,15 +35,15 @@ Slack : 6.749
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 7.311
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_ac_fall'
-Slack : 10.920
+Slack : 7.486
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 10.931
+Slack : 9.962
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_ac_fall'
+Slack : 10.919
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_ac_fall'
@@ -51,7 +51,7 @@ Slack : 10.950
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_ac_fall'
-Slack : 10.970
+Slack : 10.969
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_ac_fall'
@@ -59,7 +59,7 @@ Slack : 11.007
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDQSS'
-Slack : 11.276
+Slack : 11.275
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDQSS'
@@ -67,31 +67,31 @@ Slack : 11.306
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDQSS'
-Slack : 11.326
+Slack : 11.325
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDQSS'
 Slack : 11.363
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 13.407
+Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
+Slack : 13.174
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 13.911
+Type  : Slow 1200mV 100C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
+Slack : 13.834
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Setup 'tck'
-Slack : 35.186
+Slack : 37.044
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 0.324
+Slack : 0.331
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 0.336
+Slack : 0.349
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
@@ -99,19 +99,19 @@ Slack : 0.406
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 0.407
+Slack : 0.409
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'tck'
-Slack : 0.407
+Slack : 0.410
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 0.411
+Slack : 0.414
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 0.432
+Slack : 0.435
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
@@ -119,15 +119,15 @@ Slack : 1.041
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDQSS'
-Slack : 1.231
+Slack : 1.232
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDQSS'
-Slack : 1.272
+Slack : 1.271
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDQSS'
-Slack : 1.288
+Slack : 1.289
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDQSS'
@@ -143,7 +143,7 @@ Slack : 3.958
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_ac_fall'
-Slack : 3.999
+Slack : 3.997
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_ac_fall'
@@ -151,7 +151,7 @@ Slack : 4.015
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_ac_fall'
-Slack : 4.048
+Slack : 4.047
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDSS'
@@ -159,7 +159,7 @@ Slack : 6.506
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDSS'
-Slack : 6.547
+Slack : 6.545
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDSS'
@@ -167,63 +167,63 @@ Slack : 6.563
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDSS'
-Slack : 6.596
+Slack : 6.595
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 5.733
+Slack : 7.426
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 8.662
+Slack : 9.594
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 9.515
+Slack : 12.051
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 14.256
+Slack : 14.377
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 31.408
+Slack : 31.789
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'tck'
-Slack : 47.419
+Slack : 45.892
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Recovery 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 90.529
+Slack : 92.175
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 1.029
+Slack : 1.026
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 1.052
+Slack : 1.028
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 1.830
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 3.655
+Slack : 1.778
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 3.926
+Slack : 2.447
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
+Slack : 3.107
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 6.390
+Slack : 3.994
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Removal 'tck'
-Slack : 51.644
+Slack : 52.905
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
@@ -242,11 +242,11 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 3.158
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 8.035
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
+Slack : 8.034
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_106'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
 Slack : 8.035
 TNS   : 0.000
 
@@ -254,63 +254,51 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.036
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_15'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_50'
 Slack : 8.036
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_11'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
 Slack : 8.037
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_15'
+Slack : 8.037
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_11'
+Slack : 8.038
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_16'
-Slack : 8.037
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_38'
-Slack : 8.037
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_81'
-Slack : 8.037
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_107'
 Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_74'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_117'
+Slack : 8.039
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_14'
-Slack : 8.038
+Slack : 8.039
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_2'
-Slack : 8.038
+Slack : 8.039
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_39'
+Slack : 8.039
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_51'
-Slack : 8.038
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_95'
-Slack : 8.038
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
 Slack : 8.039
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 8.039
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_103'
-Slack : 8.039
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_47'
-Slack : 8.039
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_77'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_87'
 Slack : 8.039
 TNS   : 0.000
 
@@ -318,19 +306,27 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_10'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_109'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_102'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_113'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_37'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_118'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_6'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_38'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_43'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_47'
 Slack : 8.040
 TNS   : 0.000
 
@@ -342,23 +338,19 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_93'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_83'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_94'
-Slack : 8.040
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_10'
+Slack : 8.041
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_98'
-Slack : 8.040
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_114'
+Slack : 8.041
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_99'
-Slack : 8.040
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_41'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_37'
 Slack : 8.041
 TNS   : 0.000
 
@@ -366,39 +358,27 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.041
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_43'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_46'
 Slack : 8.041
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_48'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_6'
 Slack : 8.041
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_75'
-Slack : 8.041
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_111'
+Slack : 8.042
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_77'
+Slack : 8.042
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_78'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_116'
 Slack : 8.042
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_21'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_22'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_25'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_30'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_79'
 Slack : 8.042
 TNS   : 0.000
 
@@ -406,27 +386,7 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.042
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_111'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_112'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_117'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_120'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_121'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_125'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_100'
 Slack : 8.043
 TNS   : 0.000
 
@@ -434,7 +394,7 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.043
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_26'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_22'
 Slack : 8.043
 TNS   : 0.000
 
@@ -442,79 +402,119 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.043
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_33'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_30'
 Slack : 8.043
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_34'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_89'
 Slack : 8.043
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_35'
-Slack : 8.043
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_103'
+Slack : 8.044
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_53'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_54'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_57'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_58'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_59'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_63'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_64'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_86'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_88'
-Slack : 8.043
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_92'
-Slack : 8.043
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_120'
+Slack : 8.044
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_124'
 Slack : 8.044
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_126'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_125'
 Slack : 8.044
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_67'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_128'
 Slack : 8.044
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_82'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_21'
 Slack : 8.044
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_89'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_25'
 Slack : 8.044
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_109'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_26'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_33'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_34'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_35'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_55'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_56'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_60'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_61'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_64'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_68'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_69'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_70'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_90'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_93'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_99'
+Slack : 8.044
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_122'
+Slack : 8.045
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_65'
+Slack : 8.045
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_94'
+Slack : 8.045
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_95'
+Slack : 8.045
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_53'
 Slack : 8.090
 TNS   : 0.000
 
@@ -530,23 +530,11 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.091
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_40'
-Slack : 8.091
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_105'
-Slack : 8.092
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_108'
-Slack : 8.092
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_110'
-Slack : 8.092
-TNS   : 0.000
-
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_17'
+Slack : 8.092
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_41'
 Slack : 8.092
 TNS   : 0.000
 
@@ -558,11 +546,27 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.092
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_97'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_54'
 Slack : 8.092
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_39'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_76'
+Slack : 8.092
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_88'
+Slack : 8.092
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_115'
+Slack : 8.093
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_119'
+Slack : 8.093
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_3'
 Slack : 8.093
 TNS   : 0.000
 
@@ -570,19 +574,15 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.093
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_79'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_75'
 Slack : 8.093
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_100'
-Slack : 8.094
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_85'
+Slack : 8.093
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_101'
-Slack : 8.094
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_104'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_110'
 Slack : 8.094
 TNS   : 0.000
 
@@ -590,11 +590,11 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.094
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_3'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_4'
 Slack : 8.094
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_4'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_40'
 Slack : 8.094
 TNS   : 0.000
 
@@ -606,7 +606,7 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.094
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_74'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_48'
 Slack : 8.094
 TNS   : 0.000
 
@@ -614,35 +614,35 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.094
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_80'
-Slack : 8.094
-TNS   : 0.000
-
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_9'
 Slack : 8.094
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_96'
-Slack : 8.094
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_46'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_112'
 Slack : 8.095
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_50'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_116'
 Slack : 8.095
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_76'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_80'
 Slack : 8.095
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_119'
-Slack : 8.096
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_81'
+Slack : 8.095
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_28'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_82'
+Slack : 8.095
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_86'
+Slack : 8.095
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_102'
 Slack : 8.096
 TNS   : 0.000
 
@@ -650,31 +650,35 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.096
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_56'
-Slack : 8.096
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_66'
-Slack : 8.096
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_113'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_101'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_114'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_104'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_115'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_105'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_118'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_106'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_122'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_107'
+Slack : 8.097
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_121'
+Slack : 8.097
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_126'
+Slack : 8.097
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_127'
 Slack : 8.097
 TNS   : 0.000
 
@@ -694,23 +698,23 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_55'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_36'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_60'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_58'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_61'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_59'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_68'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_62'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_70'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_66'
 Slack : 8.097
 TNS   : 0.000
 
@@ -722,51 +726,47 @@ Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_85'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_91'
 Slack : 8.097
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_87'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_92'
 Slack : 8.097
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_96'
+Slack : 8.097
+TNS   : 0.000
+
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_108'
+Slack : 8.098
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_123'
 Slack : 8.098
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_127'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_28'
 Slack : 8.098
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_128'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_57'
 Slack : 8.098
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_36'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_63'
 Slack : 8.098
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_62'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_67'
 Slack : 8.098
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_65'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_97'
 Slack : 8.098
 TNS   : 0.000
 
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_69'
-Slack : 8.098
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_83'
-Slack : 8.098
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_90'
-Slack : 8.098
-TNS   : 0.000
-
-Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_91'
+Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_98'
 Slack : 8.098
 TNS   : 0.000
 
@@ -835,7 +835,7 @@ Slack : 13.158
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 15.589
+Slack : 15.630
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'clk25'
@@ -847,7 +847,7 @@ Slack : 49.625
 TNS   : 0.000
 
 Type  : Slow 1200mV 100C Model Minimum Pulse Width 'tck'
-Slack : 99.583
+Slack : 99.547
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
@@ -858,12 +858,12 @@ Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controll
 Slack : 1.848
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 3.806
+Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
+Slack : 4.972
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 4.680
+Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
+Slack : 5.104
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDSS'
@@ -875,7 +875,7 @@ Slack : 6.705
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDSS'
-Slack : 6.741
+Slack : 6.740
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDSS'
@@ -883,19 +883,19 @@ Slack : 6.766
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 7.454
+Slack : 7.625
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 10.677
+Slack : 9.757
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_ac_fall'
-Slack : 11.164
+Slack : 11.165
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_ac_fall'
-Slack : 11.169
+Slack : 11.170
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_ac_fall'
@@ -903,15 +903,15 @@ Slack : 11.205
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_ac_fall'
-Slack : 11.230
+Slack : 11.231
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDQSS'
-Slack : 11.324
+Slack : 11.325
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDQSS'
-Slack : 11.329
+Slack : 11.330
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDQSS'
@@ -919,27 +919,27 @@ Slack : 11.365
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDQSS'
-Slack : 11.390
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 13.590
+Slack : 11.391
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 14.276
+Slack : 13.615
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
+Slack : 13.955
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Setup 'tck'
-Slack : 37.312
+Slack : 39.052
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 0.329
+Slack : 0.332
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 0.334
+Slack : 0.333
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
@@ -947,35 +947,35 @@ Slack : 0.335
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'tck'
-Slack : 0.335
+Slack : 0.338
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 0.336
+Slack : 0.340
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 0.349
+Slack : 0.354
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 0.388
+Slack : 0.392
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
-Slack : 0.979
+Slack : 0.978
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDQSS'
-Slack : 1.258
+Slack : 1.259
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDQSS'
-Slack : 1.287
+Slack : 1.288
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDQSS'
-Slack : 1.319
+Slack : 1.320
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDQSS'
@@ -999,7 +999,7 @@ Slack : 3.939
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_ac_fall'
-Slack : 3.948
+Slack : 3.947
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDSS'
@@ -1015,63 +1015,63 @@ Slack : 6.605
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDSS'
-Slack : 6.614
+Slack : 6.613
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 7.001
+Slack : 8.545
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 9.401
+Slack : 10.356
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 10.388
+Slack : 12.689
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 14.525
+Slack : 14.631
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 31.608
+Slack : 32.007
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'tck'
-Slack : 47.608
+Slack : 46.397
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Recovery 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 91.538
+Slack : 93.058
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 0.908
+Slack : 0.903
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 0.930
+Slack : 0.914
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 1.595
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 3.191
+Slack : 1.550
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 3.360
+Slack : 2.106
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
+Slack : 2.719
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 5.499
+Slack : 3.403
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Removal 'tck'
-Slack : 51.386
+Slack : 52.618
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
@@ -1095,22 +1095,46 @@ Slack : 8.033
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 8.036
+Slack : 8.034
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 8.036
+Slack : 8.035
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_81'
-Slack : 8.036
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
+Slack : 8.035
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_106'
-Slack : 8.037
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_117'
+Slack : 8.035
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_14'
+Slack : 8.036
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_2'
+Slack : 8.036
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_50'
+Slack : 8.036
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_51'
+Slack : 8.036
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_74'
+Slack : 8.036
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_84'
+Slack : 8.036
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_118'
 Slack : 8.037
 TNS   : 0.000
 
@@ -1118,35 +1142,67 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.037
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_107'
-Slack : 8.038
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_14'
-Slack : 8.038
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_48'
-Slack : 8.038
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_94'
-Slack : 8.038
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_95'
-Slack : 8.038
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 8.039
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_39'
+Slack : 8.037
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_1'
-Slack : 8.039
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_109'
+Slack : 8.038
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_11'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_113'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_114'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_16'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_42'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_43'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_47'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_7'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_83'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_87'
+Slack : 8.038
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_10'
+Slack : 8.039
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_111'
+Slack : 8.039
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_124'
 Slack : 8.039
 TNS   : 0.000
 
@@ -1154,19 +1210,31 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.039
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_16'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_22'
 Slack : 8.039
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_47'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_26'
 Slack : 8.039
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_51'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_30'
 Slack : 8.039
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_7'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_37'
+Slack : 8.039
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_46'
+Slack : 8.039
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_6'
+Slack : 8.039
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_61'
 Slack : 8.039
 TNS   : 0.000
 
@@ -1178,7 +1246,11 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.039
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_98'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_78'
+Slack : 8.039
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_79'
 Slack : 8.039
 TNS   : 0.000
 
@@ -1186,23 +1258,27 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.039
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_10'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_100'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_102'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_120'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_103'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_122'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_116'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_125'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_22'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_20'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_21'
 Slack : 8.040
 TNS   : 0.000
 
@@ -1210,23 +1286,55 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_43'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_29'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_54'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_33'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_6'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_34'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_75'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_35'
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_78'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_56'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_60'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_64'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_65'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_68'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_69'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_70'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_89'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_90'
 Slack : 8.040
 TNS   : 0.000
 
@@ -1234,147 +1342,63 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.040
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_111'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_94'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_95'
+Slack : 8.040
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_103'
 Slack : 8.041
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_112'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_128'
 Slack : 8.041
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_117'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_55'
 Slack : 8.041
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_120'
-Slack : 8.041
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_52'
+Slack : 8.074
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_124'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_126'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_21'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_26'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_29'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_30'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_34'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_35'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_37'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_41'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_42'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_57'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_58'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_63'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_64'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_82'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_84'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_86'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_88'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_89'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_92'
-Slack : 8.041
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_121'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_125'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_20'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_33'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_53'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_59'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_67'
-Slack : 8.042
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_108'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_17'
 Slack : 8.075
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_109'
-Slack : 8.076
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_40'
-Slack : 8.076
-TNS   : 0.000
-
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_5'
+Slack : 8.075
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_53'
+Slack : 8.075
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_54'
+Slack : 8.075
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_76'
+Slack : 8.075
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_86'
+Slack : 8.075
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_119'
+Slack : 8.076
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_3'
+Slack : 8.076
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_41'
 Slack : 8.076
 TNS   : 0.000
 
@@ -1382,31 +1406,63 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.077
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_17'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_115'
 Slack : 8.077
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_3'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_116'
 Slack : 8.077
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_50'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_13'
 Slack : 8.077
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_97'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_19'
 Slack : 8.077
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_100'
-Slack : 8.078
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_4'
+Slack : 8.077
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_44'
+Slack : 8.077
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_45'
+Slack : 8.077
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_49'
+Slack : 8.077
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_85'
+Slack : 8.077
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_88'
+Slack : 8.077
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_9'
+Slack : 8.077
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_101'
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_13'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_112'
+Slack : 8.078
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_12'
+Slack : 8.078
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_126'
 Slack : 8.078
 TNS   : 0.000
 
@@ -1414,35 +1470,51 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_19'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_24'
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_4'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_28'
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_49'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_32'
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_52'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_40'
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_74'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_48'
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_79'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_63'
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_9'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_75'
 Slack : 8.078
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_104'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_8'
+Slack : 8.078
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_80'
+Slack : 8.078
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_81'
+Slack : 8.078
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_82'
+Slack : 8.078
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_102'
 Slack : 8.079
 TNS   : 0.000
 
@@ -1450,15 +1522,27 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_118'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_106'
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_12'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_107'
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_24'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_121'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_123'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_127'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_23'
 Slack : 8.079
 TNS   : 0.000
 
@@ -1466,23 +1550,47 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_46'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_31'
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_56'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_36'
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_76'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_58'
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_8'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_59'
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_80'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_62'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_66'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_67'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_71'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_72'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_91'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_92'
 Slack : 8.079
 TNS   : 0.000
 
@@ -1490,132 +1598,24 @@ Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.079
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_113'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_97'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_98'
+Slack : 8.079
+TNS   : 0.000
+
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_104'
 Slack : 8.080
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_115'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_108'
 Slack : 8.080
 TNS   : 0.000
 
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_119'
+Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_57'
 Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_122'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_127'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_23'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_28'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_31'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_32'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_39'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_44'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_45'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_60'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_61'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_65'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_66'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_68'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_69'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_70'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_71'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_83'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_85'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_87'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_90'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_91'
-Slack : 8.080
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_114'
-Slack : 8.081
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_123'
-Slack : 8.081
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_128'
-Slack : 8.081
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_36'
-Slack : 8.081
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_55'
-Slack : 8.081
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_62'
-Slack : 8.081
-TNS   : 0.000
-
-Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_72'
-Slack : 8.081
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_ac_fall'
@@ -1683,7 +1683,7 @@ Slack : 13.158
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 15.543
+Slack : 15.631
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'clk25'
@@ -1695,7 +1695,7 @@ Slack : 49.633
 TNS   : 0.000
 
 Type  : Slow 1200mV -40C Model Minimum Pulse Width 'tck'
-Slack : 99.766
+Slack : 99.772
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
@@ -1703,11 +1703,11 @@ Slack : 2.376
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_mimic'
-Slack : 2.401
+Slack : 2.400
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 6.642
+Slack : 6.721
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDSS'
@@ -1726,32 +1726,32 @@ Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controll
 Slack : 6.795
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 7.511
+Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
+Slack : 7.906
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 7.845
+Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
+Slack : 8.115
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 9.951
+Slack : 9.477
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDQSS'
-Slack : 11.410
+Slack : 11.409
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDQSS'
-Slack : 11.416
+Slack : 11.415
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDQSS'
-Slack : 11.452
+Slack : 11.451
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDQSS'
-Slack : 11.460
+Slack : 11.459
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_ac_fall'
@@ -1770,48 +1770,48 @@ Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controll
 Slack : 11.528
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 14.919
+Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
+Slack : 15.084
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Setup 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 15.405
+Type  : Fast 1200mV -40C Model Setup 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
+Slack : 15.165
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Setup 'tck'
-Slack : 41.958
+Slack : 43.018
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 0.117
+Slack : 0.121
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 0.125
+Slack : 0.133
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 0.147
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Hold 'tck'
-Slack : 0.174
+Slack : 0.172
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 0.175
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
 Slack : 0.178
 TNS   : 0.000
 
+Type  : Fast 1200mV -40C Model Hold 'tck'
+Slack : 0.178
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
+Slack : 0.180
+TNS   : 0.000
+
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 0.181
+Slack : 0.183
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
-Slack : 0.556
+Slack : 0.557
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_mimic'
@@ -1823,7 +1823,7 @@ Slack : 1.340
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDQSS'
-Slack : 1.350
+Slack : 1.349
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDQSS'
@@ -1831,11 +1831,11 @@ Slack : 1.384
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDQSS'
-Slack : 1.392
+Slack : 1.391
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_ac_fall'
-Slack : 3.797
+Slack : 3.798
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_ac_fall'
@@ -1843,7 +1843,7 @@ Slack : 3.807
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_ac_fall'
-Slack : 3.841
+Slack : 3.842
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_ac_fall'
@@ -1851,7 +1851,7 @@ Slack : 3.849
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[1]_tDSS'
-Slack : 6.668
+Slack : 6.669
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[1]_tDSS'
@@ -1859,39 +1859,39 @@ Slack : 6.678
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_n_mem_clk_n[0]_tDSS'
-Slack : 6.712
+Slack : 6.713
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Hold 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ck_p_mem_clk[0]_tDSS'
 Slack : 6.720
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 10.908
+Type  : Fast 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
+Slack : 11.518
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 11.456
+Type  : Fast 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
+Slack : 11.956
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 12.940
+Slack : 14.366
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 15.448
+Slack : 15.513
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Recovery 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 32.395
+Slack : 32.587
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Recovery 'tck'
-Slack : 48.654
+Slack : 47.851
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Recovery 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 94.954
+Slack : 95.986
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
@@ -1899,27 +1899,27 @@ Slack : 0.470
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 0.479
+Slack : 0.471
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 0.854
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 1.721
+Slack : 0.829
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
-Slack : 1.852
+Slack : 1.103
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Removal 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
+Slack : 1.402
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Removal 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 3.104
+Slack : 1.896
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Removal 'tck'
-Slack : 50.752
+Slack : 51.379
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_ddr_capture'
@@ -1939,23 +1939,31 @@ Slack : 3.333
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[1]'
-Slack : 8.078
+Slack : 8.080
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[3]'
-Slack : 8.079
+Slack : 8.081
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[2]'
 Slack : 8.111
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_128'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_36'
 Slack : 8.111
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_81'
-Slack : 8.111
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
+Slack : 8.112
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_1'
+Slack : 8.112
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_104'
+Slack : 8.112
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_106'
@@ -1966,11 +1974,27 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.112
 TNS   : 0.000
 
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_108'
+Slack : 8.112
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_109'
+Slack : 8.112
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_114'
+Slack : 8.112
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_117'
+Slack : 8.112
+TNS   : 0.000
+
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_118'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_119'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_121'
 Slack : 8.112
 TNS   : 0.000
 
@@ -2002,27 +2026,31 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_32'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_31'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_36'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_39'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_38'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_42'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_48'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_43'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_60'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_50'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_61'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_51'
+Slack : 8.112
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_58'
 Slack : 8.112
 TNS   : 0.000
 
@@ -2030,7 +2058,7 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_65'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_63'
 Slack : 8.112
 TNS   : 0.000
 
@@ -2038,19 +2066,11 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_68'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_67'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_69'
-Slack : 8.112
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_70'
-Slack : 8.112
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_71'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_7'
 Slack : 8.112
 TNS   : 0.000
 
@@ -2058,15 +2078,11 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_85'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_74'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_87'
-Slack : 8.112
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_90'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_84'
 Slack : 8.112
 TNS   : 0.000
 
@@ -2074,11 +2090,11 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_94'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_96'
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_95'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_97'
 Slack : 8.112
 TNS   : 0.000
 
@@ -2086,11 +2102,11 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.112
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_1'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_10'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_10'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_101'
 Slack : 8.113
 TNS   : 0.000
 
@@ -2098,11 +2114,11 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_103'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_105'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_11'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_112'
 Slack : 8.113
 TNS   : 0.000
 
@@ -2110,15 +2126,11 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_114'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_126'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_115'
-Slack : 8.113
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_122'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_13'
 Slack : 8.113
 TNS   : 0.000
 
@@ -2126,7 +2138,7 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_16'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_19'
 Slack : 8.113
 TNS   : 0.000
 
@@ -2134,19 +2146,15 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_31'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_32'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_39'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_37'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_41'
-Slack : 8.113
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_42'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_38'
 Slack : 8.113
 TNS   : 0.000
 
@@ -2158,15 +2166,11 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_52'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_57'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_55'
-Slack : 8.113
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_56'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_59'
 Slack : 8.113
 TNS   : 0.000
 
@@ -2174,23 +2178,23 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_7'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_71'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_73'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_75'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_76'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_80'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_77'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_81'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_78'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_82'
 Slack : 8.113
 TNS   : 0.000
 
@@ -2198,23 +2202,19 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_93'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_88'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_99'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_92'
 Slack : 8.113
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_101'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_100'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_104'
-Slack : 8.114
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_105'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_11'
 Slack : 8.114
 TNS   : 0.000
 
@@ -2222,7 +2222,7 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_112'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_115'
 Slack : 8.114
 TNS   : 0.000
 
@@ -2230,11 +2230,11 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_120'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_124'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_13'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_16'
 Slack : 8.114
 TNS   : 0.000
 
@@ -2242,39 +2242,23 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_19'
-Slack : 8.114
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_20'
-Slack : 8.114
-TNS   : 0.000
-
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_22'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_29'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_3'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_37'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_30'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_4'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_40'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_43'
-Slack : 8.114
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_44'
-Slack : 8.114
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_45'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_48'
 Slack : 8.114
 TNS   : 0.000
 
@@ -2282,23 +2266,31 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_51'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_55'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_53'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_56'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_54'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_68'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_74'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_70'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_75'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_73'
+Slack : 8.114
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_77'
+Slack : 8.114
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_78'
 Slack : 8.114
 TNS   : 0.000
 
@@ -2310,31 +2302,23 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_80'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_85'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_82'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_87'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_9'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_90'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_96'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_99'
 Slack : 8.114
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|pll|altpll_component|auto_generated|pll1|clk[4]'
-Slack : 8.115
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_100'
-Slack : 8.115
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_109'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_103'
 Slack : 8.115
 TNS   : 0.000
 
@@ -2346,23 +2330,31 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_117'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_119'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_121'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_120'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_124'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_122'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_126'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_125'
+Slack : 8.115
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_128'
 Slack : 8.115
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_17'
+Slack : 8.115
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_20'
 Slack : 8.115
 TNS   : 0.000
 
@@ -2378,15 +2370,7 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_3'
-Slack : 8.115
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_30'
-Slack : 8.115
-TNS   : 0.000
-
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_33'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_29'
 Slack : 8.115
 TNS   : 0.000
 
@@ -2398,7 +2382,19 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_40'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_4'
+Slack : 8.115
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_41'
+Slack : 8.115
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_44'
+Slack : 8.115
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_45'
 Slack : 8.115
 TNS   : 0.000
 
@@ -2406,23 +2402,23 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_50'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_52'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_57'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_53'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_58'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_54'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_59'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_60'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_63'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_61'
 Slack : 8.115
 TNS   : 0.000
 
@@ -2430,11 +2426,15 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_67'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_65'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_84'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_69'
+Slack : 8.115
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_76'
 Slack : 8.115
 TNS   : 0.000
 
@@ -2442,27 +2442,27 @@ Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_88'
-Slack : 8.115
-TNS   : 0.000
-
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_89'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_92'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_9'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_97'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_93'
 Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_108'
-Slack : 8.116
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_94'
+Slack : 8.115
 TNS   : 0.000
 
-Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_125'
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_95'
+Slack : 8.115
+TNS   : 0.000
+
+Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_dq_33'
 Slack : 8.116
 TNS   : 0.000
 
@@ -2531,7 +2531,7 @@ Slack : 13.333
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'ddr2_sodimm|ddr2_64bit|ddr2_64bit_controller_phy_inst|ddr2_64bit_phy_inst|ddr2_64bit_phy_alt_mem_phy_inst|clk|scan_clk|q_clock'
-Slack : 15.607
+Slack : 15.617
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'clk25'
@@ -2539,11 +2539,11 @@ Slack : 19.963
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'altera_pll|altpll_component|auto_generated|pll1|clk[0]'
-Slack : 49.693
+Slack : 49.701
 TNS   : 0.000
 
 Type  : Fast 1200mV -40C Model Minimum Pulse Width 'tck'
-Slack : 99.078
+Slack : 99.061
 TNS   : 0.000
 
 ------------------------------------------------------------

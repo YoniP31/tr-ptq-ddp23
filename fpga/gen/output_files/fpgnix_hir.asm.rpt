@@ -1,5 +1,5 @@
 Assembler report for fpgnix_hir
-Wed Jul  1 21:44:01 2026
+Sat Nov 21 16:44:50 2026
 Quartus Prime Version 21.1.0 Build 842 10/21/2021 SJ Lite Edition
 
 
@@ -38,7 +38,7 @@ https://fpgasoftware.intel.com/eula.
 +---------------------------------------------------------------+
 ; Assembler Summary                                             ;
 +-----------------------+---------------------------------------+
-; Assembler Status      ; Successful - Wed Jul  1 21:44:01 2026 ;
+; Assembler Status      ; Successful - Sat Nov 21 16:44:50 2026 ;
 ; Revision Name         ; fpgnix_hir                            ;
 ; Top-level Entity Name ; fpgnix                                ;
 ; Family                ; Cyclone IV E                          ;
@@ -93,8 +93,8 @@ https://fpgasoftware.intel.com/eula.
 +----------------+---------------------------------------------------------------------------+
 ; Option         ; Setting                                                                   ;
 +----------------+---------------------------------------------------------------------------+
-; JTAG usercode  ; 0x032903F9                                                                ;
-; Checksum       ; 0x032903F9                                                                ;
+; JTAG usercode  ; 0x03258D2B                                                                ;
+; Checksum       ; 0x03258D2B                                                                ;
 +----------------+---------------------------------------------------------------------------+
 
 
@@ -118,14 +118,14 @@ Info: Running Quartus Prime Assembler
     Info: Intel and sold by Intel or its authorized distributors.  Please
     Info: refer to the applicable agreement for further details, at
     Info: https://fpgasoftware.intel.com/eula.
-    Info: Processing started: Wed Jul  1 21:43:55 2026
+    Info: Processing started: Sat Nov 21 16:44:44 2026
 Info: Command: quartus_asm fpgnix_hir
 Warning (18236): Number of processors has not been specified which may cause overloading on shared machines.  Set the global assignment NUM_PARALLEL_PROCESSORS in your QSF to an appropriate value for best performance.
 Info (115031): Writing out detailed assembly data for power analysis
 Info (115030): Assembler is generating device programming files
 Info: Quartus Prime Assembler was successful. 0 errors, 1 warning
-    Info: Peak virtual memory: 4992 megabytes
-    Info: Processing ended: Wed Jul  1 21:44:02 2026
+    Info: Peak virtual memory: 4961 megabytes
+    Info: Processing ended: Sat Nov 21 16:44:51 2026
     Info: Elapsed time: 00:00:07
     Info: Total CPU time (on all processors): 00:00:06
 

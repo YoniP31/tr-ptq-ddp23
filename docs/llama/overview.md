@@ -23,7 +23,15 @@ which trade area against accuracy, and which are not worth building.
 
 ## Result
 
-16-layer logit correlation against fp16, mean of 4 short prompts:
+Perplexity of the frozen design (RTL `353d5e4`) on WikiText-2 against each model's own all-exact W8A8 dataflow ([accuracy study](accuracy-study.md#validation-on-llama-32-3b-and-llama-31-8b)), no per-model tuning beyond the attention scales:
+
+| Model | 300 windows of 256 tokens | 4 windows of 2048 tokens |
+|---|---|---|
+| Llama-3.2-1B | +1.80% | +2.07% |
+| Llama-3.2-3B | +1.61% | +1.60% |
+| Llama-3.1-8B | +2.44% | +2.38% |
+
+The first study, before the perplexity work, used the 16-layer logit correlation against fp16, mean of 4 short prompts:
 
 | Configuration | Correlation | Correct next token |
 |---|---|---|
@@ -35,7 +43,7 @@ which trade area against accuracy, and which are not worth building.
 Nearly all of the original error came from a few causes in shared blocks (the logarithm unit and the
 output/requantization stage), not from per-operator logic. One logarithm unit serves all three operators.
 
-Hardware: `tr_soc_top_int` at 3.3 ns, 178,000 cell area, of which the VPU is 46,706.
+Hardware: `tr_soc_top_int` at 3.3 ns, 180,303 cell area, of which the VPU is 46,679 ([synthesis results](synthesis-results.md)).
 
 ## Where things live
 
