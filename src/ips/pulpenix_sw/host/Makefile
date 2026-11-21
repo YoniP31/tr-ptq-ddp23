@@ -28,7 +28,7 @@ $(BUILD):
 $(addprefix $(BUILD)/,$(TESTS)): $(BUILD)/%: $(APPS)/$$*/$$*.c $(BUILD)/libtrhost.a
 	$(CC) $(CFLAGS) -I$(APPS)/$* $< $(BUILD)/libtrhost.a -lstdc++ -lm -o $@
 
-FWDIR := $(ROOT)/tools/data/llama32_1b/fw
+FWDIR ?= $(ROOT)/tools/data/llama32_1b/fw   # make FWDIR=<dir of model_layout.h> BUILD=build_3b llama (one build directory per model: the layout is compiled in)
 llama: $(BUILD)/llama_host
 $(BUILD)/llama_host: llama_host.c $(BUILD)/libtrhost.a $(FWDIR)/model_layout.h
 	$(CC) $(CFLAGS) -I$(FWDIR) $< $(BUILD)/libtrhost.a -lstdc++ -lm -o $@

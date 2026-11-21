@@ -329,6 +329,56 @@ Maximum per-token difference in nll over all 36 windows: 2.1e-13 (floating-point
 
 Long context: 4 windows of 2048 tokens (8,184 scored tokens, baseline perplexity 15.108) give 15.413 (+2.01%) on both the `fw_torch` integer model and the host build, with a maximum per-token difference of 1.9e-13. The firmware's attention scratch (`TR_ATTN_MAX_SEQ`) is 1024 positions; the long windows use a host build with `make BUILD=build_long EXTRA=-DTR_ATTN_MAX_SEQ=2112` (about 2.5 hours per window on one cluster slot, `ppl_host_worker.sh` with `LLAMA_HOST`). The platform firmware itself is limited to 1024 positions unless that scratch (about 7 KB per 1024) is enlarged.
 
+## Validation on Llama-3.2-3B and Llama-3.1-8B
+
+The frozen design (`vpu_ops.HW`, `tables_hw.npz`) on two larger W8A8 checkpoints of the same recipe, with no change of any table, knob or rule: the only per-model inputs are the checkpoint, the static attention scales and the BOS K/V entries.
+
+Setup:
+- Checkpoints (RedHat AI, SmoothQuant + GPTQ, int8 weights per output channel, dynamic per-token int8 activations, `lm_head` not quantized): `RedHatAI/Llama-3.2-3B-Instruct-quantized.w8a8` at revision `505dad2e5ceed6c787249c634a05f2d6cf8ad9e4`, and `RedHatAI/Meta-Llama-3.1-8B-Instruct-quantized.w8a8` at `024e24cbe4153670f747383ea3265d0fb197c727` (files verified against the SHA-256 of the hub). The 1B numbers are those of the checkpoint used throughout this document; its revision was not recorded.
+- Dimensions: 3B hidden 3072 (not a power of two), ffn 8192, 28 layers, 24 heads / 8 KV heads, head dim 128, tied head; 8B hidden 4096, ffn 14336, 32 layers, 32 / 8 heads, head dim 128, untied head (quantized per row like the tied one), RoPE factor 8. The image is made by `tools/scripts/llama_scale/export_image.py` from the checkpoint's `config.json`; it reproduces the 1B image byte for byte.
+- Calibration: `calib_scales.py`, per-head `1.25 * max|.| / 127` of the post-RoPE q, k, v over 32 windows of 256 tokens (test-split windows 300..331, the evaluation set is windows 0..299) through the model's own all-exact dataflow, and the BOS K/V from the exact float path (no BOS code clipped; max |code| 75 (8B) and 64 (3B)). The 1B scales come from the short prompts of `gather_activations.py`, not from windows.
+- Protocol: the same 300 windows of 256 tokens (76,200 scored tokens; the three tokenizers give identical ids on the whole test text, the 3B file only needs its `truncation` entry removed) and 4 windows of 2048 tokens, each model against its own R0 (all-exact firmware dataflow with float attention, W8A8 weights). Paired standard error over windows. The 8B does not fit the 8 GB card, so `fw_torch.Model(stream=True)` runs layer-major with one layer on the device at a time and the head in vocabulary blocks (checked bit-identical to the resident model on 1B).
+
+Per-operator and whole-path rows, change in perplexity against each model's R0 (+- paired SE):
+
+| Row | Llama-3.2-1B | Llama-3.2-3B | Llama-3.1-8B |
+|---|---|---|---|
+| R0 perplexity | 22.846 | 16.832 | 11.332 |
+| RMSNorm alone | +0.55 +- 0.11 | +1.36 +- 0.10 | +3.08 +- 0.16 |
+| SwiGLU alone | +0.96 +- 0.12 | +0.63 +- 0.09 | +0.80 +- 0.10 |
+| softmax attention alone | +0.22 +- 0.10 | +0.28 +- 0.08 | +0.04 +- 0.09 (not significant) |
+| RMSNorm + SwiGLU (float attention) | +1.63 +- 0.13 | +1.86 +- 0.10 | +4.07 +- 0.16 |
+| RMSNorm + attention | +0.89 +- 0.12 | +1.66 +- 0.10 | +3.37 +- 0.15 |
+| SwiGLU + attention | +1.45 +- 0.12 | +0.86 +- 0.10 | +0.85 +- 0.11 |
+| **whole path** | **+2.08 +- 0.14** | **+2.15 +- 0.12** | **+4.28 +- 0.16** |
+
+(%, 300 windows of 256 tokens; `scale_report.py`. The 1B column is a rerun of the same rows on the 300 windows, the older 36-window values elsewhere in this document are not comparable.)
+
+Long context, 4 windows of 2048 tokens (8,184 scored tokens), change against R0:
+
+| | R0 perplexity | frozen design | masked-tile skip off |
+|---|---|---|---|
+| Llama-3.2-1B | 15.108 | +2.01% | +30.25% |
+| Llama-3.2-3B | 11.625 | +1.91 +- 0.30% | +72.91 +- 2.13% |
+| Llama-3.1-8B | 8.422 | +3.71 +- 0.19% | +66.32 +- 4.40% |
+
+Reading:
+- The 3B reproduces the 1B (+2.15% against +2.08%) and the 8B costs twice as much (+4.28%). No per-model tuning was done, so this is the price of the frozen design on a model it was not designed on.
+- The RMSNorm accounts for the growth: alone +0.55%, +1.36%, +3.08% for 1B, 3B, 8B, while the SwiGLU is flat (+0.96, +0.63, +0.80%) and the softmax stays under 0.3%. On the 8B the cost sits at the pre-MLP norm: hardware RMSNorm at `ln1` only +0.34 +- 0.10%, at `ln2` only +2.11 +- 0.13%, at the final norm only +0.23 +- 0.03% (300 windows). The cause is not isolated (which layers, and whether it is the 12-bit code range or the reciprocal-sqrt register); per-layer rows on the 8B would localize it.
+- The masked-tile skip is essential at every size (+66 to +73% without it at 2048 tokens), the 1B result is not a fluke of that model.
+- The effects add up roughly linearly here (3B: 1.36 + 0.63 + 0.28 = 2.27 against 2.15; 8B: 3.08 + 0.80 + 0.04 = 3.92 against 4.28), unlike the 8-bit variants of the 1B study.
+
+Firmware check at hidden 3072 (the first run of the non-power-of-two RMSNorm correction on a real model): the 3B image on the host build of the firmware (`llama_host`, `-DTR_HOST_MODEL`) against `fw_torch` on windows 0 to 3 of 256 tokens (254 scored tokens each): maximum per-token difference in nll 6.0e-14, mean nll 2.4792, 2.5594, 3.1093, 2.9414 identical to 1e-15. The 8B was not run on the host build (about 2 hours per window at the 3B speed of 11 s per position, scaled by size) and 2048 tokens were not run on the 3B firmware.
+
+Caveats:
+- No fp16 reference for 3B and 8B (the original checkpoints are gated); the baseline is each model's own W8A8 dataflow. Published fp16 numbers on WikiText-2 are not comparable to these 256-token windows.
+- R0 contains float32 attention and is not bit-reproducible across devices (CPU against GPU changes individual token losses, the mean nll by about 5e-4 on two windows); the hardware path is integer and is bit-exact. Rows of one model were all run on the same GPU.
+- The calibration windows are from the test split (non-overlapping with the evaluation windows); the 1B scales were made differently, from prompts.
+- The 2048-token rows are 4 windows; the paired SE is large for the tile-skip-off rows.
+- The 8B RMSNorm growth is the main open point for the RMSNorm design; no change was tried.
+
+Reproducing (from the repository root): `export_image.py export --ckpt <dir> --out <fw>`, `calib_scales.py --fw <fw> --tables tools/data/llama32_1b/golden/tables_hw.npz --windows tools/data/llama32_1b/ppl/windows_cal100.npy --n 32 --out scales.npz [--stream]`, `export_image.py patch --out <fw> --scales scales.npz`, `ablate_ppl.py --variants core [--stream]` on `windows_300.npy` and `--variants skip2048` on `windows_2048.npy`, then `scale_report.py`. Image hashes (SHA-256 of `model.bin`): 3B `5a78ea37...5198` (server and PC identical), 8B `4440332c...8bf5` (PC). Data: `tools/data/llama32_3b/`, `tools/data/llama31_8b/` (`ppl/`, `scales.npz`), 1B rows in `tools/data/llama32_1b/ppl/scale_300/`.
+
 ## Evidence limits
 
 - 4 short prompts and an 80-token attention check; no perplexity. The Einstein prompt is borderline (even exact silu

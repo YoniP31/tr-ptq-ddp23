@@ -143,6 +143,7 @@ def main():
     ap.add_argument("--fw", required=True); ap.add_argument("--tables", required=True); ap.add_argument("--windows", required=True)
     ap.add_argument("--out", required=True); ap.add_argument("--n", type=int, default=0); ap.add_argument("--device", default="cuda")
     ap.add_argument("--batch", type=int, default=6); ap.add_argument("--variants", default="core")
+    ap.add_argument("--stream", action="store_true", help="layer-major evaluation with the weights streamed to the device (models that do not fit the card)")
     ap.add_argument("--alt", action="append", default=[], help="name=path.npz: alternative softmax ln16 table (Ops.tbl)")
     ap.add_argument("--static", action="append", default=[], help="name=path.npy: static SwiGLU gain exponent per layer (Ops.se)")
     a = ap.parse_args()
@@ -150,7 +151,7 @@ def main():
     win = np.load(a.windows).astype(np.int64)
     if a.n:
         win = win[:a.n]
-    m = T.Model(a.fw, a.tables, a.device)
+    m = T.Model(a.fw, a.tables, a.device, stream=a.stream)
     for kv in a.alt:
         k, v = kv.split("=", 1)
         m.alt_ln16[k] = torch.from_numpy(np.ascontiguousarray(np.load(v, allow_pickle=True)["ln16"])).to(a.device)
@@ -164,11 +165,8 @@ def main():
         if os.path.exists(f):
             res[ops] = np.load(f); print(f"{ops.tag()}: cached", flush=True); continue
         t0 = time.time()
-        parts = []
-        for w0 in range(0, len(win), a.batch):
-            parts.append(m.nll(torch.from_numpy(win[w0:w0 + a.batch]), ops))
-            print(f"  {ops.tag()} windows {w0 + len(parts[-1])}/{len(win)} ({time.time() - t0:.0f} s)", flush=True)
-        res[ops] = np.concatenate(parts); np.save(f, res[ops])
+        res[ops] = m.nll_all(torch.from_numpy(win), ops, a.batch, log=lambda L: print(f"  {ops.tag()} layer {L} ({time.time() - t0:.0f} s)", flush=True) if m.stream else None)
+        np.save(f, res[ops]); print(f"  {ops.tag()} done in {time.time() - t0:.0f} s", flush=True)
     b = res[base].mean()
     print(f"\n{'variant':72} {'ppl':>8} {'nll':>8} {'d nll':>8} {'d ppl %':>8}   ({len(win)} windows, {res[base].size} tokens)")
     for ops, nll in res.items():

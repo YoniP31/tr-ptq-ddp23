@@ -13,6 +13,7 @@ Every operator of the shared VPU can be switched to its exact float counterpart,
 The matmuls are always the firmware's (dynamic per-row int8 activations, int8 weights, exact int32 accumulators, float32 dequantization).
 Position 0 is BOS: its key/value come from the image, its hidden state is never needed, so layers run on positions 1..N-1.
 """
+import contextlib
 import json
 import math
 import os
@@ -107,8 +108,12 @@ class Image:
 
 
 class Model:
-    def __init__(self, fw_dir, tables_path, device):
+    def __init__(self, fw_dir, tables_path, device, stream=False):
+        """stream=True keeps the layer weights and the LM head on the CPU and moves one layer (or one vocabulary block) to the device at a time
+        (nll_all runs layer-major over all windows); for models whose int8 weights do not fit the device (Llama-3.1-8B on an 8 GB card)."""
         self.dev = device
+        self.stream = stream
+        self.cap = None                                    # calibration hook: {layer: [max|q|, max|k|, max|v|] per head} filled by _layer
         im = Image(fw_dir)
         l = im.lay
         self.l = l
@@ -117,14 +122,15 @@ class Model:
         t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).to(device)
         self.embed_bits = torch.from_numpy(im.arr(g["embed"], np.uint16, (l["vocab"], l["hidden"])).astype(np.int32))   # CPU
         self.final_norm = t(im.arr(g["final_norm"], np.float32, (l["hidden"],)))
-        self.lm_w = t(im.arr(g["lm_w"], np.int8, (l["vocab"], l["hidden"])))
-        self.lm_s = t(im.arr(g["lm_s"], np.float32, (l["vocab"],)))
+        tw = (lambda a: torch.from_numpy(np.ascontiguousarray(a))) if stream else t
+        self.lm_w = tw(im.arr(g["lm_w"], np.int8, (l["vocab"], l["hidden"])))
+        self.lm_s = tw(im.arr(g["lm_s"], np.float32, (l["vocab"],)))
         self.cos = t(im.arr(g["cos"], np.float32, (l["maxpos"], l["head_dim"])))
         self.sin = t(im.arr(g["sin"], np.float32, (l["maxpos"], l["head_dim"])))
         self.layers = []
         for L in range(self.nl):
             base, F = l["layer_offsets"][L], l["layer_fields"]
-            a = lambda name, dt, shape: t(im.arr(base + F[name], dt, shape))
+            a = lambda name, dt, shape: tw(im.arr(base + F[name], dt, shape))
             H, Hkv, D, h, f = self.H, self.Hkv, self.D, self.hidden, self.ffn
             self.layers.append(dict(
                 ln1=a("ln1", np.float32, (h,)), ln2=a("ln2", np.float32, (h,)),
@@ -578,34 +584,124 @@ class Model:
         W, N = ids.shape
         x = self.embed(ids[:, 1:])
         cos, sin = self.cos[1:N], self.sin[1:N]
-        H, Hkv, D = self.H, self.Hkv, self.D
-        for L, ly in enumerate(self.layers):
-            self.cur = (L, "ln1")
-            m1, m2 = ops.rms_mode(L, "ln1"), ops.rms_mode(L, "ln2")
-            f1, f2 = m1.endswith("fold"), m2.endswith("fold")
-            if f1 or f2:
-                self.fold_gamma()
-            xn = self.rms_codes(x, m1[:-4]) if f1 else self.rms(x, ly["ln1"], m1)
-            q = self.lin_any(xn, ly, "q", f1).reshape(W, N - 1, H, D)
-            k = self.lin_any(xn, ly, "k", f1).reshape(W, N - 1, Hkv, D)
-            v = self.lin_any(xn, ly, "v", f1).reshape(W, N - 1, Hkv, D)
-            q, k = self.rope(q, cos, sin), self.rope(k, cos, sin)
-            a = self.attention(L, q, k, v, ops.attn)
-            x1 = x + self.linear(a.reshape(W, N - 1, -1), ly["wo"], ly["so"])
-            self.cur = (L, "ln2")
-            xn2 = self.rms_codes(x1, m2[:-4]) if f2 else self.rms(x1, ly["ln2"], m2)
-            gate = self.lin_any(xn2, ly, "g", f2); up = self.lin_any(xn2, ly, "u", f2)
-            f = self.swiglu(gate, up, ops.sw_mode(L))
-            x = x1 + (self.linear_q(f[0], f[1], ly["wd"], ly["sd"]) if isinstance(f, tuple) else self.linear(f, ly["wd"], ly["sd"]))
+        for L in range(self.nl):
+            with self._resident(L):
+                x = self._layer(L, self.layers[L], x, cos, sin, ops)
             if log:
                 log(L)
         return x
+
+    @contextlib.contextmanager
+    def _resident(self, L):
+        """The weights of layer L on the device for the duration of the block (a no-op unless streaming)."""
+        if not self.stream:
+            yield; return
+        cpu = self.layers[L]
+        self.layers[L] = {k: v.to(self.dev) for k, v in cpu.items()}
+        try:
+            yield
+        finally:
+            self.layers[L] = cpu
+
+    def _layer(self, L, ly, x, cos, sin, ops):
+        """One transformer layer on the hidden states x (W, N-1, hidden) of positions 1..N-1; BOS K/V come from the image."""
+        W, S1 = x.shape[0], x.shape[1]
+        N = S1 + 1
+        H, Hkv, D = self.H, self.Hkv, self.D
+        self.cur = (L, "ln1")
+        m1, m2 = ops.rms_mode(L, "ln1"), ops.rms_mode(L, "ln2")
+        f1, f2 = m1.endswith("fold"), m2.endswith("fold")
+        if f1 or f2:
+            self.fold_gamma()
+        xn = self.rms_codes(x, m1[:-4]) if f1 else self.rms(x, ly["ln1"], m1)
+        q = self.lin_any(xn, ly, "q", f1).reshape(W, N - 1, H, D)
+        k = self.lin_any(xn, ly, "k", f1).reshape(W, N - 1, Hkv, D)
+        v = self.lin_any(xn, ly, "v", f1).reshape(W, N - 1, Hkv, D)
+        q, k = self.rope(q, cos, sin), self.rope(k, cos, sin)
+        if self.cap is not None:
+            c = self.cap.setdefault(L, [torch.zeros(n, device=x.device, dtype=F32) for n in (H, Hkv, Hkv)])
+            for i, a_ in enumerate((q, k, v)):
+                c[i] = torch.maximum(c[i], a_.abs().amax(dim=(0, 1, 3)))
+        a = self.attention(L, q, k, v, ops.attn)
+        x1 = x + self.linear(a.reshape(W, N - 1, -1), ly["wo"], ly["so"])
+        self.cur = (L, "ln2")
+        xn2 = self.rms_codes(x1, m2[:-4]) if f2 else self.rms(x1, ly["ln2"], m2)
+        gate = self.lin_any(xn2, ly, "g", f2); up = self.lin_any(xn2, ly, "u", f2)
+        f = self.swiglu(gate, up, ops.sw_mode(L))
+        return x1 + (self.linear_q(f[0], f[1], ly["wd"], ly["sd"]) if isinstance(f, tuple) else self.linear(f, ly["wd"], ly["sd"]))
+
+    def bos_kv(self, bos_id):
+        """Float K and V (layers, Hkv, D) of the context-free BOS token at position 0 through the exact W8A8 dataflow (one key: softmax = 1, attention output = V)."""
+        ops = Ops("exact", "exact", "fp")
+        self.apply_variant(ops)
+        x = self.embed(torch.tensor([[bos_id]]))
+        cos0, sin0 = self.cos[0:1], self.sin[0:1]
+        g = self.H // self.Hkv
+        ks, vs = [], []
+        for L in range(self.nl):
+            with self._resident(L):
+                ly = self.layers[L]
+                self.cur = (L, "ln1")
+                xn = self.rms(x, ly["ln1"], "exact")
+                k = self.rope(self.linear(xn, ly["wk"], ly["sk"]).reshape(1, 1, self.Hkv, self.D), cos0, sin0)
+                v = self.linear(xn, ly["wv"], ly["sv"]).reshape(1, 1, self.Hkv, self.D)
+                ks.append(k[0, 0].cpu()); vs.append(v[0, 0].cpu())
+                a = v.repeat_interleave(g, 2)
+                x1 = x + self.linear(a.reshape(1, 1, -1), ly["wo"], ly["so"])
+                self.cur = (L, "ln2")
+                xn2 = self.rms(x1, ly["ln2"], "exact")
+                f = self.swiglu(self.linear(xn2, ly["wg"], ly["sg"]), self.linear(xn2, ly["wu"], ly["su"]), "exact")
+                x = x1 + self.linear(f, ly["wd"], ly["sd"])
+        return torch.stack(ks).numpy(), torch.stack(vs).numpy()
 
     def logits(self, x, ops):
         xn = self.rms(x, self.final_norm, ops.rms_mode(None, "final"))
         x8, xs = quant_dyn(xn)
         acc = self.imm(x8.reshape(-1, x8.shape[-1]), self.lm_w).to(torch.int32).to(F32)
         return (acc * xs.reshape(-1, 1)) * self.lm_s
+
+    def nll_all(self, ids, ops, batch=6, log=None, rows=1024, vchunk=32768, head=True):
+        """nll [W, N-2] of all windows. Without streaming: nll over batches of windows. With streaming: layer-major, each layer's weights go to the device once
+        per call and every window batch passes through it; the LM head is applied in vocabulary blocks (the logsumexp is combined across blocks)."""
+        if not self.stream:
+            if not head:
+                for w in range(0, len(ids), batch):
+                    self.hidden_states(ids[w:w + batch], ops, log)
+                return None
+            return np.concatenate([self.nll(ids[w:w + batch], ops, log, rows) for w in range(0, len(ids), batch)])
+        self.apply_variant(ops)
+        W, N = ids.shape
+        x = torch.cat([self.embed(ids[w:w + batch, 1:]) for w in range(0, W, batch)])
+        cos, sin = self.cos[1:N], self.sin[1:N]
+        for L in range(self.nl):
+            with self._resident(L):
+                for w in range(0, W, batch):
+                    x[w:w + batch] = self._layer(L, self.layers[L], x[w:w + batch], cos, sin, ops)
+            if log:
+                log(L)
+        if not head:
+            return None
+        flat = x[:, :N - 2].reshape(-1, x.shape[-1])
+        R = flat.shape[0]
+        tgt = ids[:, 2:N].reshape(-1).to(self.dev)
+        self.cur = (None, "final")
+        codes, scl = [], []
+        for i in range(0, R, 4096):
+            c, sc = quant_dyn(self.rms(flat[i:i + 4096], self.final_norm, ops.rms_mode(None, "final")))
+            codes.append(c.to(torch.int8)); scl.append(sc)
+        codes, scl = torch.cat(codes), torch.cat(scl)
+        lse = torch.full((R,), float("-inf"), dtype=torch.float64, device=self.dev)
+        tl = torch.zeros(R, dtype=torch.float64, device=self.dev)
+        V = self.lm_w.shape[0]
+        for v0 in range(0, V, vchunk):
+            Wc, wsc = self.lm_w[v0:v0 + vchunk].to(self.dev), self.lm_s[v0:v0 + vchunk].to(self.dev)
+            for i in range(0, R, rows):
+                lg = ((self.imm(codes[i:i + rows].to(torch.int64), Wc).to(torch.int32).to(F32) * scl[i:i + rows]) * wsc).double()
+                lse[i:i + rows] = torch.logaddexp(lse[i:i + rows], torch.logsumexp(lg, dim=-1))
+                t = tgt[i:i + rows]
+                hit = (t >= v0) & (t < v0 + Wc.shape[0])
+                tl[i:i + rows] += torch.where(hit, lg.gather(1, (t - v0).clamp(0, Wc.shape[0] - 1)[:, None])[:, 0], torch.zeros_like(lse[i:i + rows]))
+        return (lse - tl).reshape(W, N - 2).cpu().numpy()
 
     def nll(self, ids, ops, log=None, rows=1024):
         """Negative log-likelihood [W, N-2] of tokens 2..N-1 (the token after BOS is not scored, like llama_host --ppl)."""
