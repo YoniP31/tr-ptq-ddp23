@@ -18,6 +18,28 @@
 // Initialize the library (no-op currently; reserved for future hw state setup).
 void tr_tensor_init(void);
 
+// ── Cycle profile (build with -DTR_PROFILE; default builds compile none of it) ──
+// Region timers read the core's cycle counter (CSR 0x780, enabled by enable_cycle_count()) and accumulate into tr_prof.
+// "wait" regions run from the trigger write to the observed done flag (the accelerator busy time as seen by the CPU, polling
+// included); "stage" regions are the CPU writes into the accelerator SRAM / registers; "read" regions the result readback.
+#ifdef TR_PROFILE
+typedef struct {
+    uint32_t mm_x, mm_pack, mm_ddr, mm_wait, mm_read, mm_fires, mm_tiles, mm_calls;   // streaming matmul (raw mode)
+    uint32_t vpu_stage, vpu_wait, vpu_read, vpu_cmds;                                 // VPU commands (RMSNorm, SwiGLU, softmax)
+    uint32_t at_score, at_codes, at_tiles, at_combine, at_pv;                          // tr_attention_head parts (at_tiles: VPU tile loop)
+} TrProf;
+extern volatile TrProf tr_prof;
+static inline uint32_t tr_cyc(void) { uint32_t c; __asm__ volatile ("csrr %0, 0x780" : "=r"(c) : : "memory"); return c; }
+#define TR_PT(v)           uint32_t v = tr_cyc()
+#define TR_PA(field, t0)   (tr_prof.field += tr_cyc() - (t0))
+#define TR_PN(field, n)    (tr_prof.field += (uint32_t)(n))
+void tr_prof_reset(void);
+#else
+#define TR_PT(v)
+#define TR_PA(field, t0)
+#define TR_PN(field, n)
+#endif
+
 // ── Linear matmul ────────────────────────────────────────────────────────────
 // y[rows] = quantize(A[rows×cols] * x[cols])
 // Uses software INT32 accumulation; safe for any rows/cols (no alignment req.).

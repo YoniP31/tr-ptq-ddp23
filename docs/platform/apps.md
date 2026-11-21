@@ -122,6 +122,10 @@ tiles, integer log-sum-exp and P times V, per-channel requantization of the outp
 Raw-accumulator matmul (`tr_matmul_hw_raw`) against an int32 reference: single tile, 8x16, 48x192, 64x128 (several row-tile blocks), and contractions of 1024 and 2048 columns (split into 896-column chunks). No startup delay, so it finishes in minutes.
 - **Sim:** `ddp23_make APP=matmul_raw_test`
 
+## llama_cycles_test
+Cycle counts of the Llama building blocks (matmul from TCM and DDR, RMSNorm / SwiGLU rows, softmax tile, attention head, soft-float kernels), read from the core's cycle counter; select a section with `INCDIR="-DCY_SECTION=<1..6>"`, add `-DTR_PROFILE` for the split. Results and procedure: [cycle-counts](../llama/cycle-counts.md).
+- **Sim:** `ddp23_make APP=llama_cycles_test INCDIR="-DCY_SECTION=1" XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR+SIM_PRELOAD_DDR"` (DDR image: `python3 tools/scripts/cycles/gen_ddr_hex.py`)
+
 ## llama_layer_ddr_test
 The same layer and tokens as `llama_layer_test`, with the weights, row scales, gammas and RoPE tables in a pseudo-DDR image streamed through `load_from_ddr`.
 - **Sim:** `ddp23_make APP=llama_layer_ddr_test XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR+SIM_PRELOAD_DDR"` (the image `ddr_sim_mem.hex` comes from `gen_llama_layer.py`)

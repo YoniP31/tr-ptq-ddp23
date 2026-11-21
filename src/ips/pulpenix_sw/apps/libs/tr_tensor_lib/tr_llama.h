@@ -72,4 +72,28 @@ void tr_llama_embed(const TrLlamaHead *hd, int hidden, int token, float *x, uint
 // Returns the argmax token (first maximum); logits_out (vocab floats) may be NULL.
 int tr_llama_head(const TrLlamaCfg *c, const TrLlamaHead *hd, TrLlamaScratch *s, const float *x, float *logits_out);
 
+#ifdef TR_PROFILE
+// Cycle profile of tr_llama_layer (build with -DTR_PROFILE, see tr_tensor.h). Steps of one token, then the soft-float kernels with their
+// element counts (cycles / elements = cycles per element, loop overhead included).
+typedef struct {
+    uint32_t rms1, qkv, rope, kvq, attn, o, rms2, gu, swiglu, down;     // the ten steps of tr_llama_layer, in order
+    uint32_t qd_c, qd_n;          // _quant_dyn (max pass + quantize pass)
+    uint32_t dq_c, dq_n;          // _dequant (scales streamed from DDR or TCM; DDR loads included)
+    uint32_t vec_c, vec_n;        // _vec DDR loads of scales / gamma / RoPE tables (floats), also inside dq_c and gm_c
+    uint32_t gm_c, gm_n;          // RMSNorm output: decode, gamma multiply and non-power-of-two correction (gamma loads included)
+    uint32_t corr_c, corr_n;      // _rms_corr (once per RMSNorm row)
+    uint32_t rope_c, rope_n;      // _rope (elements rotated)
+    uint32_t res_c, res_n;        // residual adds
+    uint32_t q8_c, q8_n;          // static int8 codes of q, k, v (KV cache writes)
+    uint32_t sw_c, sw_n;          // SwiGLU CPU side: gate codes, up quantization, ffn_h decode (excluding tr_swiglu_row)
+} TrLayerProf;
+extern volatile TrLayerProf tr_lprof;
+void tr_lprof_reset(void);
+// The layer's private kernels, callable for measurements at full sizes.
+float tr_prof_quant_dyn(const float *v, int n, int8_t *q);
+void  tr_prof_dequant(const TrMat *m, const int32_t *acc, float xs, int rows, float *sbuf, float *out);
+void  tr_prof_rms(const float *x, const TrVec *gamma, int n, int8_t *x8, int16_t *y16, float *sbuf, float *xn);
+void  tr_prof_rope(float *x, int heads, int D, const float *cos, const float *sin);
+#endif
+
 #endif

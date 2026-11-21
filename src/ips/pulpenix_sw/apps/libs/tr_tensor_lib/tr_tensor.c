@@ -95,6 +95,11 @@ static inline int8_t _quant(int32_t acc, int32_t mult, int shift)
 // ── tr_tensor_init ────────────────────────────────────────────────────────────
 void tr_tensor_init(void) { /* reserved */ }
 
+#ifdef TR_PROFILE
+volatile TrProf tr_prof;
+void tr_prof_reset(void) { volatile uint32_t *p = (volatile uint32_t *)&tr_prof; for (unsigned i = 0; i < sizeof(TrProf) / 4; i++) p[i] = 0; }
+#endif
+
 // ── tr_matmul ─────────────────────────────────────────────────────────────────
 // Pure software INT32 accumulation + software quantize → INT8.
 // Max safe accumulator value: 127 * 127 * cols ≤ 2^31-1 for cols ≤ 132860. Safe.
@@ -216,6 +221,7 @@ void tr_matmul_hw(const int8_t *A, const int8_t *x, int8_t *y,
 // sums the CPU adds (the requantizer is bypassed in raw mode, nothing saturates or rounds).
 static void _mm_fire_block_raw(int nrt, int CT, int rt0, int32_t *acc, int first_chunk)
 {
+    TR_PT(t0);
     *XLR2_MM_ROWS   = (uint32_t)nrt;
     *XLR2_MM_CTILES = (uint32_t)CT;
     *XLR2_DONE = 0;
@@ -223,6 +229,8 @@ static void _mm_fire_block_raw(int nrt, int CT, int rt0, int32_t *acc, int first
     XLR2_FIRE();
     { volatile uint32_t to = 0;
       while (!*XLR2_DONE) { if (++to >= 2000000u) { tr_mm_timeout_count++; break; } } }
+    TR_PA(mm_wait, t0); TR_PN(mm_fires, 1); TR_PN(mm_tiles, nrt * CT);
+    TR_PT(t1);
 
     for (int lrt = 0; lrt < nrt; lrt++) {
         volatile int32_t *ol = (volatile int32_t *)MM_OUT_LINE(lrt >> 1) + ((lrt & 1) << 2);
@@ -231,6 +239,7 @@ static void _mm_fire_block_raw(int nrt, int CT, int rt0, int32_t *acc, int first
             *dst = first_chunk ? ol[m] : *dst + ol[m];
         }
     }
+    TR_PA(mm_read, t1);
 }
 
 // DDR weights: one chunk of one row-tile (TR_M rows x kc columns) is fetched into this buffer, then packed into SRAM tiles.
@@ -241,26 +250,35 @@ static void _matmul_raw_core(const int8_t *A, int lda, uint32_t ddrA, const int8
     if ((rows % TR_M) || (cols % TR_N)) return;          // exact tiling only
     if (A == 0 && ((cols % 16) || (lda % 16) || (ddrA % 16))) return;   // DDR bursts are 16-byte aligned
     const int RT = rows / TR_M;
+    TR_PN(mm_calls, 1);
     *XLR2_MM_RAW = 1;
     for (int k0 = 0; k0 < cols; k0 += MM_MAX_CTILES * TR_N) {
         int kc = cols - k0;
         if (kc > MM_MAX_CTILES * TR_N) kc = MM_MAX_CTILES * TR_N;
         const int CT = kc / TR_N;
+        TR_PT(tx);
         int rt_block = _mm_prologue(x + k0, CT, 1, 0);
+        TR_PA(mm_x, tx);
         for (int rt0 = 0; rt0 < RT; rt0 += rt_block) {
             int nrt = (RT - rt0 < rt_block) ? RT - rt0 : rt_block;
             for (int lrt = 0; lrt < nrt; lrt++) {
                 if (A) {
+                    TR_PT(tp);
                     const int8_t *arow0 = A + (long)(rt0 + lrt) * TR_M * lda + k0;
                     for (int ct = 0; ct < CT; ct++)
                         _mm_pack_a_tile(lrt * CT + ct, arow0 + ct * TR_N, lda);
+                    TR_PA(mm_pack, tp);
                 } else {
+                    TR_PT(td);
                     for (int m = 0; m < TR_M; m++)
                         load_from_ddr((volatile unsigned int *)(_ddr_raw_blk + m * kc),
                                       (volatile unsigned int)(ddrA + (uint32_t)((rt0 + lrt) * TR_M + m) * (uint32_t)lda + (uint32_t)k0),
                                       kc / 4, 0);
+                    TR_PA(mm_ddr, td);
+                    TR_PT(tp);
                     for (int ct = 0; ct < CT; ct++)
                         _mm_pack_a_tile(lrt * CT + ct, _ddr_raw_blk + ct * TR_N, kc);
+                    TR_PA(mm_pack, tp);
                 }
             }
             _mm_fire_block_raw(nrt, CT, rt0, acc, k0 == 0);
@@ -292,6 +310,7 @@ void tr_matmul_hw_raw(const int8_t *A, const int8_t *x, int32_t *acc, int rows, 
 static void _xlr2_issue(uint32_t cmd, const int8_t *v)
 {
     int i;
+    TR_PT(t0);
     *XLR2_DONE      = 0;
     *XLR2_CMD       = cmd;
     *XLR2_REQ_MULT  = 1;
@@ -300,15 +319,20 @@ static void _xlr2_issue(uint32_t cmd, const int8_t *v)
         for (i = 0; i < TR_M; i++) XLR2_CVEC[i]  = (int32_t)v[i];
         for (i = TR_M; i < TR_N; i++) XLR2_SRAMB[i] = v[i];
     }
+    TR_PA(vpu_stage, t0);
+    TR_PT(t1);
     XLR2_FIRE();
     while (!*XLR2_DONE);
+    TR_PA(vpu_wait, t1); TR_PN(vpu_cmds, 1);
 }
 
 static void _xlr2_cmd(uint32_t cmd, const int8_t *v, int8_t *out)
 {
     int i;
     _xlr2_issue(cmd, v);
+    TR_PT(t0);
     if (out) for (i = 0; i < TR_N; i++) out[i] = XLR2_RESULT[i];
+    TR_PA(vpu_read, t0);
 }
 
 // Same, for the commands whose result is 8 signed 12-bit codes (0x0A RMSNorm apply, 0x0C SwiGLU apply): int16 halfwords.
@@ -316,7 +340,9 @@ static void _xlr2_cmd16(uint32_t cmd, const int8_t *v, int16_t *out)
 {
     int i;
     _xlr2_issue(cmd, v);
+    TR_PT(t0);
     if (out) for (i = 0; i < TR_N; i++) out[i] = XLR2_RESULT16[i];
+    TR_PA(vpu_read, t0);
 }
 
 int tr_rmsnorm_row(const int8_t *x, int16_t *out, int n)
@@ -358,6 +384,7 @@ void tr_attn_row(const int8_t *code, int n, const int8_t *V, int v_stride, int D
     int32_t a[TR_ATTN_MAX_D];
     int64_t y64[TR_ATTN_MAX_D];
 
+    TR_PT(ta);
     for (t = 0; t < T; t++) {                          // hardware: probabilities and z of every 8-key tile
         int8_t x[8];
         int any = 0;
@@ -369,7 +396,11 @@ void tr_attn_row(const int8_t *code, int n, const int8_t *V, int v_stride, int D
         live[t] = (uint8_t)any;                        // a tile whose valid keys all sit at the floor is skipped
         tr_softmax_tile(x, p + t * 8, &z[t]);
     }
+    TR_PA(at_tiles, ta);
+    TR_PT(tb);
     tr_attn_combine(z, live, T, resc);                 // cross-tile logsumexp -> rescale factors
+    TR_PA(at_combine, tb);
+    TR_PT(tc);
 
     for (d = 0; d < D; d++) y64[d] = 0;
     for (t = 0; t < T; t++) {                          // P.V, tile by tile, rescaled
@@ -383,6 +414,7 @@ void tr_attn_row(const int8_t *code, int n, const int8_t *V, int v_stride, int D
         for (d = 0; d < D; d++) y64[d] += (int64_t)a[d] * (int64_t)resc[t];
     }
     for (d = 0; d < D; d++) y[d] = (int32_t)((y64[d] + (1 << 15)) >> 16);
+    TR_PA(at_pv, tc);
 }
 
 static int32_t  _at_acc [TR_ATTN_MAX_SEQ + TR_M];
@@ -398,8 +430,12 @@ int tr_attention_head(const int8_t *q8, const int8_t *K, const int8_t *V, int Hk
     if (D > TR_ATTN_MAX_D || (D % TR_N) || n + TR_M > TR_ATTN_MAX_SEQ) return -1;
     // scores on the MAC array: the K cache rows of this kv head are the A matrix (row stride Hkv*D); the query is the shared
     // vector. Rows are padded to a multiple of TR_M (the extra scores are never read).
+    TR_PT(t0);
     tr_matmul_hw_raw_ld(K + kv * D, Hkv * D, q8, _at_acc, (n + TR_M - 1) / TR_M * TR_M, D);
+    TR_PA(at_score, t0);
+    TR_PT(t1);
     tr_attn_codes(_at_acc, n, score_mult, _at_code);
+    TR_PA(at_codes, t1);
     tr_attn_row(_at_code, n, V + kv * D, Hkv * D, D, y, _at_p, _at_z, _at_live, _at_resc);
     return 0;
 }

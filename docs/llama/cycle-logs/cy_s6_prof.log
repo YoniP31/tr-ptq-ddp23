@@ -1,0 +1,2876 @@
+xrun(64): 25.09-s002: (c) Copyright 1995-2025 Cadence Design Systems, Inc.
+TOOL:	xrun(64)	25.09-s002: Started on Nov 21, 2026 at 17:40:01 IST
+xrun
+	-64bit
+	-unbuffered
+	-sv
+	-v93
+	-access rw
+	+TB=tb
+	-timescale 1ns/1ps
+	+define+STD_SIM
+	+define+HAMSA_DIX
+	+define+HAMSA_PREFETCH
+	-top fpgnix_tb
+	+define+DDR_INTRFC+PSD_DDR+SIM_PRELOAD_DDR
+	+define+RTL_SIM
+	+define+FAKED_FAST_SIM_ALTPLL
+	+define+SMART_UART_TB_NON_R2D2
+	+define+HAMSA_DI
+	+define+ALTERA
+	-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/altera.f
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/altera_sim/altera_mf.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_16384x32.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_16384x128.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_8192x32.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_2048x128.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_4096x128.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_10240x128.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_7680x128.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_49152x32.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sp_ram_1024x256_be.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sp_ram_256x256_be.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/pll.v
+	+define+CLK_PERIOD=100
+	+define+BAUD_RATE=2500000
+	-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/fpgnix_tb.f
+		+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/
+		+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/soc/
+		+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/soc/includes/
+		+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit
+		+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga
+		-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/fpgnix.f
+			/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_address_map.vh
+			-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/pulpenix.f
+				+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/includes/
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/std_cells.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_and.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_and3.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_inv.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_buf.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_mx2.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_mx4.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ff_arst.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ffsync_arst.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_tie_hi.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/rst_sync.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/glitch_free_clock_mux.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_cg.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ff.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ffsync.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ff_aset.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ffsync_aset.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_or.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_tie_lo.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/reset_sample.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/sync_2ff.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/sync_2ff_arst.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/sync_2ff_aset.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_nor.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_xor.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_xnor.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ffn_arst.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_nand.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/sync_2ffn_arst.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_lat.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_lat_trans_low.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_slice.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_ar_buffer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_aw_buffer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_b_buffer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_r_buffer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_slice.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_w_buffer.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/axi_slice_dc.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_data_buffer.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_full_detector.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_synchronizer.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_token_ring_fifo_din.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_token_ring_fifo_dout.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_token_ring.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_uart_slave/axi_uart_slave.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_uart_slave/axi_uart_slave.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/axi_spi_slave.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/axi_spi_slave.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_axi_plug.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_cmd_parser.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_controller.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_dc_fifo.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_regs.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_rx.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_syncro.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_tx.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/axi_spi_master.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_clkgen.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_controller.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_fifo.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_rx.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_tx.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_node.f
+					+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_AR.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_AW.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_BR.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_BW.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_DW.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_AR_allocator.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_ArbitrationTree.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_AW_allocator.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_BR_allocator.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_BW_allocator.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_DW_allocator.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_FanInPrimitive_Req.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_multiplexer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_node.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_request_block.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_response_block.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_RR_Flag_Req.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_mem_if_DP.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/dummy_mem.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_mem_if_SP.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_mem_if_SP_async.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_read_only_ctrl.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_write_only_ctrl.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi2apb/axi2apb.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi2apb/axi2apb32.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi2apb/axi2apb.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/core2axi/core2axi.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/core2axi/core2axi.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_node/apb_node.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_node/apb_node.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_node/apb_node_wrap.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/apb_uart_sv.f
+					+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/apb_uart.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/uart_interrupt.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/uart_rx.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/uart_tx.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/io_generic_fifo.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/openocd_bitbang.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_timer/apb_timer.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_timer/apb_timer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_timer/timer.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/apb_i2c.f
+					+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/apb_i2c.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/i2c_master_bit_ctrl.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/i2c_master_byte_ctrl.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/apb_event_unit.f
+					+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/include/
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/apb_event_unit.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/generic_service_unit.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/sleep_unit.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_fll_if/apb_fll_if.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_fll_if/apb_fll_if.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_pulpino/apb_pulpino.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_pulpino/apb_pulpino.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_gpio/apb_gpio.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_gpio/apb_gpio.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_spi_master/apb_spi_master.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_spi_master/apb_spi_master.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_spi_master/spi_master_apb_if.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb2per/apb2per.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb2per/apb2per.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/riscv.f
+					+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/fpnew/src/fpnew_pkg.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/riscv_defines.sv
+					-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/mul/mul.f
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/mul/rtl/riscv_mult.sv
+					-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/riscv-dbg.f
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_pkg.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_wrap.v
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_csrs.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_mem.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_sba.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_top.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dmi_cdc.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dmi_jtag.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dmi_jtag_tap.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/debug_rom/debug_rom.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/common_cells/src/cdc_2phase.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/common_cells/src/deprecated/fifo_v2.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/common_cells/src/fifo_v3.sv
+						/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/interco/RTL/lint_2_axi.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/apu_core_package.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/apu_macros.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/riscv_tracer_defines.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/register_file_test_wrap.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_L0_buffer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_L0_buffer_sampled.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_alu.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_alu_basic.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_alu_div.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_apu_disp.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_compressed_decoder.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_controller.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_core.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_cs_registers.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_debug_unit.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_ex_stage.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_fetch_fifo.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_hwloop_controller.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_hwloop_regs.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_id_stage.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_if_stage.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_int_controller.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_load_store_unit.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_pmp.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_prefetch_L0_buffer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_prefetch_buffer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/hamsa_L0_cache.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/hamsa_prefetch.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_register_file.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_tracer.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_decoder.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_allocator.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_fetch_alloc_mini_decode.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_fetcher.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_ctrl_interface.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_ifstage_interface.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_pfb_interface.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_reg_xfw_interface.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_regfile_interface.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/axi_mem_if_SP_wrap.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/axi_mem_if_SP_async_wrap.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/axi_slice_wrap.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/core2axi_wrap.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/core_region.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/instr_ram_wrap.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/ram_mux.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/inst_narrower.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/common_cells/src/rr_arb_tree.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/data/data_cache_datapath.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/data/data_cache_L0.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/instr/instr_cache_datapath.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/instr/instr_cache_L0.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/cache_algo.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/cache_LRU.sv
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/riscv-exp.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xcore_region.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xissue2.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xregister_file_test_wrap.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_controller.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_core.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_id_stage.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_register_file.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_register_file_MPSCM_wrap.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_register_file_mux.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xram_mux.sv
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/mpscm_model.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/mpscm_model_wrap.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/work/d_file
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_clkgen.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_cntif.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_core.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_machine.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_sfi_mm.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_shifter.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_sync.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_top.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/axi2cbus/work/d_file
+					+INCDIR+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/axi2cbus/hdl
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/axi2cbus/hdl/axi2cbus_top.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/axi2cbus/hdl/axi_slv_if.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/axi2cbus/hdl/cbus_slv_if.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/work/pnx_d_file
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_an2.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_clockgate.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_inv.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_mx2.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_xor2.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_tieoff.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_glitch_free_mux.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_nand2.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/work/pnx_d_file
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_reset_sync.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_sync2_arst.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_sync2.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_sync2n_arst.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/work/pnx_d_file
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/sc_fifo.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/intc.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/work/d_file
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma_arb.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma_fifo.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma_regs.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma_top.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/sansa_crg_legacy.f
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/apb2cbus.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/generic_clk_div.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/generic_fifo_crgn.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/generic_fifo_env_2prf_a128d32.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/generic_fifo_env_2prf_a256d24.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_bscan_cell.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_chip_jtag.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_buf.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_clockgate_cust.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_mx4.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_nor2.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_or2.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_ff_arst.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_lat.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_mx3.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_mx4.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_scan_ff.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_reset_cross.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_sync2_arst_bus.v
+				-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/cbus2axi/work/d_file
+					-incdir /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/cbus2axi/hdl
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/cbus2axi/hdl/axi_mstr_if.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/cbus2axi/hdl/cbus2axi_top.v
+					/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/cbus2axi/hdl/cbus_mstr_if.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/msystem.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/includes/remote_access_intrfc.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/sp_ram_wrap.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/arm_modular_128x4096_sram_hs.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/arm_modular_128x4096_sram_hd.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram16384X32_bank_i.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram2048X128_wbp_bank_i.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram2048X128_bank_i.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram4096X128_bank_i.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram8192X32_bank_i.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram1024X8_i.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/spram.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta1024x8m4s_120a.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta16384x32m16sw_120a.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta2048x128m4sw_120a.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta2048x32m4sw_120a.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta4096x128m4sw_120a.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta8192x32m16sw_120a.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta8192x32m8sw_120a.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta2048x32m8sw_120a.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc65/hd/ARM_SPSRAM_32X8192_M16_MEM.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc65/hs/ARM_SPSRAM_128X2048_M4_MEM.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc65/hs/ARM_SPSRAM_64X4096_M8_MEM.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc65/hd/ARM_SPSRAM_32X16384_M16_MEM.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/axi2apb_wrap.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/axi_node_intf_wrap.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/axi_spi_slave_wrap.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/boot_code.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/boot_rom_wrap.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/clk_rst_gen.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/periph_bus_wrap.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/peripherals.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/cluster_clock_gating.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/cluster_clock_inverter.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/cluster_clock_mux2.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/generic_fifo.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/pulp_clock_inverter.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/pulp_clock_mux2.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/rstgen.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/sp_ram.sv
+			-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox.f
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_mfarm.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xfarm.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_aa.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_dmy1.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_dmy2.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_dmy3.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_trsoc.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_dma.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/sigma_rom.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/rsq_unit.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/piped_max.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/scalar_sub.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/shared_lut_rom.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/quadratic_divider.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/round.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_backbone_wrapper.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_exp_alu.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_ln_alu.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/vec_mul_array_engine.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/vecmul_out_cast.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/dot_product_engine/dot_product_engine.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/requantize_engine/requantize_engine_int.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_soc_ctrl/tr_soc_ctrl_int.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_matmul_ctrl.sv
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_soc_top_int.sv
+			-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/altera_ddr_64bit.f
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_addr_cmd.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_addr_cmd_wrap.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_arbiter.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_buffer_manager.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_buffer.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_burst_gen.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_burst_tracking.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_cmd_gen.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_controller_st_top.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_controller.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_csr.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_dataid_manager.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ddr2_odt_gen.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ddr3_odt_gen.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_decoder_32_syn.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_decoder_64_syn.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_decoder.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_encoder_32_syn.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_encoder_64_syn.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_encoder_decoder_wrapper.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_encoder.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_fifo.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_input_if.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_list.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_lpddr2_addr_cmd.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_mm_st_converter.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_odt_gen.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_rank_timer.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_rdata_path.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_rdwr_data_tmg.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_sideband.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_tbp.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_timing_param.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_wdata_path.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_phy_defines.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_alt_mem_ddrx_controller_top.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_controller_phy.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy_alt_mem_phy_seq_wrapper.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy_alt_mem_phy.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy_alt_mem_phy_seq.vhd
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy_alt_mem_phy_pll.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/altera_primitives.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/cycloneiii_atoms.v
+			-f /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/ddr.f
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/ddr2_read_write.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/sim_psd_ddr_intrfc.v
+				/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/ddr2_sodimm.v
+			/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/faked_fast_sim_altpll.v
+			/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v
+			/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_gpp.sv
+			/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/fpgnix_tb.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/py_spi_tb/sv/sock.c
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/py_spi_tb/sv/sock.sv
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/ddr2_64bit_mem_model.v
+		/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/ddr2_dimm.v
+
+   User defined plus("+") options:
+	+TB=tb
+
+xmvlog: *W,NOTIND: unable to access -INCDIR /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/soc/includes/ (No such file or directory).
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/altera_sim/altera_mf.v
+	module worklib.lcell:v
+		errors: 0, warnings: 0
+	module worklib.ALTERA_MF_MEMORY_INITIALIZATION:v
+		errors: 0, warnings: 0
+	module worklib.ALTERA_MF_HINT_EVALUATION:v
+		errors: 0, warnings: 0
+	module worklib.ALTERA_DEVICE_FAMILIES:v
+		errors: 0, warnings: 0
+	module worklib.dffp:v
+		errors: 0, warnings: 0
+	module worklib.pll_iobuf:v
+		errors: 0, warnings: 0
+	module worklib.stx_m_cntr:v
+		errors: 0, warnings: 0
+	module worklib.stx_n_cntr:v
+		errors: 0, warnings: 0
+	module worklib.stx_scale_cntr:v
+		errors: 0, warnings: 0
+	module worklib.MF_pll_reg:v
+		errors: 0, warnings: 0
+	module worklib.MF_stratix_pll:v
+		errors: 0, warnings: 0
+	module worklib.arm_m_cntr:v
+		errors: 0, warnings: 0
+	module worklib.arm_n_cntr:v
+		errors: 0, warnings: 0
+	module worklib.arm_scale_cntr:v
+		errors: 0, warnings: 0
+	module worklib.MF_stratixii_pll:v
+		errors: 0, warnings: 0
+	module worklib.ttn_m_cntr:v
+		errors: 0, warnings: 0
+	module worklib.ttn_n_cntr:v
+		errors: 0, warnings: 0
+	module worklib.ttn_scale_cntr:v
+		errors: 0, warnings: 0
+	module worklib.MF_stratixiii_pll:v
+		errors: 0, warnings: 0
+	module worklib.cda_m_cntr:v
+		errors: 0, warnings: 0
+	module worklib.cda_n_cntr:v
+		errors: 0, warnings: 0
+	module worklib.cda_scale_cntr:v
+		errors: 0, warnings: 0
+	module worklib.MF_cycloneiii_pll:v
+		errors: 0, warnings: 0
+	module worklib.MF_cycloneiiigl_m_cntr:v
+		errors: 0, warnings: 0
+	module worklib.MF_cycloneiiigl_n_cntr:v
+		errors: 0, warnings: 0
+	module worklib.MF_cycloneiiigl_scale_cntr:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiiigl_post_divider:v
+		errors: 0, warnings: 0
+	module worklib.MF_cycloneiiigl_pll:v
+		errors: 0, warnings: 0
+	module worklib.altpll:v
+		errors: 0, warnings: 0
+	module worklib.altlvds_rx:v
+		errors: 0, warnings: 0
+	module worklib.stratix_lvds_rx:v
+		errors: 0, warnings: 0
+	module worklib.stratixgx_dpa_lvds_rx:v
+		errors: 0, warnings: 0
+	module worklib.stratixii_lvds_rx:v
+		errors: 0, warnings: 0
+	module worklib.flexible_lvds_rx:v
+		errors: 0, warnings: 0
+	module worklib.stratixiii_lvds_rx:v
+		errors: 0, warnings: 0
+	module worklib.stratixiii_lvds_rx_channel:v
+		errors: 0, warnings: 0
+	module worklib.stratixiii_lvds_rx_dpa:v
+		errors: 0, warnings: 0
+	module worklib.altlvds_tx:v
+		errors: 0, warnings: 0
+	module worklib.stratixv_local_clk_divider:v
+		errors: 0, warnings: 0
+	module worklib.stratix_tx_outclk:v
+		errors: 0, warnings: 0
+	module worklib.stratixii_tx_outclk:v
+		errors: 0, warnings: 0
+	module worklib.flexible_lvds_tx:v
+		errors: 0, warnings: 0
+	module worklib.dcfifo_dffpipe:v
+		errors: 0, warnings: 0
+	module worklib.dcfifo_fefifo:v
+		errors: 0, warnings: 0
+	module worklib.dcfifo_async:v
+		errors: 0, warnings: 0
+	module worklib.dcfifo_sync:v
+		errors: 0, warnings: 0
+	module worklib.dcfifo_low_latency:v
+		errors: 0, warnings: 0
+	module worklib.dcfifo_mixed_widths:v
+		errors: 0, warnings: 0
+	module worklib.dcfifo:v
+		errors: 0, warnings: 0
+	module worklib.altera_syncram_derived:v
+		errors: 0, warnings: 0
+	module worklib.altera_syncram_derived_forwarding_logic:v
+		errors: 0, warnings: 0
+	module worklib.altaccumulate:v
+		errors: 0, warnings: 0
+	module worklib.altmult_accum:v
+		errors: 0, warnings: 0
+	module worklib.altmult_add:v
+		errors: 0, warnings: 0
+	module worklib.altfp_mult:v
+		errors: 0, warnings: 0
+	module worklib.altsqrt:v
+		errors: 0, warnings: 0
+	module worklib.altclklock:v
+		errors: 0, warnings: 0
+	module worklib.altddio_in:v
+		errors: 0, warnings: 0
+	module worklib.altddio_out:v
+		errors: 0, warnings: 0
+	module worklib.altddio_bidir:v
+		errors: 0, warnings: 0
+	module worklib.altdpram:v
+		errors: 0, warnings: 0
+	module worklib.altsyncram:v
+		errors: 0, warnings: 0
+	module worklib.altsyncram_body:v
+		errors: 0, warnings: 0
+	module worklib.alt3pram:v
+		errors: 0, warnings: 0
+	module worklib.parallel_add:v
+		errors: 0, warnings: 0
+	module worklib.scfifo:v
+		errors: 0, warnings: 0
+	module worklib.altshift_taps:v
+		errors: 0, warnings: 0
+	module worklib.a_graycounter:v
+		errors: 0, warnings: 0
+	module worklib.altsquare:v
+		errors: 0, warnings: 0
+	module worklib.altera_std_synchronizer:v
+		errors: 0, warnings: 0
+	module worklib.altera_std_synchronizer_bundle:v
+		errors: 0, warnings: 0
+	module worklib.alt_cal:v
+		errors: 0, warnings: 0
+	module worklib.alt_cal_mm:v
+		errors: 0, warnings: 0
+	module worklib.alt_cal_c3gxb:v
+		errors: 0, warnings: 0
+	module worklib.alt_cal_sv:v
+		errors: 0, warnings: 0
+	module worklib.alt_cal_av:v
+		errors: 0, warnings: 0
+	module worklib.alt_aeq_s4:v
+		errors: 0, warnings: 0
+	module worklib.alt_eyemon:v
+		errors: 0, warnings: 0
+	module worklib.alt_dfe:v
+		errors: 0, warnings: 0
+`define CLK_PERIOD 100000
+                         |
+xmvlog: *W,MACNDF (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/altera_sim/altera_mf.v,54257|25): The text macro 'CLK_PERIOD' has also been defined on the command line using the -DEFINE command line option.  The compiler will ignore the definition found in the Verilog source code.
+	module worklib.signal_gen:v
+		errors: 0, warnings: 0
+	module worklib.jtag_tap_controller:v
+		errors: 0, warnings: 0
+	module worklib.dummy_hub:v
+		errors: 0, warnings: 0
+	module worklib.sld_virtual_jtag:v
+		errors: 0, warnings: 0
+	module worklib.sld_signaltap:v
+		errors: 0, warnings: 0
+	module worklib.altstratixii_oct:v
+		errors: 0, warnings: 0
+	module worklib.altparallel_flash_loader:v
+		errors: 0, warnings: 0
+	module worklib.altserial_flash_loader:v
+		errors: 0, warnings: 0
+	module worklib.alt_fault_injection:v
+		errors: 0, warnings: 0
+	module worklib.sld_virtual_jtag_basic:v
+		errors: 0, warnings: 0
+	module worklib.altsource_probe:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram.v
+	module worklib.altera_sram:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_16384x32.v
+	module worklib.altera_sram_16384x32:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_16384x128.v
+	module worklib.altera_sram_16384x128:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_8192x32.v
+	module worklib.altera_sram_8192x32:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_2048x128.v
+	module worklib.altera_sram_2048x128:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_4096x128.v
+	module worklib.altera_sram_4096x128:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_10240x128.v
+	module worklib.altera_sram_10240x128:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_7680x128.v
+	module worklib.altera_sram_7680x128:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sram_49152x32.v
+	module worklib.altera_sram_49152x32:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sp_ram_1024x256_be.v
+	module worklib.altera_sp_ram_1024x256_be:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/altera_sp_ram_256x256_be.v
+	module worklib.altera_sp_ram_256x256_be:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/fpga/pll.v
+	module worklib.pll:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_address_map.vh
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_and.v
+`undef STD_DEFINED
+                 |
+xmvlog: *W,NOTDEF (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_and.v,1|17): IEEE 1364 compliance warning: (`undef argument (STD_DEFINED) not defined [16.3.2(IEEE)]).
+	module worklib.m_and:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_and3.v
+	module worklib.m_and3:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_inv.v
+	module worklib.m_inv:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_buf.v
+	module worklib.m_buf:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_mx2.v
+	module worklib.m_mx2:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_mx4.v
+	module worklib.m_mx4:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ff_arst.v
+	module worklib.m_ff_arst:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ffsync_arst.v
+	module worklib.m_ffsync_arst:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_tie_hi.v
+	module worklib.m_tie_hi:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/rst_sync.v
+	module worklib.rst_sync:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/glitch_free_clock_mux.v
+	module worklib.m_glitch_free_clock_mux:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_cg.v
+	module worklib.m_cg:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ff.v
+	module worklib.m_ff:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ffsync.v
+	module worklib.m_ffsync:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ff_aset.v
+	module worklib.m_ff_aset:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ffsync_aset.v
+	module worklib.m_ffsync_aset:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_or.v
+	module worklib.m_or:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_tie_lo.v
+	module worklib.m_tie_lo:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/reset_sample.v
+	module worklib.reset_sample:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/sync_2ff.v
+	module worklib.sync_2ff:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/sync_2ff_arst.v
+	module worklib.sync_2ff_arst:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/sync_2ff_aset.v
+	module worklib.sync_2ff_aset:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_nor.v
+	module worklib.m_nor:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_xor.v
+	module worklib.m_xor:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_xnor.v
+	module worklib.m_xnor:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_ffn_arst.v
+	module worklib.m_ffn_arst:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_nand.v
+	module worklib.m_nand:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/sync_2ffn_arst.v
+	module worklib.sync_2ffn_arst:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_lat.v
+	module worklib.m_lat:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/std_cells/rtl/m_lat_trans_low.v
+	module worklib.m_lat_trans_low:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_ar_buffer.sv
+	module worklib.axi_ar_buffer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_aw_buffer.sv
+	module worklib.axi_aw_buffer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_b_buffer.sv
+	module worklib.axi_b_buffer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_r_buffer.sv
+	module worklib.axi_r_buffer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_slice.sv
+	module worklib.axi_slice:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice/axi_w_buffer.sv
+	module worklib.axi_w_buffer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_data_buffer.v
+	module worklib.dc_data_buffer:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_full_detector.v
+	module worklib.dc_full_detector:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_synchronizer.v
+	module worklib.dc_synchronizer:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_token_ring_fifo_din.v
+	module worklib.dc_token_ring_fifo_din:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_token_ring_fifo_dout.v
+	module worklib.dc_token_ring_fifo_dout:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_token_ring.v
+	module worklib.dc_token_ring:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_uart_slave/axi_uart_slave.sv
+	interface worklib.AXI_BUS:sv
+		errors: 0, warnings: 0
+	module worklib.axi_uart_slave:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/axi_spi_slave.sv
+	module worklib.axi_spi_slave:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_axi_plug.sv
+	module worklib.spi_slave_axi_plug:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_cmd_parser.sv
+	module worklib.spi_slave_cmd_parser:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_controller.sv
+	module worklib.spi_slave_controller:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_dc_fifo.sv
+	module worklib.spi_slave_dc_fifo:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_regs.sv
+	module worklib.spi_slave_regs:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_rx.sv
+	module worklib.spi_slave_rx:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_syncro.sv
+	module worklib.spi_slave_syncro:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_tx.sv
+	module worklib.spi_slave_tx:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_clkgen.sv
+	module worklib.spi_master_clkgen:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_controller.sv
+`define SPI_QUAD_TX 2'b01
+                         |
+xmvlog: *W,MACRDF (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_controller.sv,12|25): text macro 'SPI_QUAD_TX' redefined - replaced with new definition, Previous definition was found here ('/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_controller.sv',13|19 ).
+`define SPI_QUAD_RX 2'b10
+                         |
+xmvlog: *W,MACRDF (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_controller.sv,13|25): text macro 'SPI_QUAD_RX' redefined - replaced with new definition, Previous definition was found here ('/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_slave/spi_slave_controller.sv',14|19 ).
+	module worklib.spi_master_controller:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_fifo.sv
+`define log2(VALUE) ((VALUE) < ( 1 ) ? 0 : (VALUE) < ( 2 ) ? 1 : (VALUE) < ( 4 ) ? 2 : (VALUE) < ( 8 ) ? 3 : (VALUE) < ( 16 )  ? 4 : (VALUE) < ( 32 )  ? 5 : (VALUE) < ( 64 )  ? 6 : (VALUE) < ( 128 ) ? 7 : (VALUE) < ( 256 ) ? 8 : (VALUE) < ( 512 ) ? 9 : (VALUE) < ( 1024 ) ? 10 : (VALUE) < ( 2048 ) ? 11 : (VALUE) < ( 4096 ) ? 12 : (VALUE) < ( 8192 ) ? 13 : (VALUE) < ( 16384 ) ? 14 : (VALUE) < ( 32768 ) ? 15 : (VALUE) < ( 65536 ) ? 16 : (VALUE) < ( 131072 ) ? 17 : (VALUE) < ( 262144 ) ? 18 : (VALUE) < ( 524288 ) ? 19 : (VALUE) < ( 1048576 ) ? 20 : (VALUE) < ( 1048576 * 2 ) ? 21 : (VALUE) < ( 1048576 * 4 ) ? 22 : (VALUE) < ( 1048576 * 8 ) ? 23 : (VALUE) < ( 1048576 * 16 ) ? 24 : 25)
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+xmvlog: *W,MACRDF (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_fifo.sv,11|687): text macro 'log2' redefined - replaced with new definition, Previous definition was found here ('/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_slice_dc/dc_data_buffer.v',24|20 ).
+	module worklib.spi_master_fifo:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_rx.sv
+	module worklib.spi_master_rx:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_spi_master/spi_master_tx.sv
+	module worklib.spi_master_tx:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_AR.sv
+	module worklib.axi_address_decoder_AR:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_AW.sv
+	module worklib.axi_address_decoder_AW:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_BR.sv
+	module worklib.axi_address_decoder_BR:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_BW.sv
+	module worklib.axi_address_decoder_BW:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_address_decoder_DW.sv
+	module worklib.axi_address_decoder_DW:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_AR_allocator.sv
+	module worklib.axi_AR_allocator:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_ArbitrationTree.sv
+	module worklib.axi_ArbitrationTree:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_AW_allocator.sv
+	module worklib.axi_AW_allocator:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_BR_allocator.sv
+	module worklib.axi_BR_allocator:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_BW_allocator.sv
+	module worklib.axi_BW_allocator:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_DW_allocator.sv
+	module worklib.axi_DW_allocator:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_FanInPrimitive_Req.sv
+	module worklib.axi_FanInPrimitive_Req:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_multiplexer.sv
+	module worklib.axi_multiplexer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_node.sv
+	module worklib.axi_node:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_request_block.sv
+	module worklib.axi_request_block:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_response_block.sv
+	module worklib.axi_response_block:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_node/axi_RR_Flag_Req.sv
+	module worklib.axi_RR_Flag_Req:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/dummy_mem.sv
+	module worklib.dummy_mem:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_mem_if_SP.sv
+	module worklib.axi_mem_if_SP:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_mem_if_SP_async.sv
+	module worklib.axi_mem_if_SP_async:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_read_only_ctrl.sv
+	module worklib.axi_read_only_ctrl:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi_mem_if_DP/axi_write_only_ctrl.sv
+	module worklib.axi_write_only_ctrl:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi2apb/axi2apb32.sv
+	module worklib.axi2apb32:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/axi2apb/axi2apb.sv
+	module worklib.axi2apb:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/axi/core2axi/core2axi.sv
+	module worklib.core2axi:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_node/apb_node.sv
+	module worklib.apb_node:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_node/apb_node_wrap.sv
+	module worklib.apb_node_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/apb_uart.sv
+	interface worklib.OPENOCD_JTAG:sv
+		errors: 0, warnings: 0
+	module worklib.apb_uart_sv:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/uart_interrupt.sv
+	module worklib.uart_interrupt:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/uart_rx.sv
+	module worklib.uart_rx:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/uart_tx.sv
+	module worklib.uart_tx:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/io_generic_fifo.sv
+	module worklib.io_generic_fifo:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_uart_sv/openocd_bitbang.sv
+	module worklib.openocd_bitbang:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_timer/apb_timer.sv
+	module worklib.apb_timer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_timer/timer.sv
+	module worklib.timer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/apb_i2c.sv
+	module worklib.apb_i2c:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/i2c_master_bit_ctrl.sv
+	module worklib.i2c_master_bit_ctrl:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/i2c_master_byte_ctrl.sv
+	module worklib.i2c_master_byte_ctrl:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/apb_event_unit.sv
+`define REGS_MAX_ADR				'd2
+                    				   |
+xmvlog: *W,MACRDF (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/include/defines_event_unit.sv,31|27): text macro 'REGS_MAX_ADR' redefined - replaced with new definition, Previous definition was found here ('/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_timer/apb_timer.sv',11|20 ).
+	module worklib.apb_event_unit:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/generic_service_unit.sv
+	module worklib.generic_service_unit:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_event_unit/sleep_unit.sv
+	module worklib.sleep_unit:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_fll_if/apb_fll_if.sv
+	module worklib.apb_fll_if:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_pulpino/apb_pulpino.sv
+`define REG_STATUS       4'b0101
+                                |
+xmvlog: *W,MACRDF (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_pulpino/apb_pulpino.sv,16|32): text macro 'REG_STATUS' redefined - replaced with new definition, Previous definition was found here ('/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_i2c/apb_i2c.sv',16|18 ).
+	module worklib.apb_pulpino:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_gpio/apb_gpio.sv
+	module worklib.apb_gpio:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_spi_master/apb_spi_master.sv
+	module worklib.apb_spi_master:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_spi_master/spi_master_apb_if.sv
+`define REG_STATUS 4'b0000 // BASEREG + 0x00
+                                            |
+xmvlog: *W,MACRDF (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_spi_master/spi_master_apb_if.sv,13|44): text macro 'REG_STATUS' redefined - replaced with new definition, Previous definition was found here ('/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb_pulpino/apb_pulpino.sv',16|18 ).
+	module worklib.spi_master_apb_if:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/apb/apb2per/apb2per.sv
+	module worklib.apb2per:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/fpnew/src/fpnew_pkg.sv
+	package worklib.fpnew_pkg:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/riscv_defines.sv
+	package worklib.riscv_defines:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/mul/rtl/riscv_mult.sv
+	module worklib.riscv_mult:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_pkg.sv
+	package worklib.dm:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_wrap.v
+	interface worklib.APB_BUS:sv
+		errors: 0, warnings: 0
+	module worklib.dm_wrap:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_csrs.sv
+	module worklib.dm_csrs:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_mem.sv
+	module worklib.dm_mem:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_sba.sv
+	module worklib.dm_sba:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dm_top.sv
+	module worklib.dm_top:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dmi_cdc.sv
+	module worklib.dmi_cdc:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dmi_jtag.sv
+	module worklib.dmi_jtag:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/src/dmi_jtag_tap.sv
+	module worklib.dmi_jtag_tap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-dbg/debug_rom/debug_rom.sv
+	module worklib.debug_rom:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/common_cells/src/cdc_2phase.sv
+	module worklib.cdc_2phase:sv
+		errors: 0, warnings: 0
+	module worklib.cdc_2phase_src:sv
+		errors: 0, warnings: 0
+	module worklib.cdc_2phase_dst:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/common_cells/src/deprecated/fifo_v2.sv
+	module worklib.fifo_v2:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/common_cells/src/fifo_v3.sv
+	module worklib.fifo_v3:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/interco/RTL/lint_2_axi.sv
+	module worklib.lint_2_axi:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/apu_core_package.sv
+	package worklib.apu_core_package:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/apu_macros.sv
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/include/riscv_tracer_defines.sv
+	package worklib.riscv_tracer_defines:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/register_file_test_wrap.sv
+	module worklib.register_file_test_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_L0_buffer.sv
+	module worklib.riscv_L0_buffer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_L0_buffer_sampled.sv
+	module worklib.riscv_L0_buffer_sampled:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_alu.sv
+	module worklib.riscv_alu:sv
+		errors: 0, warnings: 0
+	module worklib.alu_ff:sv
+		errors: 0, warnings: 0
+	module worklib.alu_popcnt:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_alu_basic.sv
+	module worklib.riscv_alu_basic:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_alu_div.sv
+	module worklib.riscv_alu_div:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_apu_disp.sv
+	module worklib.riscv_apu_disp:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_compressed_decoder.sv
+	module worklib.riscv_compressed_decoder:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_controller.sv
+	module worklib.riscv_controller:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_core.sv
+	module worklib.riscv_core:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_cs_registers.sv
+	module worklib.riscv_cs_registers:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_debug_unit.sv
+	module worklib.riscv_debug_unit:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_ex_stage.sv
+	module worklib.riscv_ex_stage:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_fetch_fifo.sv
+	module worklib.riscv_fetch_fifo:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_hwloop_controller.sv
+	module worklib.riscv_hwloop_controller:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_hwloop_regs.sv
+	module worklib.riscv_hwloop_regs:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_id_stage.sv
+	module worklib.riscv_id_stage:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_if_stage.sv
+	module worklib.riscv_if_stage:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_int_controller.sv
+	module worklib.riscv_int_controller:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_load_store_unit.sv
+	module worklib.riscv_load_store_unit:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_pmp.sv
+	module worklib.riscv_pmp:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_prefetch_L0_buffer.sv
+	module worklib.riscv_prefetch_L0_buffer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_prefetch_buffer.sv
+	module worklib.riscv_prefetch_buffer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/hamsa_L0_cache.sv
+	module worklib.hamsa_L0_cache:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/hamsa_prefetch.sv
+	module worklib.hamsa_prefetch:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_register_file.sv
+	module worklib.riscv_register_file:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_tracer.sv
+	module worklib.riscv_tracer:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_decoder.sv
+	module worklib.riscv_decoder:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2.sv
+	module worklib.issue2:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_allocator.sv
+	module worklib.issue2_allocator:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_fetch_alloc_mini_decode.sv
+	module worklib.issue2_fetch_alloc_mini_decode:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_fetcher.sv
+	module worklib.issue2_fetcher:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_ctrl_interface.sv
+	interface worklib.di_ctrl_interface:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_ifstage_interface.sv
+	interface worklib.di_ifstage_interface:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_pfb_interface.sv
+	interface worklib.di_pfb_interface:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_reg_xfw_interface.sv
+	interface worklib.di_reg_xfw_interface:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/di_interfaces/di_regfile_interface.sv
+	interface worklib.di_regfile_interface:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/axi_mem_if_SP_wrap.sv
+	module worklib.axi_mem_if_SP_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/axi_mem_if_SP_async_wrap.sv
+	module worklib.axi_mem_if_SP_async_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/axi_slice_wrap.sv
+	module worklib.axi_slice_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/core2axi_wrap.sv
+	module worklib.core2axi_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/core_region.sv
+	module worklib.core_region:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/instr_ram_wrap.sv
+	module worklib.instr_ram_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/ram_mux.sv
+	module worklib.ram_mux:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/inst_narrower.v
+	module worklib.inst_narrower:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/common_cells/src/rr_arb_tree.sv
+	module worklib.rr_arb_tree:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/data/data_cache_datapath.sv
+	module worklib.data_cache_datapath:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/data/data_cache_L0.sv
+	module worklib.data_cache_L0:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/instr/instr_cache_datapath.sv
+	module worklib.instr_cache_datapath:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/instr/instr_cache_L0.sv
+	module worklib.instr_cache_L0:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/cache_algo.sv
+	module worklib.cache_algo:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/cache_L0/cache_LRU.sv
+	module worklib.cache_LRU:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xcore_region.sv
+	module worklib.Xcore_region:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xissue2.sv
+	module worklib.Xissue2:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xregister_file_test_wrap.sv
+	module worklib.Xregister_file_test_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_controller.sv
+	module worklib.Xriscv_controller:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_core.sv
+	module worklib.Xriscv_core:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_id_stage.sv
+	module worklib.Xriscv_id_stage:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_register_file.sv
+	module worklib.Xriscv_register_file:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_register_file_MPSCM_wrap.sv
+	module worklib.Xriscv_register_file_MPSCM_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xriscv_register_file_mux.sv
+	module worklib.Xriscv_register_file_mux:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/Xram_mux.sv
+	module worklib.Xram_mux:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/mpscm_model.v
+	module worklib.mpscm:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv-exp/rtl/mpscm_model_wrap.v
+	module worklib.mpscm16_32x32_WP_3_RP_5:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_clkgen.v
+	module worklib.spi_clkgen:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_cntif.v
+	module worklib.spi_cntif:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_core.v
+	module worklib.spi_core:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_machine.v
+	module worklib.spi_machine:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_sfi_mm.v
+	module worklib.spi_sfi_mm:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_shifter.v
+	module worklib.spi_shifter:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_sync.v
+	module worklib.spi_sync:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi.v
+	module worklib.spi:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/spi/hdl/spi_top.v
+	module worklib.spi_top:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/axi2cbus/hdl/axi2cbus_top.v
+	module worklib.axi2cbus_top:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/axi2cbus/hdl/axi_slv_if.v
+	module worklib.axi_slv_if:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/axi2cbus/hdl/cbus_slv_if.v
+	module worklib.cbus_slv_if:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_an2.v
+	module worklib.crg_clk_an2:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_clockgate.v
+	module worklib.crg_clk_clockgate:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_inv.v
+	module worklib.crg_clk_inv:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_mx2.v
+	module worklib.crg_clk_mx2:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_xor2.v
+	module worklib.crg_clk_xor2:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_tieoff.v
+	module worklib.crg_tieoff:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_glitch_free_mux.v
+	module worklib.crg_glitch_free_mux:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_nand2.v
+	module worklib.crg_clk_nand2:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_reset_sync.v
+	module worklib.crg_reset_sync:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_sync2_arst.v
+	module worklib.crg_sync2_arst:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_sync2.v
+	module worklib.crg_sync2:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_sync2n_arst.v
+	module worklib.crg_sync2n_arst:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/sc_fifo.v
+	module worklib.sc_fifo:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/intc.v
+	module worklib.intc:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma_arb.v
+	module worklib.gp_dma_arb:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma_fifo.v
+	module worklib.gp_dma_fifo:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma_regs.v
+	module worklib.gp_dma_regs:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma.v
+	module worklib.gp_dma:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/gp_dma/hdl/gp_dma_top.v
+	module worklib.gp_dma_top:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/apb2cbus.v
+	module worklib.apb2cbus:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/generic_clk_div.v
+	module worklib.generic_clk_div:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/generic_fifo_crgn.v
+	module worklib.generic_fifo_crgn:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/generic_fifo_env_2prf_a128d32.v
+	module worklib.generic_fifo_env_2prf_a128d32:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/soc_building_blocks/hdl/generic_fifo_env_2prf_a256d24.v
+	module worklib.generic_fifo_env_2prf_a256d24:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_bscan_cell.v
+	module worklib.crg_bscan_cell:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_chip_jtag.v
+	module worklib.crg_chip_jtag:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_buf.v
+	module worklib.crg_clk_buf:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_clockgate_cust.v
+	module worklib.crg_clk_clockgate_cust:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_mx4.v
+	module worklib.crg_clk_mx4:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_nor2.v
+	module worklib.crg_clk_nor2:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_clk_or2.v
+	module worklib.crg_clk_or2:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_ff_arst.v
+	module worklib.crg_ff_arst:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_lat.v
+	module worklib.crg_lat:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_mx3.v
+	module worklib.crg_mx3:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_mx4.v
+	module worklib.crg_mx4:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_cells/hdl/crg_scan_ff.v
+	module worklib.crg_scan_ff:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_reset_cross.v
+	module worklib.crg_reset_cross:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/dw_sync/hdl/crg_sync2_arst_bus.v
+	module worklib.crg_sync2_arst_bus:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/cbus2axi/hdl/axi_mstr_if.v
+	module worklib.axi_mstr_if:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/cbus2axi/hdl/cbus2axi_top.v
+	module worklib.cbus2axi_top:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/crg_legacy/design/cbus2axi/hdl/cbus_mstr_if.v
+	module worklib.cbus_mstr_if:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/msystem.sv
+	module worklib.msystem:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/includes/remote_access_intrfc.sv
+	interface worklib.REMOTE_ACCESS_INTRFC:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/sp_ram_wrap.sv
+	module worklib.sp_ram_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/arm_modular_128x4096_sram_hs.sv
+	module worklib.arm_modular_128x4096_sram_hs:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/arm_modular_128x4096_sram_hd.sv
+	module worklib.arm_modular_128x4096_sram_hd:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram16384X32_bank_i.v
+	module worklib.sp_sram16384X32_bank_i:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram2048X128_wbp_bank_i.v
+	module worklib.sp_sram2048X128_wbp_bank_i:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram2048X128_bank_i.v
+	module worklib.sp_sram2048X128_bank_i:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram4096X128_bank_i.v
+	module worklib.sp_sram4096X128_bank_i:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram8192X32_bank_i.v
+	module worklib.sp_sram8192X32_bank_i:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mem_wrappers/sp_sram1024X8_i.v
+	module worklib.sp_sram1024X8_i:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/spram.v
+	module worklib.spram:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta1024x8m4s_120a.v
+	module worklib.TS1N16FFCLLULVTA1024X8M4S:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta16384x32m16sw_120a.v
+	module worklib.TS1N16FFCLLULVTA16384X32M16SW:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta2048x128m4sw_120a.v
+	module worklib.TS1N16FFCLLULVTA2048X128M4SW:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta2048x32m4sw_120a.v
+	module worklib.TS1N16FFCLLULVTA2048X32M4SW:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta4096x128m4sw_120a.v
+	module worklib.TS1N16FFCLLULVTA4096X128M4SW:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta8192x32m16sw_120a.v
+	module worklib.TS1N16FFCLLULVTA8192X32M16SW:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta8192x32m8sw_120a.v
+	module worklib.TS1N16FFCLLULVTA8192X32M8SW:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc16/ts1n16ffcllulvta2048x32m8sw_120a.v
+	module worklib.TS1N16FFCLLULVTA2048X32M8SW:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc65/hd/ARM_SPSRAM_32X8192_M16_MEM.v
+	module worklib.ARM_SPSRAM_32X8192_M16_MEM:v
+		errors: 0, warnings: 0
+	module worklib.ARM_SPSRAM_32X8192_M16_MEM_error_injection:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc65/hs/ARM_SPSRAM_128X2048_M4_MEM.v
+	module worklib.ARM_SPSRAM_128X2048_M4_MEM:v
+		errors: 0, warnings: 0
+	module worklib.ARM_SPSRAM_128X2048_M4_MEM_error_injection:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc65/hs/ARM_SPSRAM_64X4096_M8_MEM.v
+	module worklib.ARM_SPSRAM_64X4096_M8_MEM:v
+		errors: 0, warnings: 0
+	module worklib.ARM_SPSRAM_64X4096_M8_MEM_error_injection:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/mems/tsmc65/hd/ARM_SPSRAM_32X16384_M16_MEM.v
+	module worklib.ARM_SPSRAM_32X16384_M16_MEM:v
+		errors: 0, warnings: 0
+	module worklib.ARM_SPSRAM_32X16384_M16_MEM_error_injection:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/axi2apb_wrap.sv
+	module worklib.axi2apb_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/axi_node_intf_wrap.sv
+	module worklib.axi_node_intf_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/axi_spi_slave_wrap.sv
+	module worklib.axi_spi_slave_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/boot_code.sv
+	module worklib.boot_code:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/boot_rom_wrap.sv
+	module worklib.boot_rom_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/clk_rst_gen.sv
+	module worklib.clk_rst_gen:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/periph_bus_wrap.sv
+	module worklib.periph_bus_wrap:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/peripherals.sv
+	module worklib.peripherals:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/cluster_clock_gating.sv
+	module worklib.cluster_clock_gating:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/cluster_clock_inverter.sv
+	module worklib.cluster_clock_inverter:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/cluster_clock_mux2.sv
+	module worklib.cluster_clock_mux2:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/generic_fifo.sv
+	module worklib.generic_fifo:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/pulp_clock_inverter.sv
+	module worklib.pulp_clock_inverter:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/pulp_clock_mux2.sv
+	module worklib.pulp_clock_mux2:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/rstgen.sv
+	module worklib.rstgen:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/soc/components/sp_ram.sv
+	module worklib.sp_ram:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox.sv
+	module worklib.xbox:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_mfarm.sv
+	module worklib.xbox_mfarm:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xfarm.sv
+	module worklib.xbox_xfarm:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_aa.sv
+	module worklib.xbox_xlr_aa:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_dmy1.sv
+	module worklib.xbox_xlr_dmy1:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_dmy2.sv
+	module worklib.xbox_xlr_dmy2:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_dmy3.sv
+	module worklib.xbox_xlr_dmy3:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_trsoc.sv
+	module worklib.xbox_xlr_trsoc:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox_xlr_dma.sv
+	module worklib.xbox_xlr_dma:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/sigma_rom.sv
+	module worklib.sigma_rom:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/rsq_unit.sv
+	module worklib.rsq_unit:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/piped_max.sv
+	module worklib.piped_max:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/scalar_sub.sv
+	module worklib.scalar_sub:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/peripheral_modules/shared_lut_rom.sv
+	module worklib.shared_lut_rom:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/quadratic_divider.sv
+	module worklib.quadratic_divider:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/round.sv
+	module worklib.round:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_backbone_wrapper.sv
+	module worklib.tr_backbone_wrapper:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_exp_alu.sv
+	module worklib.tr_exp_alu:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_backbone/tr_ln_alu.sv
+	module worklib.tr_ln_alu:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/mac_array_engine.sv
+	module worklib.mac_array_engine:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/vec_mul_array_engine.sv
+	module worklib.vec_mul_array_engine:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/mult_engines/vecmul_out_cast.sv
+	module worklib.vecmul_out_cast:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/dot_product_engine/dot_product_engine.sv
+	module worklib.dot_product_engine:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_nonlinear_vpu/tr_nonlinear_vpu.sv
+	module worklib.tr_nonlinear_vpu:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/requantize_engine/requantize_engine_int.sv
+	module worklib.requantize_engine_int:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_soc_ctrl/tr_soc_ctrl_int.sv
+	module worklib.tr_soc_ctrl_int:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_matmul_ctrl.sv
+	module worklib.tr_matmul_ctrl:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/tr_ptq/rtl_soc/tr_soc_top_int.sv
+	module worklib.tr_soc_top_int:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_addr_cmd.v
+	module worklib.alt_mem_ddrx_addr_cmd:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_addr_cmd_wrap.v
+	module worklib.alt_mem_ddrx_addr_cmd_wrap:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_arbiter.v
+	module worklib.alt_mem_ddrx_arbiter:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_buffer_manager.v
+	module worklib.alt_mem_ddrx_buffer_manager:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_buffer.v
+	module worklib.alt_mem_ddrx_buffer:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_burst_gen.v
+	module worklib.alt_mem_ddrx_burst_gen:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_burst_tracking.v
+	module worklib.alt_mem_ddrx_burst_tracking:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_cmd_gen.v
+	module worklib.alt_mem_ddrx_cmd_gen:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_controller_st_top.v
+	module worklib.alt_mem_ddrx_controller_st_top:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_controller.v
+	module worklib.alt_mem_ddrx_controller:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_csr.v
+	module worklib.alt_mem_ddrx_csr:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_dataid_manager.v
+	module worklib.alt_mem_ddrx_dataid_manager:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ddr2_odt_gen.v
+	module worklib.alt_mem_ddrx_ddr2_odt_gen:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ddr3_odt_gen.v
+	module worklib.alt_mem_ddrx_ddr3_odt_gen:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_decoder_32_syn.v
+	module worklib.alt_mem_ddrx_ecc_decoder_32_decode:v
+		errors: 0, warnings: 0
+	module worklib.alt_mem_ddrx_ecc_decoder_32_altecc_decoder:v
+		errors: 0, warnings: 0
+	module worklib.alt_mem_ddrx_ecc_decoder_32:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_decoder_64_syn.v
+	module worklib.alt_mem_ddrx_ecc_decoder_64_decode:v
+		errors: 0, warnings: 0
+	module worklib.alt_mem_ddrx_ecc_decoder_64_altecc_decoder:v
+		errors: 0, warnings: 0
+	module worklib.alt_mem_ddrx_ecc_decoder_64:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_decoder.v
+	module worklib.alt_mem_ddrx_ecc_decoder:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_encoder_32_syn.v
+	module worklib.alt_mem_ddrx_ecc_encoder_32_altecc_encoder:v
+		errors: 0, warnings: 0
+	module worklib.alt_mem_ddrx_ecc_encoder_32:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_encoder_64_syn.v
+	module worklib.alt_mem_ddrx_ecc_encoder_64_altecc_encoder:v
+		errors: 0, warnings: 0
+	module worklib.alt_mem_ddrx_ecc_encoder_64:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_encoder_decoder_wrapper.v
+	module worklib.alt_mem_ddrx_ecc_encoder_decoder_wrapper:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_ecc_encoder.v
+	module worklib.alt_mem_ddrx_ecc_encoder:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_fifo.v
+	module worklib.alt_mem_ddrx_fifo:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_input_if.v
+	module worklib.alt_mem_ddrx_input_if:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_list.v
+	module worklib.alt_mem_ddrx_list:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_lpddr2_addr_cmd.v
+	module worklib.alt_mem_ddrx_lpddr2_addr_cmd:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_mm_st_converter.v
+	module worklib.alt_mem_ddrx_mm_st_converter:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_odt_gen.v
+	module worklib.alt_mem_ddrx_odt_gen:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_rank_timer.v
+	module worklib.alt_mem_ddrx_rank_timer:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_rdata_path.v
+	module worklib.alt_mem_ddrx_rdata_path:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_rdwr_data_tmg.v
+	module worklib.alt_mem_ddrx_rdwr_data_tmg:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_sideband.v
+	module worklib.alt_mem_ddrx_sideband:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_tbp.v
+	module worklib.alt_mem_ddrx_tbp:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_timing_param.v
+	module worklib.alt_mem_ddrx_timing_param:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_wdata_path.v
+			assign wdatap_datawrite_allzeros_be = (!cfg_enable_no_dm & &be_all_zeros) ? 1'b1 : 1'b0;
+			                                                           |
+xmvlog: *W,DUPBWA (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_ddrx_wdata_path.v,677|62): error prone bit-wise AND ('&') sequence detected [4.1.11(IEEE)].
+	module worklib.alt_mem_ddrx_wdata_path:v
+		errors: 0, warnings: 1
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/alt_mem_phy_defines.v
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_alt_mem_ddrx_controller_top.v
+	module worklib.ddr2_64bit_alt_mem_ddrx_controller_top:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_controller_phy.v
+	module worklib.ddr2_64bit_controller_phy:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy.v
+	module worklib.ddr2_64bit_phy:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit.v
+	module worklib.ddr2_64bit:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy_alt_mem_phy_seq_wrapper.v
+	module worklib.ddr2_64bit_phy_alt_mem_phy_seq_wrapper:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy_alt_mem_phy.v
+	module worklib.ddr2_64bit_phy_alt_mem_phy:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_clk_reset:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_ac:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_addr_cmd:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_dp_io:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_read_dp:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_write_dp_fr:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_rdata_valid:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_mux:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_mimic:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_mimic_debug:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_phy_alt_mem_phy_reset_pipe:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy_alt_mem_phy_pll.v
+	module worklib.ddr2_64bit_phy_alt_mem_phy_pll:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/altera_primitives.v
+	module worklib.carry:v
+		errors: 0, warnings: 0
+	module worklib.cascade:v
+		errors: 0, warnings: 0
+	module worklib.carry_sum:v
+		errors: 0, warnings: 0
+	module worklib.exp:v
+		errors: 0, warnings: 0
+	module worklib.opndrn:v
+		errors: 0, warnings: 0
+	module worklib.row_global:v
+		errors: 0, warnings: 0
+	module worklib.TRI:v
+		errors: 0, warnings: 0
+	module worklib.lut_input:v
+		errors: 0, warnings: 0
+	module worklib.lut_output:v
+		errors: 0, warnings: 0
+	module worklib.latch:v
+		errors: 0, warnings: 0
+	module worklib.dlatch:v
+		errors: 0, warnings: 0
+	module worklib.prim_gdff:v
+		errors: 0, warnings: 0
+	module worklib.dff:v
+		errors: 0, warnings: 0
+	module worklib.dffe:v
+		errors: 0, warnings: 0
+	module worklib.dffea:v
+		errors: 0, warnings: 0
+	module worklib.dffeas:v
+		errors: 0, warnings: 0
+	module worklib.prim_gtff:v
+		errors: 0, warnings: 0
+	module worklib.tff:v
+		errors: 0, warnings: 0
+	module worklib.tffe:v
+		errors: 0, warnings: 0
+	module worklib.prim_gjkff:v
+		errors: 0, warnings: 0
+	module worklib.jkff:v
+		errors: 0, warnings: 0
+	module worklib.jkffe:v
+		errors: 0, warnings: 0
+	module worklib.prim_gsrff:v
+		errors: 0, warnings: 0
+	module worklib.srff:v
+		errors: 0, warnings: 0
+	module worklib.srffe:v
+		errors: 0, warnings: 0
+	module worklib.clklock:v
+		errors: 0, warnings: 0
+	module worklib.alt_inbuf:v
+		errors: 0, warnings: 0
+	module worklib.alt_outbuf:v
+		errors: 0, warnings: 0
+	module worklib.alt_outbuf_tri:v
+		errors: 0, warnings: 0
+	module worklib.alt_iobuf:v
+		errors: 0, warnings: 0
+	module worklib.alt_inbuf_diff:v
+		errors: 0, warnings: 0
+	module worklib.alt_outbuf_diff:v
+		errors: 0, warnings: 0
+	module worklib.alt_outbuf_tri_diff:v
+		errors: 0, warnings: 0
+	module worklib.alt_iobuf_diff:v
+		errors: 0, warnings: 0
+	module worklib.alt_bidir_diff:v
+		errors: 0, warnings: 0
+	module worklib.alt_bidir_buf:v
+		errors: 0, warnings: 0
+	primitive worklib.PRIM_GDFF_LOW:v
+		errors: 0, warnings: 0
+	primitive worklib.PRIM_GDFF_HIGH:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/cycloneiii_atoms.v
+	primitive worklib.CYCLONEIII_PRIM_DFFE:v
+		errors: 0, warnings: 0
+	primitive worklib.CYCLONEIII_PRIM_DFFEAS:v
+		errors: 0, warnings: 0
+	primitive worklib.CYCLONEIII_PRIM_DFFEAS_HIGH:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_dffe:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_mux21:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_mux41:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_and1:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_and16:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_bmux21:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_b17mux21:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_nmux21:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_b5mux21:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_latch:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_routing_wire:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_m_cntr:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_n_cntr:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_scale_cntr:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_pll_reg:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_pll:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_lcell_comb:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_ff:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_ram_pulse_generator:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_ram_register:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_ram_block:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_mac_data_reg:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_mac_sign_reg:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_mac_mult_internal:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_mac_mult:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_mac_out:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_io_ibuf:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_io_obuf:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_ddio_out:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_ddio_oe:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_pseudo_diff_out:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_io_pad:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_ena_reg:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_clkctrl:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_rublock:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_apfcontroller:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_termination_ctrl:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_termination_rupdn:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_termination:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_jtag:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_crcblock:v
+		errors: 0, warnings: 0
+	module worklib.cycloneiii_oscillator:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/ddr2_read_write.v
+ assign soc_cmd = soc_ddr_cmd[31:28] ;
+                            |
+xmvlog: *W,ENUMERR (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/ddr2_read_write.v,121|28): This assignment is a violation of SystemVerilog strong typing rules for enumeration datatypes.
+	module worklib.ddr2_read_write:v
+		errors: 0, warnings: 1
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/sim_psd_ddr_intrfc.v
+	module worklib.sim_psd_ddr_intrfc:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/ddr2_sodimm.v
+	module worklib.ddr2_sodimm:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/faked_fast_sim_altpll.v
+	module worklib.faked_fast_sim_altpll:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v
+	module worklib.vqm_msystem_wrap:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_gpp.sv
+	module worklib.fpgnix_gpp:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv
+	module worklib.fpgnix:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/fpgnix_tb.v
+	module worklib.fpgnix_tb:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv
+         $sscanf(numBytesStr, "%d", numBytes);
+               |
+xmvlog: *W,NOSYST (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv,540|15): System function '$sscanf' invoked as a task. Return value will be ignored.
+         $sscanf(numBytesStr, "%d", numBytes);
+               |
+xmvlog: *W,NOSYST (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv,626|15): System function '$sscanf' invoked as a task. Return value will be ignored.
+         $sscanf(bufAddrStr, "%h", bufAddr);       
+               |
+xmvlog: *W,NOSYST (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv,629|15): System function '$sscanf' invoked as a task. Return value will be ignored.
+                     $ungetc(test_next_char,fgetHexF_file_ptr) ; // push back to stream the test char.
+                           |
+xmvlog: *W,NOSYST (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv,660|27): System function '$ungetc' invoked as a task. Return value will be ignored.
+                    end else $ungetc(test_next_char,fgetHexF_file_ptr) ; // push back to stream the test char.
+                                   |
+xmvlog: *W,NOSYST (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv,672|35): System function '$ungetc' invoked as a task. Return value will be ignored.
+         $sscanf(numBytesStr, "%d", numBytes);
+               |
+xmvlog: *W,NOSYST (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv,754|15): System function '$sscanf' invoked as a task. Return value will be ignored.
+         $sscanf(numBytesPerLineStr, "%d", numBytsPerLine);
+               |
+xmvlog: *W,NOSYST (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv,757|15): System function '$sscanf' invoked as a task. Return value will be ignored.
+         $sscanf(bufAddrStr, "%h", bufAddr);       
+               |
+xmvlog: *W,NOSYST (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv,760|15): System function '$sscanf' invoked as a task. Return value will be ignored.
+	interface worklib.uart_bus:sv
+		errors: 0, warnings: 8
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/py_spi_tb/sv/sock.sv
+	package worklib.sock:sv
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/ddr2_64bit_mem_model.v
+	module worklib.ddr2_64bit_mem_model_ram_module:v
+		errors: 0, warnings: 0
+	module worklib.ddr2_64bit_mem_model:v
+		errors: 0, warnings: 0
+file: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/ddr2_dimm.v
+	module worklib.ddr2_dimm:v
+		errors: 0, warnings: 0
+xmvlog: *W,SPDUSD: Include directory /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/soc/ given but not used.
+	Total errors/warnings found outside modules and primitives:
+		errors: 0, warnings: 10
+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/altera_ddr_64bit/ddr2_64bit_phy_alt_mem_phy_seq.vhd:
+	errors: 0, warnings: 0
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_CONSTANTS_PKG (package):
+	streams: 1, words: 263
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_RECORD_PKG (package):
+	streams: 1, words: 406
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_RECORD_PKG:BODY (package body):
+	streams: 36, words: 66449
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_ADDR_CMD_PKG (package):
+	streams: 4, words: 5740
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_ADDR_CMD_PKG:BODY (package body):
+	streams: 49, words: 153687
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_IRAM_ADDR_PKG (package):
+	streams: 1, words: 8
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_IRAM_ADDR_PKG:BODY (package body):
+	streams: 6, words: 3619
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_REGS_PKG (package):
+	streams: 24, words: 21080
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_REGS_PKG:BODY (package body):
+	streams: 50, words: 67556
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_MMI (entity):
+	streams: 64, words: 7722
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_MMI:STRUCT (architecture):
+	streams: 2, words: 4612
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_ADMIN (entity):
+	streams: 39, words: 6243
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_ADMIN:STRUCT (architecture):
+	streams: 1, words: 6409
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_IRAM_RAM (entity):
+	streams: 11, words: 1638
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_IRAM_RAM:STRUCT (architecture):
+	streams: 1, words: 2528
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_IRAM (entity):
+	streams: 26, words: 4430
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_IRAM:STRUCT (architecture):
+	streams: 2, words: 11048
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_DGRB (entity):
+	streams: 68, words: 16395
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_DGRB:STRUCT (architecture):
+	streams: 22, words: 48511
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_DGWB (entity):
+	streams: 38, words: 11466
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_DGWB:RTL (architecture):
+	streams: 3, words: 7199
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_CTRL (entity):
+	streams: 31, words: 5962
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_CTRL:STRUCT (architecture):
+	streams: 4, words: 6002
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_SEQ (entity):
+	streams: 167, words: 46088
+WORKLIB.DDR2_64BIT_PHY_ALT_MEM_PHY_SEQ:STRUCT (architecture):
+	streams: 20, words: 148361
+$CDSROOT = /tools/cadence/XCELIUM/25.09.002
+$TESTDIR = /project/generic/users/yonatap/ws/ddp23_pulpenix/sim/cy_s6_prof
+
+TOOL:	xmsc(64)	25.09-s002
+xmsc cc parameters: 
+	$CDSROOT/tools/cdsgcc/gcc/12.4/bin/gcc
+	-I$CDSROOT/tools/include
+	-I$CDSROOT/tools/inca/include
+	-pipe 
+	-DXMSC
+	-DNCSC
+	-fPIC
+	-D_GLIBCXX_USE_CXX11_ABI=1 -c
+	-x c  -Wall
+
+xmsc: compiling $/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/py_spi_tb/sv/sock.c
+
+
+building library run.so
+
+	Elaborating the design hierarchy:
+		Caching library 'worklib' ....... Done
+fpgnix fpgnix (
+            |
+xmelab: *W,CUVWSP (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/fpgnix_tb.v,94|12): 9 output ports were not connected:
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,41): mem_odt
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,42): mem_cs_n
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,43): mem_cke
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,44): mem_addr
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,45): mem_ba
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,46): mem_ras_n
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,47): mem_cas_n
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,48): mem_we_n
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,49): mem_dm
+
+fpgnix fpgnix (
+            |
+xmelab: *W,CUVWSB (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/fpgnix_tb.v,94|12): 4 inout ports were not connected:
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,50): mem_clk
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,51): mem_clk_n
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,52): mem_dq
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,53): mem_dqs
+
+faked_fast_sim_altpll #(.CLK_PERIOD(`CLK_PERIOD)) altera_pll (
+                                                           |
+xmelab: *W,CUVWSP (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,224|59): 3 output ports were not connected:
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/faked_fast_sim_altpll.v,9): c1
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/faked_fast_sim_altpll.v,10): c2
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/faked_fast_sim_altpll.v,11): c3
+
+	Top level design units:
+		worklib.fpnew_pkg:sv (package)
+		worklib.riscv_defines:sv (package)
+		worklib.apu_core_package:sv (package)
+		worklib.riscv_tracer_defines:sv (package)
+		worklib.$unit_0x1790bcbd:compilation_unit (compilation_unit)
+		worklib.fpgnix_tb:v (module)
+  decoder_i
+          |
+xmelab: *W,CUVWSP (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_id_stage.sv,1245|10): 2 output ports were not connected:
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_decoder.sv,158): dual_issue_pi_legal_op_o
+xmelab: (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_decoder.sv,160): addr_ra_is_also_dst_o
+
+    defparam vqm_msystem_wrap.msystem.core_region_i.instr_mem.sp_ram_wrap_i.init_file = "slm_files/app_instr128.mif";
+                                                                                                                   |
+xmelab: *W,MULTDP (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,64|115): This defparam was superseded by another (at: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,77) for param: fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.instr_mem.sp_ram_wrap_i.init_file.
+    defparam vqm_msystem_wrap.msystem.core_region_i.data_mem.init_file = "slm_files/app_data32.mif";
+                                                                                                  |
+xmelab: *W,MULTDP (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,60|98): This defparam was superseded by another (at: /project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/fpgnix_hir.sv,73) for param: fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.data_mem.init_file.
+                 .regfile_select_i      ('h1),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,109|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .instr_ram_sel_i       ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,110|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .data_ram_sel_i        ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,111|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_testmode_i        ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,113|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_scan_enable_i     ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,114|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_master_slave      ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,115|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .mmspi_d_clk           ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,116|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_mmspi_dclk_i      ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,117|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_mmspi_din_i       ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,118|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_mmspi_dout_i      ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,119|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_spim_din1         ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,120|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_spim_din4         ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,123|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_scl_i             ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,131|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+                 .pad_sda_i             ('h0),                  
+                                           |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/pulpenix/src/fpga/vqm_msystem_wrap.v,132|43): port sizes differ in port connection(32/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap) .
+    .current_priv_lvl_i              (PRIV_LVL_U),
+                                               |
+xmelab: *W,ENUMERR (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_fetch_alloc_mini_decode.sv,167|47): This assignment is a violation of SystemVerilog strong typing rules for enumeration datatypes.
+    .current_priv_lvl_i              (PRIV_LVL_U),
+                                               |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_fetch_alloc_mini_decode.sv,167|47): port sizes differ in port connection(1/2) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.RISCV_CORE.issue2_i.i2_fetcher.i_alloc.pi_mini_decode) .
+    .current_priv_lvl_i              (PRIV_LVL_U),
+                                               |
+xmelab: *W,ENUMERR (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_fetch_alloc_mini_decode.sv,167|47): This assignment is a violation of SystemVerilog strong typing rules for enumeration datatypes.
+    .current_priv_lvl_i              (PRIV_LVL_U),
+                                               |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2_fetch_alloc_mini_decode.sv,167|47): port sizes differ in port connection(1/2) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.RISCV_CORE.issue2_i.i2_fetcher.i_alloc.i2_mini_decode) .
+    .current_priv_lvl_i           (PRIV_LVL_U),
+                                            |
+xmelab: *W,ENUMERR (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2.sv,280|44): This assignment is a violation of SystemVerilog strong typing rules for enumeration datatypes.
+    .current_priv_lvl_i           (PRIV_LVL_U),
+                                            |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/dual_issue/issue2.sv,280|44): port sizes differ in port connection(1/2) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.RISCV_CORE.issue2_i) .
+    .oi_regfile_waddr_ex_i          ( oi_regfile_waddr_ex       ),   
+                                                        |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_id_stage.sv,1528|56): port sizes differ in port connection(6/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.RISCV_CORE.issue2_i.id_stage_i) .
+    .oi_regfile_waddr_ex_i          ( oi_regfile_waddr_ex       ),   
+                                                        |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/riscv/rtl/riscv_id_stage.sv,1528|56): port sizes differ in port connection(6/1) for the instance(fpgnix_tb.fpgnix.vqm_msystem_wrap.msystem.core_region_i.RISCV_CORE.id_stage_i) .
+   .apb_addr     (apb.paddr[19:0]),
+                             |
+xmelab: *W,CUVMPW (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/xbox/xbox.sv,127|29): port sizes differ in port connection(20/19) for the instance(fpgnix_tb.fpgnix.xbox) .
+	Building instance overlay tables: ...................
+    $readmemh("app_src_dir/ddr_sim_mem.hex", mem);
+                                               |
+xmelab: *W,MEMODR (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/sim_psd_ddr_intrfc.v,49|47): $readmem default memory order incompatible with IEEE1364.
+.
+ assign soc_cmd = soc_ddr_cmd[31:28] ;
+                            |
+xmelab: *W,ENUMERR (/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/ips/ddr/src/ddr2_read_write.v,121|28): This assignment is a violation of SystemVerilog strong typing rules for enumeration datatypes.
+ Done
+	Generating native compiled code:
+		worklib.ddr2_read_write:v <0x0a4dfa61>
+			streams:  29, words: 11053
+		worklib.sim_psd_ddr_intrfc:v <0x1400fe87>
+			streams:   8, words:  4708
+		worklib.ddr2_sodimm:v <0x364b8254>
+			streams:   0, words:     0
+		worklib.fpgnix_gpp:sv <0x01fc8307>
+			streams:  44, words: 15178
+		worklib.xbox_xlr_dma:sv <0x70dcc7df>
+			streams:  18, words: 27919
+		worklib.vecmul_out_cast:sv <0x2e8b5d43>
+			streams:   1, words:  4271
+		worklib.rsq_unit:sv <0x15467286>
+			streams:   2, words:  2653
+		worklib.vec_mul_array_engine:sv <0x3187bea0>
+			streams:  16, words: 12627
+		worklib.mac_array_engine:sv <0x1b7a19ee>
+			streams:  25, words:  9964
+		worklib.shared_lut_rom:sv <0x780e0c81>
+			streams:   9, words:  3654
+		worklib.quadratic_divider:sv <0x6ee21c5c>
+			streams:   2, words:   628
+		worklib.round:sv <0x1f122778>
+			streams:   4, words:  1204
+		worklib.tr_exp_alu:sv <0x2d1171fc>
+			streams:   5, words:  1520
+		worklib.sigma_rom:sv <0x3fd48469>
+			streams:   2, words:  2165
+		worklib.scalar_sub:sv <0x3f36dc00>
+			streams:   1, words:  1427
+		worklib.tr_nonlinear_vpu:sv <0x06e631e8>
+			streams:  47, words: 33969
+		worklib.requantize_engine_int:sv <0x608336dc>
+			streams:  17, words: 10111
+		worklib.mac_array_engine:sv <0x4740c8cb>
+			streams:  25, words: 10046
+		worklib.tr_matmul_ctrl:sv <0x05c34eff>
+			streams:  17, words:  6912
+		worklib.tr_soc_ctrl_int:sv <0x09446f1b>
+			streams:  31, words: 35832
+		worklib.tr_soc_top_int:sv <0x3a3cf092>
+			streams: 113, words: 40686
+		worklib.xbox_xlr_trsoc:sv <0x7664f2d5>
+			streams: 110, words: 99186
+		worklib.xbox_xfarm:sv <0x208ea5c7>
+			streams:  47, words: 35431
+		worklib.altera_sp_ram_256x256_be:v <0x5974b28e>
+			streams:   2, words:  1400
+		worklib.xbox:sv <0x1b040b2f>
+			streams:  52, words: 16877
+		worklib.faked_fast_sim_altpll:v <0x17d1a0d9>
+			streams:   2, words:  1239
+		worklib.m_cg:v <0x00e79150>
+			streams:   2, words:   530
+		worklib.m_inv:v <0x0d3101e0>
+			streams:   0, words:     0
+		worklib.m_mx2:v <0x3ccda9d0>
+			streams:   0, words:     0
+		worklib.spi_shifter:v <0x09086439>
+			streams:  21, words:  8491
+		worklib.spi_machine:v <0x0b0569ee>
+			streams:  20, words: 18558
+		worklib.m_mx2:v <0x5ac9991a>
+			streams:   0, words:     0
+		worklib.spi_clkgen:v <0x28c8ce15>
+			streams:  12, words:  3961
+		worklib.m_cg:v <0x1c50871e>
+			streams:   2, words:   530
+		worklib.intc:v <0x0c79512c>
+			streams:   4, words:  1708
+		worklib.spi_sync:v <0x5778d0d1>
+			streams:  12, words:  3450
+		worklib.m_mx2:v <0x5a146c4a>
+			streams:   0, words:     0
+		worklib.crg_sync2_arst:v <0x6ddb4620>
+			streams:   8, words:  3443
+		worklib.spi_cntif:v <0x1069dc3b>
+			streams:  77, words: 46517
+		worklib.spi_sfi_mm:v <0x0d6e3b22>
+			streams:  92, words: 73228
+		worklib.sc_fifo:v <0x3548ba3a>
+			streams:  11, words:  7155
+		worklib.sc_fifo:v <0x38759b19>
+			streams:  11, words:  7295
+		worklib.sc_fifo:v <0x1b97d136>
+			streams:  11, words:  8298
+		worklib.cbus_slv_if:v <0x24f19b69>
+			streams:  29, words: 17502
+		worklib.sc_fifo:v <0x15683486>
+			streams:  11, words:  8407
+		worklib.axi_slv_if:v <0x61eb04a3>
+			streams:  14, words: 10618
+		worklib.axi2cbus_top:v <0x402b84ea>
+			streams:   1, words:   285
+		worklib.spi_top:v <0x4ab21795>
+			streams:  11, words: 15072
+		worklib.generic_fifo:sv <0x78d2f055>
+			streams:  11, words: 12262
+		worklib.axi_address_decoder_DW:sv <0x56b446ef>
+			streams:   6, words:  3171
+		worklib.axi_FanInPrimitive_Req:sv <0x13f123c2>
+			streams:   2, words:  2701
+		worklib.axi_RR_Flag_Req:sv <0x35d56a22>
+			streams:   2, words:   663
+		worklib.axi_FanInPrimitive_Req:sv <0x320fc364>
+			streams:   2, words:  2481
+		worklib.axi_response_block:sv <0x6cd28727>
+			streams:  52, words: 15223
+		worklib.axi_address_decoder_BR:sv <0x5e510e8a>
+			streams:   3, words:  1337
+		worklib.axi_address_decoder_BW:sv <0x4f82a5f2>
+			streams:   3, words:  1337
+		worklib.axi_multiplexer:sv <0x297c038d>
+			streams:   1, words:   606
+		worklib.generic_fifo:sv <0x0e00b653>
+			streams:  11, words: 12390
+		worklib.axi_RR_Flag_Req:sv <0x2d23b998>
+			streams:   2, words:   663
+		worklib.axi_FanInPrimitive_Req:sv <0x2a3e9264>
+			streams:   2, words:  2680
+		worklib.axi_request_block:sv <0x3dca3f2f>
+			streams:  42, words: 16294
+		worklib.gp_dma_fifo:v <0x1fcd9750>
+			streams:  20, words: 13084
+		worklib.gp_dma_regs:v <0x2fb9c9e6>
+			streams:  20, words:  9218
+		worklib.gp_dma_arb:v <0x13d78991>
+			streams:  19, words:  9877
+		worklib.gp_dma:v <0x1492a51f>
+			streams:  57, words: 28688
+		worklib.sc_fifo:v <0x7004b388>
+			streams:  11, words:  7082
+		worklib.sc_fifo:v <0x3bb75f8a>
+			streams:  11, words:  7082
+		worklib.sc_fifo:v <0x0960f28b>
+			streams:  11, words:  7155
+		worklib.cbus_mstr_if:v <0x144700c6>
+			streams:  14, words:  7035
+		worklib.axi_mstr_if:v <0x1ad4569f>
+			streams:  29, words: 19271
+		worklib.cbus2axi_top:v <0x19d31393>
+			streams:   1, words:   285
+		worklib.apb2cbus:v <0x4dd62162>
+			streams:  10, words:  2999
+		worklib.gp_dma_top:v <0x13d2d078>
+			streams:   4, words:   920
+		worklib.apb_pulpino:sv <0x2d796be2>
+			streams:  12, words: 22574
+		worklib.i2c_master_bit_ctrl:sv <0x5d44b257>
+			streams:  36, words: 22803
+		worklib.i2c_master_byte_ctrl:sv <0x2a498f0d>
+			streams:  30, words: 20222
+		worklib.apb_i2c:sv <0x325687b1>
+			streams:  36, words: 13206
+		worklib.sleep_unit:sv <0x5ebf76c8>
+			streams:  10, words:  6752
+		worklib.generic_service_unit:sv <0x40e4ef78>
+			streams:  10, words:  6815
+		worklib.apb_event_unit:sv <0x3534555f>
+			streams:  23, words: 10017
+		worklib.timer:sv <0x5360bb49>
+			streams:   9, words:  7793
+		worklib.spi_master_rx:sv <0x3de47168>
+			streams:   9, words:  6678
+		worklib.spi_master_tx:sv <0x2e89c94c>
+			streams:  10, words:  7288
+		worklib.spi_master_clkgen:sv <0x44f8d45a>
+			streams:   6, words:  3171
+		worklib.spi_master_controller:sv <0x5ab8b1ca>
+			streams:  38, words: 52376
+		worklib.spi_master_fifo:sv <0x7a042450>
+			streams:  10, words:  5091
+		worklib.spi_master_apb_if:sv <0x55841f02>
+			streams:  19, words: 17033
+		worklib.apb_spi_master:sv <0x743f5159>
+			streams:  91, words: 30084
+		worklib.apb_gpio:sv <0x111c81a9>
+			streams:  60, words: 34258
+		worklib.openocd_bitbang:sv <0x6897db7f>
+			streams:  31, words: 26227
+		worklib.uart_interrupt:sv <0x2e48774c>
+			streams:   5, words:  2745
+		worklib.io_generic_fifo:sv <0x2b2a5979>
+			streams:  10, words:  5092
+		worklib.uart_tx:sv <0x44591233>
+			streams:  11, words:  7673
+		worklib.io_generic_fifo:sv <0x3edc5b9c>
+			streams:  10, words:  5202
+		worklib.uart_rx:sv <0x0caebc0a>
+			streams:  17, words:  9614
+		worklib.apb_uart_sv:sv <0x7738d213>
+			streams: 126, words: 65045
+		worklib.periph_bus_wrap:sv <0x0d7ce866>
+			streams: 130, words: 43131
+		worklib.generic_fifo:sv <0x3dc0653b>
+			streams:  11, words: 10870
+		worklib.axi_b_buffer:sv <0x1c08d233>
+			streams:   6, words:  2359
+		worklib.generic_fifo:sv <0x3f9678ad>
+			streams:  11, words: 11326
+		worklib.axi_r_buffer:sv <0x36f804a0>
+			streams:   6, words:  3181
+		worklib.axi_ar_buffer:sv <0x72c20d3a>
+			streams:   6, words:  4969
+		worklib.generic_fifo:sv <0x725d211a>
+			streams:  11, words: 12308
+		worklib.axi_aw_buffer:sv <0x12a8a05a>
+			streams:   6, words:  4969
+		worklib.axi2apb32:sv <0x5ed0ed43>
+			streams:  66, words: 30687
+		worklib.axi2apb_wrap:sv <0x7388df7a>
+			streams:  52, words: 10350
+		worklib.spi_slave_syncro:sv <0x7142bac2>
+			streams:   7, words:  2172
+		worklib.spi_slave_axi_plug:sv <0x6409d9b9>
+			streams:  37, words: 15501
+		worklib.dc_synchronizer:v <0x587ae8fc>
+			streams:   3, words:   891
+		worklib.dc_token_ring:v <0x4b6cd4a8>
+			streams:   3, words:   847
+		worklib.dc_token_ring_fifo_dout:v <0x1948e435>
+			streams:   4, words:   911
+		worklib.dc_synchronizer:v <0x2f2246ab>
+			streams:   3, words:   897
+		worklib.dc_full_detector:v <0x008abd78>
+			streams:   4, words:  1361
+		worklib.dc_token_ring:v <0x42f57dc6>
+			streams:   3, words:   847
+		worklib.dc_data_buffer:v <0x64382017>
+			streams:   5, words:  4811
+		worklib.dc_token_ring_fifo_din:v <0x2808b46a>
+			streams:   1, words:   221
+		worklib.spi_slave_dc_fifo:sv <0x15054f6e>
+			streams:   9, words:  2614
+		worklib.spi_slave_regs:sv <0x0f2bd9a5>
+			streams:   9, words:  2908
+		worklib.spi_slave_cmd_parser:sv <0x268708b2>
+			streams:   1, words: 13683
+		worklib.spi_slave_controller:sv <0x7d7658df>
+			streams:  31, words: 24770
+		worklib.pulp_clock_mux2:sv <0x77649457>
+			streams:   1, words:   377
+		worklib.pulp_clock_inverter:sv <0x55187cac>
+			streams:   1, words:   187
+		worklib.spi_slave_tx:sv <0x6c12321b>
+			streams:  10, words:  5072
+		worklib.spi_slave_rx:sv <0x11815303>
+			streams:   5, words:  3698
+		worklib.axi_spi_slave:sv <0x7cbea9de>
+			streams:  96, words: 28693
+		worklib.axi_spi_slave_wrap:sv <0x6d18c304>
+			streams:  49, words: 14227
+		worklib.apb2per:sv <0x711cac2e>
+			streams:   8, words:  4061
+		worklib.debug_rom:sv <0x46eedd45>
+			streams:   4, words:  1485
+		worklib.dm_mem:sv <0x38b37398>
+			streams:  26, words: 54314
+		worklib.dm_sba:sv <0x5e6c32b3>
+			streams:  13, words:  8394
+		worklib.fifo_v3:sv <0x3470d35a>
+			streams:  20, words: 16185
+		worklib.dm_top:sv <0x277b905f>
+			streams:  73, words: 19148
+		worklib.m_ff_aset:v <0x2e019cda>
+			streams:   2, words:   439
+		worklib.cdc_2phase_dst:sv <0x2bee786b>
+			streams:  10, words:  2795
+		worklib.cdc_2phase_src:sv <0x3320b908>
+			streams:   7, words:  2365
+		worklib.cdc_2phase_dst:sv <0x3704e06c>
+			streams:  10, words:  2801
+		worklib.m_ff_arst:v <0x3e57584a>
+			streams:   2, words:   426
+		worklib.m_ffsync_arst:v <0x7259d0bb>
+			streams:   2, words:   426
+		worklib.cdc_2phase_src:sv <0x0a246e94>
+			streams:   7, words:  2371
+		worklib.pulp_clock_mux2:sv <0x38fa839f>
+			streams:   1, words:   377
+		worklib.cluster_clock_inverter:sv <0x6dc64672>
+			streams:   1, words:   187
+		worklib.dmi_jtag_tap:sv <0x012ad2ab>
+			streams:  19, words: 15360
+		worklib.dmi_jtag:sv <0x3ba1b702>
+			streams:  30, words: 19222
+		worklib.m_xnor:v <0x3e71c05a>
+			streams:   0, words:     0
+		worklib.m_xor:v <0x113a39c1>
+			streams:   0, words:     0
+		worklib.m_nor:v <0x530c71aa>
+			streams:   0, words:     0
+		worklib.m_mx2:v <0x2ce12a23>
+			streams:   0, words:     0
+		worklib.m_or:v <0x0ed27e03>
+			streams:   0, words:     0
+		worklib.m_and:v <0x467471b5>
+			streams:   0, words:     0
+		worklib.m_tie_lo:v <0x30b11095>
+			streams:   1, words:   171
+		worklib.m_tie_hi:v <0x1bbd92fe>
+			streams:   1, words:   185
+		worklib.m_ff:v <0x0fb3655a>
+			streams:   2, words:   327
+		worklib.m_ffsync:v <0x7ea0fc7d>
+			streams:   2, words:   327
+		worklib.m_and3:v <0x6d68cf6c>
+			streams:   0, words:     0
+		worklib.m_inv:v <0x7d165e85>
+			streams:   0, words:     0
+		worklib.m_ff_arst:v <0x48a21e23>
+			streams:   2, words:   426
+		worklib.m_ffsync_arst:v <0x04ac96d2>
+			streams:   2, words:   426
+		worklib.dm_wrap:v <0x24d94ebf>
+			streams:  87, words: 22312
+		worklib.Xram_mux:sv <0x1e7bce67>
+			streams:  18, words:  5387
+		worklib.axi_read_only_ctrl:sv <0x56e0113d>
+			streams:   9, words: 20725
+		worklib.axi_write_only_ctrl:sv <0x0c63c41a>
+			streams:   7, words: 11937
+		worklib.axi_mem_if_SP_async:sv <0x6ccf436f>
+			streams: 120, words: 35383
+		worklib.axi_mem_if_SP_async_wrap:sv <0x7f04c12d>
+			streams:  51, words: 10784
+		worklib.altera_sram_49152x32:v <0x5ac457d2>
+			streams:   2, words:  1284
+		worklib.axi_read_only_ctrl:sv <0x6ecdf3af>
+			streams:   9, words: 20725
+		worklib.axi_write_only_ctrl:sv <0x0e7e9c0a>
+			streams:   7, words: 11937
+		worklib.generic_fifo:sv <0x42ff74c3>
+			streams:  11, words: 11332
+		worklib.axi_b_buffer:sv <0x6d41e31f>
+			streams:   6, words:  2359
+		worklib.generic_fifo:sv <0x40a96955>
+			streams:  11, words: 11976
+		worklib.axi_r_buffer:sv <0x3f4391da>
+			streams:   6, words:  3181
+		worklib.generic_fifo:sv <0x66f225d5>
+			streams:  11, words: 11918
+		worklib.axi_w_buffer:sv <0x2deffd01>
+			streams:   6, words:  2899
+		worklib.axi_ar_buffer:sv <0x3b3805df>
+			streams:   6, words:  4969
+		worklib.generic_fifo:sv <0x0d6230e2>
+			streams:  11, words: 13487
+		worklib.axi_aw_buffer:sv <0x5b52a8bf>
+			streams:   6, words:  4969
+		worklib.axi_mem_if_SP_async:sv <0x10a460c2>
+			streams: 120, words: 35383
+		worklib.axi_mem_if_SP_async_wrap:sv <0x34cc4f4a>
+			streams:  51, words: 10784
+		worklib.boot_code:sv <0x0ed87c72>
+			streams:   4, words:  1596
+		worklib.boot_rom_wrap:sv <0x1c993f07>
+			streams:   2, words:   662
+		worklib.ALTERA_DEVICE_FAMILIES:v <0x79831b8c>
+			streams:  66, words: 860103
+		worklib.altera_sram_7680x128:v <0x55c24f75>
+			streams:   2, words:  1376
+		worklib.instr_ram_wrap:sv <0x604b9064>
+			streams:   8, words:  2627
+		worklib.inst_narrower:v <0x70ce78fc>
+			streams:  15, words:  6000
+		worklib.generic_fifo:sv <0x7fbb28fa>
+			streams:  11, words: 10864
+		worklib.axi_b_buffer:sv <0x7c414e9f>
+			streams:   6, words:  2353
+		worklib.axi_r_buffer:sv <0x69705152>
+			streams:   6, words:  3175
+		worklib.generic_fifo:sv <0x19cd342d>
+			streams:  11, words: 11286
+		worklib.axi_w_buffer:sv <0x05b71621>
+			streams:   6, words:  2899
+		worklib.axi_ar_buffer:sv <0x0e220824>
+			streams:   6, words:  4589
+		worklib.generic_fifo:sv <0x21329570>
+			streams:  11, words: 11228
+		worklib.axi_aw_buffer:sv <0x6e48a544>
+			streams:   6, words:  4589
+		worklib.axi_slice:sv <0x2151b7b7>
+			streams:  44, words: 18292
+		worklib.axi_slice_wrap:sv <0x43dac9f1>
+			streams:  88, words: 20441
+		worklib.core2axi_wrap:sv <0x4b4dc065>
+			streams:  47, words: 13371
+		worklib.riscv_cs_registers:sv <0x53b21321>
+			streams:  57, words: 64333
+		worklib.riscv_load_store_unit:sv <0x30ffc252>
+			streams:  39, words: 29368
+		worklib.riscv_ex_stage:sv <0x68d331ef>
+			streams:  38, words: 17287
+		worklib.riscv_int_controller:sv <0x125e0caf>
+			streams:  10, words:  6015
+		worklib.riscv_controller:sv <0x30de4064>
+			streams:  29, words: 81905
+		worklib.riscv_decoder:sv <0x7223c844>
+			streams:  14, words: 108996
+		worklib.register_file_test_wrap:sv <0x64d86c72>
+			streams:  20, words:  5999
+		worklib.hamsa_L0_cache:sv <0x16286dff>
+			streams:  16, words: 10100
+		worklib.hamsa_prefetch:sv <0x7a385394>
+			streams: 114, words: 49106
+		worklib.riscv_if_stage:sv <0x793a41f3>
+			streams:  53, words: 25599
+		worklib.riscv_mult:sv <0x081499d4>
+			streams:  49, words: 38296
+		worklib.riscv_ex_stage:sv <0x3d978864>
+			streams:  38, words: 15149
+		worklib.riscv_int_controller:sv <0x459b44b6>
+			streams:  10, words:  6015
+		worklib.riscv_controller:sv <0x61bfba75>
+			streams:  28, words: 78256
+		worklib.riscv_decoder:sv <0x45b2321e>
+			streams:  14, words: 109126
+		worklib.riscv_decoder:sv <0x2a74de47>
+			streams:  15, words: 86859
+		worklib.issue2_fetch_alloc_mini_decode:sv <0x176b6fd4>
+			streams:  14, words:  5320
+		worklib.issue2_allocator:sv <0x34b0456a>
+			streams:  33, words: 16844
+		worklib.riscv_compressed_decoder:sv <0x7ef8624c>
+			streams:   6, words: 18384
+		worklib.issue2_fetcher:sv <0x1bc6fec2>
+			streams:  37, words: 12400
+		worklib.issue2:sv <0x0d66fba3>
+			streams:  95, words: 26486
+		worklib.m_cg:v <0x22e42240>
+			streams:   2, words:   530
+		worklib.cluster_clock_gating:sv <0x7e906baa>
+			streams:   1, words:   404
+		worklib.riscv_core:sv <0x4d6aa3d9>
+			streams: 339, words: 85860
+		worklib.Xcore_region:sv <0x2f3ece95>
+			streams: 225, words: 71326
+		worklib.vqm_msystem_wrap:v <0x0eefa8a2>
+			streams:  13, words:  4858
+		worklib.fpgnix:sv <0x5559974a>
+			streams:  76, words: 23276
+		worklib.fpgnix_tb:v <0x3c03c0c6>
+			streams:  10, words:  4408
+		worklib.xbox_mfarm:sv <0x136507e2>
+			streams:  34, words: 15791
+		worklib.dot_product_engine:sv <0x571defe7>
+			streams:   8, words:  2840
+		worklib.piped_max:sv <0x2695a6cf>
+			streams:  20, words:  7209
+		worklib.tr_backbone_wrapper:sv <0x5157bf96>
+			streams:  42, words: 25659
+		worklib.uart_bus:sv <0x0917f6c2>
+			streams:  58, words: 100295
+		worklib.rr_arb_tree:sv <0x740ddb48>
+			streams:  47, words: 34172
+		worklib.cdc_2phase:sv <0x44eec69f>
+			streams:  10, words:  3195
+		worklib.cdc_2phase:sv <0x629d84f9>
+			streams:  10, words:  3189
+		worklib.dmi_cdc:sv <0x161e7581>
+			streams:   8, words:  3650
+		worklib.fifo_v2:sv <0x3bc12f9a>
+			streams:   7, words:  3072
+		worklib.dm_csrs:sv <0x5221b282>
+			streams:  40, words: 61122
+		worklib.dm:sv <0x4ea9c19e>
+			streams:  17, words:  4008
+		worklib.sp_ram_wrap:sv <0x69a56c85>
+			streams:   4, words:  1379
+		worklib.sp_ram_wrap:sv <0x1fe6d51c>
+			streams:   4, words:  1579
+		worklib.riscv_hwloop_controller:sv <0x05d89b68>
+			streams:   7, words:  6801
+		worklib.riscv_hwloop_regs:sv <0x4824c5a6>
+			streams:  17, words: 12611
+		worklib.alu_popcnt:sv <0x71821448>
+			streams:   5, words:  2440
+		worklib.alu_ff:sv <0x599adb5e>
+			streams:  13, words: 13343
+		worklib.riscv_alu:sv <0x11d497f8>
+			streams: 114, words: 97599
+		worklib.core2axi:sv <0x532de0fb>
+			streams:  32, words: 11593
+		worklib.lint_2_axi:sv <0x76042bad>
+			streams:  36, words: 13316
+		worklib.apb_timer:sv <0x50968057>
+			streams:  13, words:  7325
+		worklib.peripherals:sv <0x6a3328b3>
+			streams: 147, words: 42286
+		worklib.axi_node:sv <0x7c88205e>
+			streams:  82, words: 38832
+		worklib.axi_node_intf_wrap:sv <0x39551c09>
+			streams: 272, words: 104738
+		worklib.tr_ln_alu:sv <0x143dae67>
+			streams:  18, words: 15430
+		worklib.riscv_id_stage:sv <0x12d373a7>
+			streams: 312, words: 122441
+		worklib.riscv_id_stage:sv <0x1338d475>
+			streams: 316, words: 128536
+		worklib.riscv_register_file:sv <0x6fb3ccf5>
+			streams:  21, words: 12057
+		worklib.riscv_alu_div:sv <0x2f0bc22b>
+			streams:  22, words: 12503
+		worklib.Xram_mux:sv <0x46b68d51>
+			streams:  28, words: 13579
+		worklib.axi_AR_allocator:sv <0x7d0fe265>
+			streams:  12, words:  8754
+		worklib.axi_AW_allocator:sv <0x7f1bd492>
+			streams:  15, words:  9811
+		worklib.axi_DW_allocator:sv <0x1bd2a51a>
+			streams:  13, words: 11059
+		worklib.axi_BW_allocator:sv <0x3c6bbbbf>
+			streams:  21, words: 10791
+		worklib.axi_BR_allocator:sv <0x7b99d889>
+			streams:  20, words: 17924
+		worklib.axi_address_decoder_AR:sv <0x4f4292e3>
+			streams:   9, words:  7016
+		worklib.axi_address_decoder_AW:sv <0x3f29fc8b>
+			streams:  12, words: 10322
+		worklib.axi_uart_slave:sv <0x75f96c25>
+			streams:  43, words: 23484
+		worklib.altsyncram_body:v <0x58fdaf60>
+			streams:  77, words: 60936
+		worklib.altsyncram_body:v <0x04b08ed1>
+			streams:  70, words: 66267
+		worklib.altsyncram_body:v <0x21f1d05c>
+			streams:  70, words: 55855
+		worklib.axi_ArbitrationTree:sv <0x3f24b6b5>
+			streams:  52, words: 22220
+		worklib.apb_node:sv <0x1809bfa2>
+			streams:   4, words:  5013
+		worklib.apb_node_wrap:sv <0x09a1b295>
+			streams:  23, words:  7449
+		worklib.axi_ArbitrationTree:sv <0x5e38d01e>
+			streams:  52, words: 18239
+		worklib.axi_ArbitrationTree:sv <0x63c3a307>
+			streams:  52, words: 21465
+		worklib.msystem:sv <0x5d66c9f6>
+			streams: 194, words: 48894
+		worklib.ALTERA_MF_MEMORY_INITIALIZATION:v <0x2a0010b3>
+			streams:   5, words: 107133
+		worklib.fpnew_pkg:sv <0x022474f2>
+			streams:  23, words: 13304
+	Building instance specific data structures.
+	Loading native compiled code:     .................... Done
+	Design hierarchy summary:
+		                    Instances  Unique
+		Modules:                1,208     222
+		Interfaces:                53      10
+		Verilog packages:           5       5
+		Primitives:                 1       1
+		Resolved nets:              0       1
+		Registers:             12,218   5,487
+		Scalar wires:           9,084       -
+		Expanded wires:         1,068      78
+		Vectored wires:         7,651       -
+		Named events:              20      18
+		Always blocks:          1,605     658
+		Initial blocks:           133      82
+		Cont. assignments:      5,372   2,180
+		Pseudo assignments:     6,352       -
+		Assertions:                37      29
+		Sparse arrays:              1       -
+		Compilation units:          1       1
+		Process Clocks:           617      75
+		Simulation timescale:     1ps
+	Writing initial simulation snapshot: worklib.fpgnix_tb:v
+Loading snapshot worklib.fpgnix_tb:v .................... Done
+xcelium> source /tools/cadence/XCELIUM/25.09.002/tools/xcelium/files/xmsimrc
+xcelium> run
+[CORE] Core settings: PULP_SECURE =           0, N_PMP_ENTRIES =          16, N_PMP_CFG           4
+ALTERA PLL NOTICE: Simulation faked_fast_sim_altpll.v in use
+sim_psd_ddr_intrfc: DDR zeroed (1048576 lines) + preloaded from app_src_dir/ddr_sim_mem.hex
+
+
+                   0 UART TB INFO: BAUDRATE =     2500000
+
+=== LLAMA CYCLES TEST (section 6, profile build) ===
+CY counter_read_overhead total=0
+CY quant_dyn n=2048 total=811116 q0=-127 s_ok=1
+CY quant_dyn n=2048 total=811116 q0=-127 s_ok=1
+CY quant_dyn n=8192 total=3244474 q0=-127 s_ok=1
+CY quant_dyn n=8192 total=3244474 q0=-127 s_ok=1
+CY dequant_tcm rows=4096 total=1186308
+CY dequant_tcm rows=4096 total=1186308
+CY rms_full_tcm n=2048 total=1687873
+    prof mm: calls=0 fires=0 tiles=0 x=0 pack=0 ddr=0 wait=0 read=0
+    prof vpu: cmds=513 stage=24596 wait=22547 read=6400
+    prof attn: score=0 codes=0 tiles=0 combine=0 pv=0
+    prof cpu: qd=811091/2048 dq=0/0 vec=0/0 gm=808446/2048 corr=2530/1 rope=0/0
+CY rms_full_tcm n=2048 total=1687873
+    prof mm: calls=0 fires=0 tiles=0 x=0 pack=0 ddr=0 wait=0 read=0
+    prof vpu: cmds=513 stage=24596 wait=22547 read=6400
+    prof attn: score=0 codes=0 tiles=0 combine=0 pv=0
+    prof cpu: qd=811091/2048 dq=0/0 vec=0/0 gm=808446/2048 corr=2530/1 rope=0/0
+CY rms_full_tcm n=3072 total=2528316
+    prof mm: calls=0 fires=0 tiles=0 x=0 pack=0 ddr=0 wait=0 read=0
+    prof vpu: cmds=769 stage=36884 wait=33811 read=9600
+    prof attn: score=0 codes=0 tiles=0 combine=0 pv=0
+    prof cpu: qd=1216629/3072 dq=0/0 vec=0/0 gm=1210704/3072 corr=2404/1 rope=0/0
+CY rms_full_tcm n=3072 total=2528316
+    prof mm: calls=0 fires=0 tiles=0 x=0 pack=0 ddr=0 wait=0 read=0
+    prof vpu: cmds=769 stage=36884 wait=33811 read=9600
+    prof attn: score=0 codes=0 tiles=0 combine=0 pv=0
+    prof cpu: qd=1216629/3072 dq=0/0 vec=0/0 gm=1210704/3072 corr=2404/1 rope=0/0
+CY rms_full_tcm n=4096 total=3373100
+    prof mm: calls=0 fires=0 tiles=0 x=0 pack=0 ddr=0 wait=0 read=0
+    prof vpu: cmds=1025 stage=49172 wait=45075 read=12800
+    prof attn: score=0 codes=0 tiles=0 combine=0 pv=0
+    prof cpu: qd=1622193/4096 dq=0/0 vec=0/0 gm=1617025/4096 corr=2535/1 rope=0/0
+CY rms_full_tcm n=4096 total=3373100
+    prof mm: calls=0 fires=0 tiles=0 x=0 pack=0 ddr=0 wait=0 read=0
+    prof vpu: cmds=1025 stage=49172 wait=45075 read=12800
+    prof attn: score=0 codes=0 tiles=0 combine=0 pv=0
+    prof cpu: qd=1622193/4096 dq=0/0 vec=0/0 gm=1617025/4096 corr=2535/1 rope=0/0
+CY rope heads=32 D=64 elems=2048 total=638289
+CY rope heads=32 D=64 elems=2048 total=632035
+CY rope heads=8 D=128 elems=1024 total=315717
+CY rope heads=8 D=128 elems=1024 total=313296
+CY residual n=2048 total=182584
+CY residual n=2048 total=146059
+CY mm_timeouts=0
+=== LLAMA CYCLES TEST FINISH ===
+
+--- FINISH ---
+Simulation complete via $finish(1) at time 3276047150 NS + 0
+/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx/src/tb/smart_uart_tb_non_r2d2.sv:191                $finish();
+xcelium> exit
+TOOL:	xrun(64)	25.09-s002: Exiting on Nov 21, 2026 at 17:56:17 IST  (total: 00:16:16)

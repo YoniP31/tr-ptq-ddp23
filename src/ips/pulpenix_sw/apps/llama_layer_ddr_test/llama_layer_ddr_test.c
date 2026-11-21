@@ -33,10 +33,29 @@ int main(void)
     bm_printf("\n=== LLAMA LAYER TEST (DDR WEIGHTS) ===\n");
     tr_tensor_init();
     init_ddr();
+    ENABLE_CYCLE_COUNT;               // per-token cycle counts (CSR 0x780); -DTR_PROFILE adds the per-step breakdown
 
     for (t = 0; t < LL_T; t++) {
         for (i = 0; i < LL_HIDDEN; i++) x[i] = ll_x[t][i];
+#ifdef TR_PROFILE
+        tr_prof_reset(); tr_lprof_reset();
+#endif
+        uint32_t c0 = (uint32_t)get_cycle_count();
         rc = tr_llama_layer(&cfg, &w, &kv, &s, x, t);
+        uint32_t c1 = (uint32_t)get_cycle_count();
+        bm_printf("CY layer pos=%d total=%u\n", t, (unsigned)(c1 - c0));
+#ifdef TR_PROFILE
+        bm_printf("  steps rms1=%u qkv=%u rope=%u kvq=%u attn=%u o=%u rms2=%u gu=%u swiglu=%u down=%u\n",
+                  tr_lprof.rms1, tr_lprof.qkv, tr_lprof.rope, tr_lprof.kvq, tr_lprof.attn, tr_lprof.o, tr_lprof.rms2, tr_lprof.gu, tr_lprof.swiglu, tr_lprof.down);
+        bm_printf("  mm calls=%u fires=%u tiles=%u x=%u pack=%u ddr=%u wait=%u read=%u\n",
+                  tr_prof.mm_calls, tr_prof.mm_fires, tr_prof.mm_tiles, tr_prof.mm_x, tr_prof.mm_pack, tr_prof.mm_ddr, tr_prof.mm_wait, tr_prof.mm_read);
+        bm_printf("  vpu cmds=%u stage=%u wait=%u read=%u\n", tr_prof.vpu_cmds, tr_prof.vpu_stage, tr_prof.vpu_wait, tr_prof.vpu_read);
+        bm_printf("  attn score=%u codes=%u tiles=%u combine=%u pv=%u\n", tr_prof.at_score, tr_prof.at_codes, tr_prof.at_tiles, tr_prof.at_combine, tr_prof.at_pv);
+        bm_printf("  cpu qd=%u/%u dq=%u/%u vec=%u/%u gm=%u/%u corr=%u/%u rope=%u/%u res=%u/%u q8=%u/%u sw=%u/%u\n",
+                  tr_lprof.qd_c, tr_lprof.qd_n, tr_lprof.dq_c, tr_lprof.dq_n, tr_lprof.vec_c, tr_lprof.vec_n, tr_lprof.gm_c, tr_lprof.gm_n,
+                  tr_lprof.corr_c, tr_lprof.corr_n, tr_lprof.rope_c, tr_lprof.rope_n, tr_lprof.res_c, tr_lprof.res_n, tr_lprof.q8_c, tr_lprof.q8_n,
+                  tr_lprof.sw_c, tr_lprof.sw_n);
+#endif
         if (rc) { bm_printf("  layer returned %d at token %d\n", rc, t); break; }
         for (i = 0; i < LL_HIDDEN; i++) {
             if (bits(x[i]) != bits(ll_out_exp[t][i])) {
