@@ -93,10 +93,9 @@ Energy pilot testbenches for all four operators in `tb_soc/tr_nonlinear_vpu/`.
 
 ## Limitations
 
-- **MX variants** (`tr_soc_top_mx`, `tr_soc_ctrl_mx`) have not been updated to the new commands, ports and registers; they still carry the removed GELU states and no longer elaborate against the current VPU.
-- **Firmware tile buffer.** `tr_tensor_lib` stages DDR weight tiles in a buffer sized for 768 columns, too small for Llama rows (2048 and 8192).
-- **`FALLBACK`** (cheaper configuration) exists only in software.
+- **MX variant** (`tr_soc_top_mx`): removed from the frozen branch; the paper-era version is kept at the tag `tr-vpu_rtl-ISCAS-20261013`.
+- **Firmware tile buffer.** The older requantized DDR matmul (`tr_matmul_ddr_hw`) stages weight tiles in a buffer sized for 768 columns; the Llama flow uses the raw-accumulator path (`tr_matmul_hw_raw_ddr`), which streams any row length in chunks of 896 columns.
+- **Attention scratch.** `TR_ATTN_MAX_SEQ` (default 1024) bounds the attended positions; a row of n keys needs n + 4 entries (the score matmul is padded to whole row-tiles), so 1024 keys need `-DTR_ATTN_MAX_SEQ=1032`.
 - **Softmax orchestration** (int32 row maximum, requantization per head, skipping fully masked tiles, log-sum-exp over
-  tile `z`, rescale, P times V) runs on the CPU; its integer version (`tools/models/attn_int.py`, `tr_attn_int.h`) is validated for one head ([roadmap](ROADMAP.md)).
+  tile `z`, rescale, P times V) runs on the CPU; its integer version (`tools/models/attn_int.py`, `tr_attn_int.h`) is bit-exact with `fw_torch` and the host build on the real models ([accuracy study](accuracy-study.md)); its cycles are in [cycle counts](cycle-counts.md).
 - The default `ln16` of `tools/models/vpu_softmax_attn.py` is the paper-era BITS=4 table, not the shipped unit; pass the golden file's `ln16`.
-- `softmax_baseline` (a standalone paper-era module) mismatches its model by up to 13; it did before this work.

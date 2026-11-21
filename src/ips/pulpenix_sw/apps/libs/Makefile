@@ -91,8 +91,19 @@ OBJ := $(filter-out %edram_bist.o, ${OBJ})
 
 PLATFORM?=LEO_I
 
+
 .PHONY: all
 all: ${OBJ}
+
+# Rebuild every library object when the compile flags change (INCDIR carries -D defines such as -DTR_PROFILE or -DTR_ATTN_MAX_SEQ);
+# make tracks only timestamps, so without this a changed define silently reused stale objects. Same mechanism as ../Makefile.
+BUILD_FLAGS := ${INCDIR} ${PLATFORM} ${MARCH} ${OPT}
+.PHONY: FORCE
+FORCE:
+build/.build_flags: FORCE
+	@mkdir -p build
+	@echo '${BUILD_FLAGS}' | cmp -s - $@ 2>/dev/null || echo '${BUILD_FLAGS}' > $@
+${OBJ}: build/.build_flags
 
 .PHONY: clean
 clean:

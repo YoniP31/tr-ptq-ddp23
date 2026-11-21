@@ -31,8 +31,8 @@ no duplication). Given `num_row_tiles` and `num_ctiles`, it:
    row-tile, repeats.
 3. A `mem_valid` handshake lets it tolerate the SRAM read latency.
 
-It is shared by both `tr_soc_top_int` (INT) and `tr_soc_top_mx` (MX) tops; the
-datapath (requant format) differs, the sequencer does not.
+`tr_soc_top_int` wires it to its dot-product and requantize engines (the
+paper-era MX top that shared it is kept at the tag `tr-vpu_rtl-ISCAS-20261013`).
 
 ### The XBOX wrapper (`xbox_xlr_trsoc.sv`)
 

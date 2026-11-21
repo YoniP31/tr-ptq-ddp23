@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end 16-layer check on the clean W8A8 backbone: logit correlation / error / top-5 / next token vs the fp16
 model, for the exact operators and for the shared-datapath configs in models/vpu_ops.py.
-Usage: python3 e2e_eval.py [exact recommended fallback ...] [--prompts N]   (default: all configs, the 4 E2E prompts)
+Usage: python3 e2e_eval.py [exact recommended hw ...] [--prompts N]   (default: all configs, the 4 E2E prompts)
 """
 import functools
 import math
@@ -81,8 +81,8 @@ def get_config(name):
     recommended config, or 'rms:shipped' for the as-shipped operator."""
     if name == "exact":
         return "all", None
-    if name in ("recommended", "fallback"):
-        return "all", {"recommended": O.RECOMMENDED, "fallback": O.FALLBACK}[name]
+    if name in ("recommended", "hw"):
+        return "all", {"recommended": O.RECOMMENDED, "hw": O.HW}[name]
     op, _, rest = name.partition(":")
     K = O.RECOMMENDED
     if rest.startswith("shipped"):                       # 'rms:shipped' or 'rms:shipped+knob=v,...' (add-one-in from shipped)
@@ -95,7 +95,7 @@ def get_config(name):
 
 
 def main():
-    names = [a for a in sys.argv[1:] if not a.startswith("--")] or ["exact", "recommended", "fallback"]
+    names = [a for a in sys.argv[1:] if not a.startswith("--")] or ["exact", "recommended", "hw"]
     tok = load_tokenizer()
     with safe_open(os.path.join(CKPT_W8A8, "model.safetensors"), framework="pt") as f:
         embed = f.get_tensor("model.embed_tokens.weight").float().numpy(); fnorm = f.get_tensor("model.norm.weight").float().numpy()

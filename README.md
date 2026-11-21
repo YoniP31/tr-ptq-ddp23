@@ -3,12 +3,12 @@
 The TR-PTQ transformer accelerator integrated into **ddp23_pnx**, a RISC-V SoC simulation and FPGA environment built
 around the [PULPenix](https://github.com/pulp-platform/pulpino) open-source platform (the DDP23 digital design course
 lab). The environment extends PULPenix with a hardware accelerator framework (XBOX); the TR-PTQ accelerator is one
-XBOX slot and runs the nonlinear operators of INT8 Llama-3.2-1B inference.
+XBOX slot and runs the nonlinear operators of INT8 Llama inference (Llama-3.2-1B, validated on Llama-3.2-3B and Llama-3.1-8B).
 
 | Branch | Content |
 |---|---|
-| `llama-research` | Llama-3.2-1B on the shared VPU: tiled RMSNorm, two-pass SwiGLU, softmax tile; see [docs/llama](docs/llama/overview.md) |
-| `ISCAS-20261013` | frozen ViT-Tiny snapshot with the paper-era RTL; ViT and GELU live only there |
+| `llama-research` (frozen, tag `llama-freeze-20261121`) | Llama on the shared VPU: tiled RMSNorm, two-pass SwiGLU, softmax tile; see [docs/llama](docs/llama/overview.md) |
+| `ISCAS-20261013` | frozen ViT-Tiny snapshot with the paper-era RTL; ViT, GELU and the MX variant live only there |
 
 ---
 
@@ -100,7 +100,7 @@ Index: [docs/README.md](docs/README.md).
 | Area | Start here |
 |---|---|
 | Set up and run (simulation and FPGA) | [docs/platform/setup.md](docs/platform/setup.md), [docs/platform/build_and_run.md](docs/platform/build_and_run.md) |
-| Llama-3.2-1B on the VPU (current work) | [docs/llama/ROADMAP.md](docs/llama/ROADMAP.md), [docs/llama/overview.md](docs/llama/overview.md) |
+| Llama on the VPU (frozen design and results) | [docs/llama/ROADMAP.md](docs/llama/ROADMAP.md), [docs/llama/overview.md](docs/llama/overview.md) |
 | Firmware apps | [docs/platform/apps.md](docs/platform/apps.md) |
 | Host-side Python (models, vectors, weights) | [tools/README.md](tools/README.md) |
 | Accelerator RTL (submodule) | [src/ips/tr_ptq/README.md](src/ips/tr_ptq/README.md) |

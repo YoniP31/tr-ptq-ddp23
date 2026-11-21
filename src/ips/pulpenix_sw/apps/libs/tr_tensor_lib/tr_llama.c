@@ -14,7 +14,8 @@ static inline int8_t _clamp8(int v)
 
 #ifdef TR_PROFILE
 volatile TrLayerProf tr_lprof;
-void tr_lprof_reset(void) { volatile uint32_t *p = (volatile uint32_t *)&tr_lprof; for (unsigned i = 0; i < sizeof(TrLayerProf) / 4; i++) p[i] = 0; }
+// volatile counter: keeps the compiler from turning the loop into a one-store PULP hardware loop, which cleared only the first word in RTL simulation
+void tr_lprof_reset(void) { volatile uint32_t *p = (volatile uint32_t *)&tr_lprof; for (volatile unsigned i = 0; i < sizeof(TrLayerProf) / 4; i++) p[i] = 0; }
 #define TR_LA(field, t0)        (tr_lprof.field += tr_cyc() - (t0))
 #define TR_LK(c, n, t0, cnt)    (tr_lprof.c += tr_cyc() - (t0), tr_lprof.n += (uint32_t)(cnt))
 #else

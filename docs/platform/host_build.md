@@ -41,7 +41,7 @@ source on the real core; the memory budget of the real-size build still needs a 
 
 ## Speed
 
-Measured in RTL simulation with weights streamed from the pseudo-DDR model (1024 tiles of a 16 x 2048 matmul): about 107 cycles per 4 x 8 weight tile
-from TCM and 240 from DDR. A layer is about 1.9 million tiles, so about 450 million cycles per layer and token. The simulator runs about 8,000 cycles per
-second, which is about 17 hours per layer and token; on a 10 MHz board it is about 45 s per layer and token for the matmuls. The host build takes about
-3 s per token for all 16 layers.
+Measured in RTL simulation ([cycle counts](../llama/cycle-counts.md)): 101 cycles per 4 x 8 weight tile from TCM and 233 from DDR at Llama sizes, almost all
+of it the CPU staging the tile (the MAC array is busy about 4 cycles per tile). A Llama-3.2-1B layer is about 1.9 million tiles, about 475 million cycles per
+layer and token with the soft-float work; the simulator runs about 8,000 to 10,000 cycles per second, so a full-size layer would take most of a day to simulate.
+The host build takes about 3 s per token for all 16 layers.

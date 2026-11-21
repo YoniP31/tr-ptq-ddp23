@@ -9,7 +9,9 @@ tools/
 ├── models/      vpu_ops.py (bit-exact Llama VPU reference), vpu_softmax_attn.py, llama32_1b.py (W8A8 model),
 │                flash_attn.py (CPU attention reference)
 ├── scripts/
-│   ├── llama32_1b/   activation capture, ablation, end-to-end check, golden vectors
+│   ├── llama32_1b/   activation capture, ablation, perplexity, golden vectors, tables, RTL table generator
+│   ├── llama_scale/  model images, calibration and reports for Llama-3.2-3B and Llama-3.1-8B
+│   ├── cycles/       cycle-count runs (RTL simulation) and the per-token model
 │   ├── vpu_precision/tr_vpu_model.py   bit-true Python model of the VPU datapath, imported by the models and the RTL testbench generators
 │   └── testgen/      stimulus generators for firmware test apps
 ├── data/        Llama calibration scales and golden vectors (caches and checkpoints are git-ignored)
@@ -37,10 +39,35 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 | `export_fw_model.py` | packs the W8A8 model into the DDR image the firmware streams (`fw/model.bin`, layout JSON and header; git-ignored) |
 | `eval_fw_e2e.py` | next-token logits of the firmware dataflow on the real model against fp16 (`models/fw_model.py`) |
 | `export_golden.py` | golden vectors and tables for a port |
-| `export_tables.py` | lookup tables of the shared datapath for `models/fw_torch.py` (sigma, inverse-rms register, exp backbone, softmax ln); `golden/tables_<name>.npz` |
+| `export_tables.py` | lookup tables of the shared datapath for `models/fw_torch.py` (sigma, inverse-rms register, exp backbone, softmax ln); `golden/tables_<name>.npz` (`hw`: the frozen design, `tables_hw.npz`) |
+| `gen_rom_sv.py` | the table modules of the frozen design as SystemVerilog (`sigma_rom`, the `rsq_unit` table) |
+| `prompts.py` | the short prompts of the operator-level study |
+| `ppl_prepare.py`, `ppl_ref.py`, `ppl_host_worker.sh` | WikiText-2 windows, fp16 / W8A8 reference perplexity, one host-build perplexity window per cluster job |
+| `export_oracle.py` | oracle files of the firmware dataflow (`data/llama32_1b/oracle/`) |
+| `calib_static_gain.py` | static per-layer SwiGLU gain exponents at a percentile (leave-one-out row 3b) |
+| `loo_report.py` | tables of the leave-one-out study |
+| `rms_round_check.py` | operator-level effect of the rounding in the RMSNorm apply |
+| `export_tables_sm_q46.py`, `sm_q46_check.py`, `sm_q46_report.py` | the Q4.6 ln-to-exp softmax variant (model only): tables, checks, report |
 | `test_fw_torch.py` | `models/fw_torch.py` against the per-token predictor `models/fw_model.py` on a short prompt: logits must be bit-identical |
 | `ablate_ppl.py` | WikiText-2 perplexity of every operator combination and single-stage probe in the firmware dataflow (needs a GPU for speed; `docs/llama/accuracy-study.md#operator-ablation-on-the-gpu`) |
 | `diag_rms.py` | error of the RMSNorm inverse-rms register per row, by mean-square index and by layer |
+
+## Larger models (`scripts/llama_scale/`)
+
+| Script | Purpose |
+|---|---|
+| `export_image.py` | DDR image of a W8A8 checkpoint from its `config.json` (tied or untied head), patching of the static scales, SHA-256 |
+| `calib_scales.py` | per-head static q, k, v scales and the BOS K/V entries on calibration windows |
+| `scale_report.py` | per-model perplexity tables against each model's R0 with paired standard errors |
+| `probe_rms.py` | fraction of RMSNorm input rows beyond the output code range, per layer and site |
+| `host_window.sh`, `torch_windows.py` | one perplexity window on the host build of a model, and the same windows in `fw_torch`, for the bit-exactness check |
+
+## Cycle counts (`scripts/cycles/`)
+
+`cy_env.sh` and `cy_run2.sh` (environment and simulation of a compiled `llama_cycles_test` / `llama_layer_ddr_test` image), `gen_ddr_hex.py` (DDR image of the
+cycle app), `cycle_model.py` (per-token estimate). Procedure and results: [cycle counts](../docs/llama/cycle-counts.md).
+
+`scripts/check_doc_links.py` checks the relative links of all Markdown files.
 
 ## Firmware test data (`scripts/testgen/`)
 

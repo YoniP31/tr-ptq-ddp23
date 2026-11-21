@@ -1,12 +1,13 @@
 # Llama on the VPU: handoff for the GPU port
 
 Scope: what a second implementation (for example CUDA, for perplexity runs on full models) needs, and what it must
-reproduce. Audience: the engineer porting the datapath. Status: package complete for the operators; the firmware-dataflow section and the oracle files below are the target of the port and its validation. The perplexity sweeps are the port's job.
+reproduce. Audience: the engineer porting the datapath. Status: historical. The port exists (`tools/models/fw_torch.py`, bit-exact with the host build of the
+firmware) and the perplexity work it was written for is in the [accuracy study](accuracy-study.md); this page is kept as the specification of what the port reproduces.
 
 ## Specification
 
 Read `tools/models/vpu_ops.py` as pseudocode: plain integer pipelines, one function per operator, every knob visible
-where it is used. `RECOMMENDED` is the configuration to port.
+where it is used. `RECOMMENDED` was the configuration to port at the time; the frozen design is `HW` (tables `tables_hw.npz`).
 
 | Function | Operator |
 |---|---|
@@ -20,7 +21,7 @@ Tables the port needs (all in the golden files): `exp_raw[256]` (exp product for
 
 ## Golden vectors
 
-`tools/data/llama32_1b/golden/{recommended,fallback}.npz`; the knob set is stored as JSON in each file.
+`tools/data/llama32_1b/golden/recommended.npz`; the knob set is stored as JSON in each file.
 
 | Content | Arrays |
 |---|---|
@@ -86,7 +87,7 @@ Baseline numbers to beat or explain (36 windows, 9,144 tokens; filled in by the 
 
 ## Suggested sweeps
 
-Operator ablation (hardware for RMSNorm only, SwiGLU only, attention only, all); `RECOMMENDED` against `FALLBACK`; ln segments and bits; SwiGLU gain
+Operator ablation (hardware for RMSNorm only, SwiGLU only, attention only, all); ln segments and bits; SwiGLU gain
 policy, sigmoid bits, scratch width; RMSNorm mean bits and `inv_rms` bits; attention tile skip, renormalization, static against dynamic scales, score-code
 resolution; int8 against float LM head; calibration margin; how often the gate clip at +-7.94 fires on long runs. The aim is to find the cheapest hardware
 change that closes most of the gap to the W8A8 baseline (target: within +3% perplexity), which drives the open RTL decisions in the roadmap.

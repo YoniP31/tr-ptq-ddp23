@@ -10,7 +10,7 @@ Status: measured on RTL `353d5e4` (frozen design) with the firmware of the commi
 - Two builds per item. **Plain** (the library as shipped): the totals in the tables. **Profile** (`-DTR_PROFILE`): region timers inside the library give the split; they add 0.1 to 0.3% to matmul calls and about 20% to the VPU commands (two timer pairs on a command of about 100 cycles), so the split is taken from the profile build and the total from the plain build.
 - "Accelerator" = the cycles from the trigger write to the observed done flag (the accelerator busy time as the CPU sees it, polling granularity included). "CPU" = total minus accelerator: staging of inputs into the accelerator SRAM, DDR loads, command setup, result readback, and all CPU computation.
 
-Commands (from `$PULP_ENV/../sim`, `tools/scripts/cycles/cy_env.sh` sourced; the library objects `libs/build/tr_tensor.o` and `tr_llama.o` deleted before each compile, because the library makefile does not track `-D` flags):
+Commands (from `$PULP_ENV/../sim`, `tools/scripts/cycles/cy_env.sh` sourced; the library objects were deleted before each compile because the library makefile did not track `-D` flags at the time; it does now):
 
 ```
 make -f $PULP_ENV/src/tb/sim.make APP=llama_cycles_test    APP_RUN_DIR=cy_s<k>_<plain|prof> TRACE=false BAUD_RATE=2500000 INCDIR="-DCY_SECTION=<k> [-DTR_PROFILE] [-DTR_ATTN_MAX_SEQ=1032]" compile
@@ -154,7 +154,11 @@ Reading: the time is the CPU moving weights. Per 4x8 tile the MAC array works 4.
 
 ## Caveats
 
-- The layer profile counters (`tr_lprof`) were not cleared between tokens: `tr_lprof_reset` compiles to a PULP hardware loop with a single store in its body, which cleared only the first word in the simulation (the 17-word `tr_prof_reset` is unrolled and works). The per-token step values were therefore taken as differences of consecutive tokens; they sum to the measured total within 235 cycles. The plain totals are not affected.
+- The layer profile counters (`tr_lprof`) were not cleared between tokens in the measured run: `tr_lprof_reset` compiled to a PULP hardware loop with a single
+  store in its body, which cleared only the first word in the simulation (the 17-word `tr_prof_reset` was unrolled and worked). The per-token step values above
+  are therefore differences of consecutive tokens; they sum to the measured total within 235 cycles. The reset now uses a volatile loop counter (no hardware
+  loop); a rerun (`cycle-logs/cy_layer_prof_resetfix.log`) gives the per-token steps directly, within 0.6% of the differences (position 19: 412,020 cycles,
+  rms1 30,566, qkv 53,002, rope 15,448, kvq 21,816, attn 18,385, o 35,372, rms2 29,339, gu 89,263, swiglu 63,567, down 55,027). The plain totals are not affected.
 - The per-model estimate is a linear model of measured units, checked against one small layer (within 5% in total), not a simulation of a full-size layer (about 470 M cycles at the simulator's speed would take days).
 - Data dependence: the counts were the same to the cycle across repeats of the same input. Soft-float routines have small data-dependent paths (the RoPE step varied between 12,444 and 15,424 cycles across positions of the layer test) and the attention tile skip depends on the scores; the figures above are for the test data.
-- The library makefile (`apps/libs/Makefile`) rebuilds objects only by timestamp, so a changed `-D` flag does not reach the library unless its objects are deleted first; the `.build_flags` tracking exists only for the app object.
+- At the time of the measurements the library makefile (`apps/libs/Makefile`) rebuilt objects only by timestamp, so the library objects were deleted before each compile; it now tracks the flags like the app makefile.

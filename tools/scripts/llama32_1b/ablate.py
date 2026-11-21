@@ -219,11 +219,7 @@ EXPERIMENTS = {
  "T11": ("Candidate shared-datapath configs", [
      ("as shipped (RMS / SW / ATT shipped-like)", None),
      ("RECOMMENDED", O.RECOMMENDED),
-     ("FALLBACK", O.FALLBACK),
-     ("FALLBACK + 2-seg ln", with_(O.FALLBACK, ln_segments=2)),
-     ("FALLBACK + fw=6, unified B=6, k=2", with_(O.FALLBACK, sw_frac_w=6, ln_unified_bits=6, rms_k=2)),
-     ("FALLBACK + dynamic RMS shift", with_(O.FALLBACK, rms_dynamic_shift=True)),
-     ("FALLBACK + scratch 14 (wide)", with_(O.FALLBACK, sw_scratch_bits=None))]),
+     ("HW (frozen design)", O.HW)]),
  "T12": ("SwiGLU gain realization (is the exact row max needed?)", [
      ("dynamic exact row max (2 passes)  [rec.]", R),
      ("bound: max|silu| * max|up|", with_(R, sw_gain="bound")),

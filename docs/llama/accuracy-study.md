@@ -3,7 +3,12 @@
 Scope: how the VPU changes were found and chosen. Audience: researchers and anyone who wants to re-run or extend the study.
 Status: complete. Current result (frozen design, RTL `353d5e4`, Q6.6 RMSNorm code): whole path against each model's own all-exact W8A8 dataflow, 300 windows of 256 tokens, +1.80% (Llama-3.2-1B), +1.61% (3B), +2.44% (3.1-8B); at 2048 tokens +2.07%, +1.60%, +2.38%. The sections are in the order the work was done: operator-level study on short prompts, first perplexity readings and GPU ablations (36 windows, older designs), the candidate hardware, then the frozen design (leave-one-out, end-to-end check, validation on larger models). Numbers in the earlier sections describe the design at that stage, not the frozen one.
 
-## Method
+## Part 1: design history
+
+The sections up to "Integer model of the candidate hardware" record how the design was found: an operator-level study on short prompts, then perplexity on
+36 windows of 256 tokens with designs that were later changed. Their numbers describe the design at that stage. The frozen design starts at Part 2.
+
+### Method
 
 - **Backbone.** The production W8A8 checkpoint; one nonlinear operator at a time is replaced by the bit-level model
   of the VPU, then all three together.
@@ -16,15 +21,15 @@ Status: complete. Current result (frozen design, RTL `353d5e4`, Q6.6 RMSNorm cod
 - **Attribution.** Replace one pipeline stage by exact float to find the dominant error, then add one change to the
   shipped design and remove one from the recommended design.
 
-## Results
+### Results
 
 Operator level:
 
-| Operator | As shipped | `RECOMMENDED` | `FALLBACK` | Floor |
-|---|---|---|---|---|
-| RMSNorm | 14.70% | 5.60% | 5.60% | 3.7% |
-| SwiGLU (row median) | 34.3% (compiled model 33.1%) | 10.18% | 11.93% | about 4.8% |
-| attention, short / long prompts | 13.14% / 11.13% | 6.04% / 6.01% | 6.42% / 6.80% | about 5.0% / 5.4% |
+| Operator | As shipped | `RECOMMENDED` | Floor |
+|---|---|---|---|
+| RMSNorm | 14.70% | 5.60% | 3.7% |
+| SwiGLU (row median) | 34.3% (compiled model 33.1%) | 10.18% | about 4.8% |
+| attention, short / long prompts | 13.14% / 11.13% | 6.04% / 6.01% | about 5.0% / 5.4% |
 
 End to end, one operator replaced and the others exact (mean correlation of 4 prompts; exact = 0.9938):
 
@@ -34,9 +39,9 @@ End to end, one operator replaced and the others exact (mean correlation of 4 pr
 | SwiGLU | 0.5095 (0/4 tokens) | 0.9836 (4/4) |
 | attention | 0.9910 | 0.9933 |
 
-The errors add roughly: all three together give 0.9687 (`RECOMMENDED`) and 0.9513 (`FALLBACK`), 4/4 tokens each.
+The errors add roughly: all three together give 0.9687 (`RECOMMENDED`), 4/4 tokens.
 
-## Change classification
+### Change classification
 
 **Cannot do without** (large effect, no cheap substitute):
 
@@ -67,7 +72,7 @@ The errors add roughly: all three together give 0.9687 (`RECOMMENDED`) and 0.951
 saturating cast (never triggers on real data), a larger exp anchor table, wider global fractional bits or `W_MAC`,
 additive log constants, ln bits above 6.
 
-## SwiGLU gain realization
+### SwiGLU gain realization
 
 The row gain needs a maximum over an 8192-element row, while the VPU holds 8 lanes. Studied in
 `tools/scripts/llama32_1b/swiglu_gain_study.py`:
@@ -82,7 +87,7 @@ The row gain needs a maximum over an 8192-element row, while the VPU holds 8 lan
 Capping the gain at `e <= 10` (no left shift) changes nothing on real rows (`e` between -3 and 2) and end to end
 (0.9836).
 
-## Ablations
+### Ablations
 
 RMSNorm (operator level, %). "Shipped-like" = floor shifts, narrow `inv_rms`, fixed Q4.4, k = 0:
 
@@ -106,17 +111,17 @@ SwiGLU (row median / energy-weighted %):
 | + wide silu | 31.6 / 47.1 | - wide silu | 14.8 / 13.6 |
 | + dynamic gain | 32.8 / 23.2 | - gain | 14.7 / 43.5 |
 
-## Configurations (`tools/models/vpu_ops.py`)
+### Configurations (`tools/models/vpu_ops.py`)
 
 | | ln | RMSNorm | SwiGLU |
 |---|---|---|---|
 | `RECOMMENDED` | 2 segments, B = 6, 8-bit constants | k = 2, `inv_rms` +4 bits, rounded | 6 sigmoid bits, 12-bit scratch, dynamic gain, cap 10 |
-| `FALLBACK` | 1 segment, B = 5, 6-bit constants | k = 1, `inv_rms` +4 bits, rounded | 5 sigmoid bits, 10-bit scratch, dynamic gain, cap 10 |
+| `HW` (the frozen design) | as `RECOMMENDED` | reciprocal-sqrt unit fed by the rounded mean, 12-bit Q6.6 output | 64-entry symmetric sigma table, 12-bit output |
 
-`FALLBACK` stays within about 1.7 pt (SwiGLU) and 0.4 to 0.8 pt (attention) of `RECOMMENDED`, 0.017 lower in
-correlation; the two-segment ln accounts for most of the gap. `RECOMMENDED` is built in RTL; `FALLBACK` is not.
+`RECOMMENDED` was the result of the operator-level study; `HW` is `RECOMMENDED` with the changes of the perplexity study below and is what the RTL
+implements (`353d5e4`). A cheaper software-only configuration was also evaluated during the study and retired.
 
-## Reproducing
+### Reproducing the operator-level study
 
 Run from the repository root.
 
@@ -125,13 +130,13 @@ Run from the repository root.
 | capture real activations once | `python3 tools/scripts/llama32_1b/gather_activations.py` |
 | operator-level ablation | `python3 tools/scripts/llama32_1b/ablate.py [T0 ... T12]` |
 | stage ablation | `python3 tools/scripts/llama32_1b/stage_ablation.py rmsnorm\|swiglu\|attention` |
-| end-to-end check | `python3 tools/scripts/llama32_1b/e2e_eval.py recommended fallback` (also `exact`, `rms:<knob=v,...>`, `sw:...`, `att:...`) |
+| end-to-end check | `python3 tools/scripts/llama32_1b/e2e_eval.py recommended hw` (also `exact`, `rms:<knob=v,...>`, `sw:...`, `att:...`) |
 | gain study | `python3 tools/scripts/llama32_1b/swiglu_gain_study.py` |
 | golden vectors | `python3 tools/scripts/llama32_1b/export_golden.py` |
 
 The activation cache (about 185 MB) and the checkpoints are git-ignored and regenerated or downloaded locally.
 
-## Perplexity
+### First perplexity reading
 
 First full-distribution measurement, with the host build of the firmware (bit-exact with the platform): WikiText-2 test, 36 consecutive windows of 256
 tokens (BOS first; the token after BOS is not scored), 9,144 scored tokens. Reproduce with `ppl_prepare.py`, `ppl_host_worker.sh` (`llama_host --ppl`),
@@ -147,7 +152,7 @@ The hardware costs +0.115 nll over fp16 (+12.2% perplexity, standard error 0.006
 checkpoint. All 36 windows are worse than fp16 (gap 0.03 to 0.26 nll). This is larger than the logit correlation of 0.97 on four prompts suggests, and it is the
 number the sweeps must reduce.
 
-## Operator ablation on the GPU
+### Operator ablation on the GPU
 
 `tools/models/fw_torch.py` is the firmware dataflow as batched PyTorch (bit-identical logits to `fw_model.py` on CPU; on the GPU the window-0 nll matches the host build to 7e-14).
 Every operator can be switched to its exact float counterpart or to a single-effect probe, so each approximation is measured alone against the all-exact firmware
@@ -181,7 +186,7 @@ Fixes that do help (software models of the candidate hardware; none is in the RT
 | 12-bit output codes instead of 8-bit (RMSNorm Q5.7 or Q6.6 with the reciprocal-sqrt unit; SwiGLU output with the same power-of-two gain; the next linear requantizes exactly, so no multiplier) | **+0.1 to +0.6%** (Q5.7: +0.57%, Q6.5: +0.12%, within the ~0.3% noise of the run) | **+1.62%** (16 bits: +1.16%) |
 | reciprocal-sqrt unit, 12-bit RMSNorm code and 12-bit SwiGLU code, with integer attention | **+2.38%** total (+1.9% against the earlier float W8A8 reference) | |
 
-### Table sizes for the candidate hardware
+#### Table sizes for the candidate hardware
 
 Same protocol (36 windows, 9,144 tokens; differences under about 0.4% are noise: the sweeps are not monotone). Variants are `ablate_ppl.py` groups `sigma`, `sigma2`, `rsqtab`, `rsqtab12`, `combined`.
 
@@ -220,7 +225,7 @@ Parity folded into the reciprocal-sqrt table (`rsq7b12p`: index = parity of (log
 
 Eight entries is too few; 16 to 64 entries are equal within noise.
 
-### Integer model of the candidate hardware (`vpu_ops.HW`)
+#### Integer model of the candidate hardware (`vpu_ops.HW`)
 
 `vpu_ops.HW` is the knob-driven integer definition of the candidate hardware. RMSNorm: reciprocal-sqrt unit (`rsq_inv_mk`) fed by the rounded mean `mk` that the ln lane already receives, so it shares the ln unit's leading-one finder and normalizer: `mk = 2^k (1 + f)`, table of 2 x 32 12-bit entries indexed by `k & 1` and the top 5 bits of `f` (entries below 2, one integer bit), one shift, one half-up rounding, cap 4095; Q6.6 output code (12 bits; Q5.7 until the validation on larger models, see below). SwiGLU: 64-entry symmetric sigma table on `|x| >> 1` (negative codes: 64 - entry; 7-bit entries 0..64), gain chosen for the 12-bit range, 12-bit output code. Tables: `export_tables.py hw` -> `tables_hw.npz`. `fw_torch.py` and the numpy model `fw_model.py` give bit-identical logits (`test_fw_torch.py 12 hw`); the C++ golden model (`rmsnorm2`, `swiglu2` in TR-PTQ `emulation/`) matches on all generated rows. For typical rows (mean square of 64 codes^2 or more) the register is within about 1% of the ideal; it is coarser only for very small means (`mk` has 6 fractional bits; up to 9% for a mean around 8 to 16).
 
@@ -236,6 +241,8 @@ Large sample (design selection, measured with the Q5.7 code; the frozen design's
 | **both + integer attention (whole path)** | **+2.08%** (sum-of-squares-fed, 64 entries: +1.95%) |
 
 Feeding the unit from `mk` instead of the raw sum of squares costs 0.1% or less. The ln/exp route needs about 6 fractional bits at the ln-to-exp interface (today Q4.4) to match the table; the ISCAS format sweep prices that at +6.2k for the backbone (Q4.4 to Q4.6, whole-VPU format change) against about 0.8k bits of table. On the 36-window set the same configurations read +1.69% (sum-fed, 32 entries) and +2.44% (`mk`-fed, 64 entries): sampling noise.
+
+## Part 2: the frozen design
 
 ### Contribution of each part of the frozen design (leave-one-out)
 
@@ -328,7 +335,7 @@ Maximum per-token difference in nll over all 36 windows: 2.1e-13 (floating-point
 
 Long context: 4 windows of 2048 tokens (8,184 scored tokens, baseline perplexity 15.108) give 15.413 (+2.01%) on both the `fw_torch` integer model and the host build, with a maximum per-token difference of 1.9e-13. The firmware's attention scratch (`TR_ATTN_MAX_SEQ`) is 1024 positions; the long windows use a host build with `make BUILD=build_long EXTRA=-DTR_ATTN_MAX_SEQ=2112` (about 2.5 hours per window on one cluster slot, `ppl_host_worker.sh` with `LLAMA_HOST`). The platform firmware itself is limited to 1024 positions unless that scratch (about 7 KB per 1024) is enlarged.
 
-## Validation on Llama-3.2-3B and Llama-3.1-8B
+### Validation on Llama-3.2-3B and Llama-3.1-8B
 
 The frozen design (`vpu_ops.HW`, `tables_hw.npz`, Q6.6 RMSNorm code) on two larger W8A8 checkpoints of the same recipe, with no change of any table, knob or rule: the only per-model inputs are the checkpoint, the static attention scales and the BOS K/V entries.
 The first round of this validation (Q5.7 RMSNorm code) found the 8B RMSNorm cost; the diagnosis and the change it led to follow the tables.
@@ -376,7 +383,7 @@ Caveats:
 - The calibration windows are from the test split (non-overlapping with the evaluation windows); the 1B scales were made differently, from prompts.
 - The 2048-token rows are 4 windows; the paired SE is large for the tile-skip-off rows.
 
-### Diagnosis of the 8B RMSNorm cost (first round, Q5.7 code)
+#### Diagnosis of the 8B RMSNorm cost (first round, Q5.7 code)
 
 In the first round the 12-bit RMSNorm code was Q5.7 (+-16 x rms) and the whole path cost +2.08% (1B), +2.15% (3B) and +4.28% (8B), with RMSNorm alone at +0.55, +1.36 and +3.08% (8B per site: ln1 +0.34, ln2 +2.11, final norm +0.23%). This section finds the cause.
 

@@ -97,7 +97,7 @@ void tr_tensor_init(void) { /* reserved */ }
 
 #ifdef TR_PROFILE
 volatile TrProf tr_prof;
-void tr_prof_reset(void) { volatile uint32_t *p = (volatile uint32_t *)&tr_prof; for (unsigned i = 0; i < sizeof(TrProf) / 4; i++) p[i] = 0; }
+void tr_prof_reset(void) { volatile uint32_t *p = (volatile uint32_t *)&tr_prof; for (volatile unsigned i = 0; i < sizeof(TrProf) / 4; i++) p[i] = 0; }   // volatile counter: see tr_lprof_reset
 #endif
 
 // ── tr_matmul ─────────────────────────────────────────────────────────────────

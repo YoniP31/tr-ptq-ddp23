@@ -9,7 +9,7 @@
   ln16    int64 [65536]   softmax-tile ln table (slice16 -> ln, int8-saturated) of the configuration
   knobs   json            the Knobs record the tables were built for
 
-Usage: python3 tools/scripts/llama32_1b/export_tables.py [recommended|fallback|hw] [rms_k | knob=value ...]
+Usage: python3 tools/scripts/llama32_1b/export_tables.py [recommended|hw] [rms_k | knob=value ...]
 Output: tools/data/llama32_1b/golden/tables_<name>.npz (checked: rms_inv against rms_trace on random rows)
 """
 import dataclasses
@@ -53,7 +53,7 @@ def rms_inv_lut(K):
 
 def main():
     name = sys.argv[1] if len(sys.argv) > 1 else "recommended"
-    K = {"recommended": O.RECOMMENDED, "fallback": O.FALLBACK, "hw": O.HW}[name]
+    K = {"recommended": O.RECOMMENDED, "hw": O.HW}[name]
     for extra in sys.argv[2:]:
         if "=" in extra:                                    # knob override key=value (JSON value): tables_<name>_<key><value>.npz, e.g. ln_segments=1
             key, val = extra.split("=", 1)

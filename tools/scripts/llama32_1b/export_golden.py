@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Export golden input/output vectors (+ lookup tables) from the bit-exact Python reference (models/vpu_ops.py) for the
-recommended and fallback configs, so a CUDA/other port can be checked bit-for-bit.
+recommended config (the input rows of the firmware test generators in tools/scripts/testgen/; the frozen design's tables are
+tables_hw.npz, export_tables.py hw), so a CUDA/other port can be checked bit-for-bit.
 Output: tools/data/llama32_1b/golden/<config>.npz   (knobs stored as a JSON string under 'knobs')
 Contents: ln_unit (inputs per operand BITS), rmsnorm (vectors, gamma, output), swiglu (int8 rows, y_i8, gain e),
           softmax tile (int8 tiles, uint8 probs, int8 z), attention (q,k,v, output), and the tables
@@ -152,5 +153,4 @@ def export(name, K):
 
 if __name__ == "__main__":
     export("recommended", O.RECOMMENDED)
-    export("fallback", O.FALLBACK)
-    assert selfcheck("recommended") + selfcheck("fallback") == 0
+    assert selfcheck("recommended") == 0

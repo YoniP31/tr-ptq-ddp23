@@ -51,7 +51,7 @@ class Knobs:
     ln_out_bits: Optional[int] = None    # None: unit BITS + 4
     # ---- RMSNorm ----
     rms_k: int = 3                       # extra fractional bits of the mean fed to ln
-    rms_inv_cap: int = 0                 # 0 = off. RECOMMENDED/FALLBACK use 4095 (hardware inv_rms register is 12 bits: growth-branch reciprocal is capped (unreachable for max|x|=127 rows)
+    rms_inv_cap: int = 0                 # 0 = off. RECOMMENDED uses 4095 (hardware inv_rms register is 12 bits: growth-branch reciprocal is capped (unreachable for max|x|=127 rows)
     rms_inv_bits: int = 8                # extra bits kept on inv_rms (0 = narrow exp, 8 = full raw product)
     rms_dynamic_shift: bool = True       # output shift = bit_length(inv_rms) (else fixed Q4.4, clip |x/rms|<=8)
     rms_round: bool = True               # rounded mean shift and halving (else floor)
@@ -68,7 +68,7 @@ class Knobs:
     sw_scratch_bits: Optional[int] = None  # None: silu product kept wide; n: stored in n signed bits between passes
     sw_gain: str = "dynamic"             # 'none' | 'static' | 'dynamic' (exact row max of |prod|, needs 2 passes) |
                                          # 'bound' (max|silu| * max|up| over the row) | 'bound_xmax' (silu at the largest gate code)
-    sw_gain_max: int = 12                # upper clip of the row gain exponent e. RECOMMENDED/FALLBACK use 10 (= FRAC_W+4: shift >= 0, no left shift in hardware; real rows have e in [-3, 2])
+    sw_gain_max: int = 12                # upper clip of the row gain exponent e. RECOMMENDED uses 10 (= FRAC_W+4: shift >= 0, no left shift in hardware; real rows have e in [-3, 2])
     sw_gain_offset: int = 0              # added to the gain exponent for 'bound*' modes (>0 accepts rare saturation)
     sw_online_start: Optional[int] = None  # 'online' mode: None = start at the maximum gain, else bound gain + this
     sw_sigma: str = "chain"              # 'chain': 256-entry table of the ln / exp chain; 'sym': sigma(|x|) table with the low sw_sigma_drop bits of |x|
@@ -84,13 +84,10 @@ class Knobs:
 RECOMMENDED = Knobs(ln_mode="pwl", ln_segments=2, ln_coef_bits=8, ln_unified_bits=6,
                     rms_k=2, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
                     sw_frac_w=6, sw_scratch_bits=12, sw_gain="dynamic", sw_gain_max=10, sm_renorm=False, sm_tile_skip=True)
-# Candidate hardware of docs/llama/accuracy-study.md: reciprocal-sqrt unit (32 x 12 b, parity folded), 12-bit RMSNorm (Q5.7) and
-# SwiGLU output codes, 64-entry symmetric sigma table. Whole firmware path +1.60% perplexity (36 x 256 tokens, baseline exact).
+# The frozen design (RTL tr-vpu_rtl 353d5e4, docs/llama/accuracy-study.md): reciprocal-sqrt unit fed by the rounded mean (2 x 32 x 12 b),
+# 12-bit RMSNorm (Q6.6) and SwiGLU output codes, 64-entry symmetric sigma table. Whole firmware path +1.80% perplexity on Llama-3.2-1B
+# (300 x 256 tokens, against the all-exact W8A8 dataflow); tables: export_tables.py hw -> tables_hw.npz.
 HW = replace(RECOMMENDED, rms_unit="rsq", rsq_src="mk", rsq_t=5, rsq_w=12, rms_out_frac=6, rms_out_bits=12, sw_sigma="sym", sw_sigma_drop=1, sw_out_bits=12)
-# Cheapest setting of every knob that stays close to RECOMMENDED: 1-segment ln, B=5, FRAC_W=5, k=1, 10-bit silu scratch.
-FALLBACK = Knobs(ln_mode="pwl", ln_segments=1, ln_coef_bits=6, ln_unified_bits=5,
-                 rms_k=1, rms_inv_bits=4, rms_inv_cap=4095, rms_dynamic_shift=False, rms_round=True,
-                 sw_frac_w=5, sw_scratch_bits=10, sw_gain="dynamic", sw_gain_max=10, sm_renorm=False, sm_tile_skip=True)
 
 
 # ---------------------------------------------------------------- shared ln unit

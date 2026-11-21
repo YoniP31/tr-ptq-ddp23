@@ -205,5 +205,5 @@ cleanall: clean
 
 
 #### LIB ####
-${PULP_LIBS}/build/%.o: ${LIB_SRC}
+${PULP_LIBS}/build/%.o: ${LIB_SRC} build/.build_flags
 	$(MAKE) --directory=${PULP_LIBS} MARCH=${MARCH} OPT="${OPT}" PLATFORM=${PLATFORM} TOOLCHAIN=${TOOLCHAIN} INCDIR="${INCDIR}" DI_EN=${DI_EN} DCACHE_EN=${DCACHE_EN} ICACHE_EN=${ICACHE_EN} BAUD_RATE=${BAUD_RATE} CLK_PERIOD=${CLK_PERIOD}

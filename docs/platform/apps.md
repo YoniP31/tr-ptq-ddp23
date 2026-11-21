@@ -19,11 +19,8 @@ inline). Apps marked **FPGA** are meant to run on the board.
 | App | Purpose | Targets |
 |---|---|---|
 | [helloworld](#helloworld) | Minimal "does the core boot and print" smoke test | sim, FPGA |
-| [hello_ddp23](#hello_ddp23) | Hello variant / hex-file load demo | sim |
 | [hello_ddr](#hello_ddr) | Exercise the DDR interface (real or pseudo model) | sim |
-| [hello_gpp_xbox](#hello_gpp_xbox) | Access XBOX host registers over APB | sim |
 | [ddr_loopback_test](#ddr_loopback_test) | Write/read DDR, verify integrity | sim, FPGA |
-| [xbox_tcm_access_test](#xbox_tcm_access_test) | CPU read/write of the XBOX SRAM (mfarm) | sim |
 | [dma_test](#dma_test) | XLR3 intra-SRAM copy engine | sim |
 | [trsoc_matmul_test](#trsoc_matmul_test) | XLR2 streaming matmul (CMD=0x04), HW vs software | sim, FPGA |
 | [llama_rmsnorm_test](#llama_rmsnorm_test) | Llama tiled RMSNorm, bit-exact vs golden | sim |
@@ -31,8 +28,10 @@ inline). Apps marked **FPGA** are meant to run on the board.
 | [llama_softmax_test](#llama_softmax_test) | Llama softmax tile (probabilities and z) vs golden | sim |
 | [llama_attention_test](#llama_attention_test) | Llama multi-head GQA attention (`tr_attention`), int8 in and out | sim |
 | [llama_attn_test](#llama_attn_test) | Llama attention row: VPU tiles plus integer CPU steps vs the bit-exact model | sim |
-| [xlrtr_example1 / 2](#xlrtr_example1--xlrtr_example2) | Minimal XLR trigger/handshake examples | sim |
-| [ascii_art](#ascii_art) | Prints ASCII art (UART sanity) | sim, FPGA |
+| [matmul_raw_test](#matmul_raw_test) | Raw-accumulator matmul (int32, chunked contractions) vs a plain reference | sim |
+| [llama_cycles_test](#llama_cycles_test) | Cycle counts of the Llama building blocks | sim |
+| [llama_layer_ddr_test](#llama_layer_ddr_test) | One Llama decoder layer with weights in DDR, bit-exact; cycles per token | sim |
+| [llama_layer_test](#llama_layer_test) | One Llama decoder layer with weights in TCM, bit-exact | sim |
 | [load_err_msg](#load_err_msg) | Prints a load-error banner (used by the loader flow) | - |
 
 ---
@@ -44,22 +43,11 @@ toolchain, sim, or a freshly programmed board are alive.
 - **FPGA:** `ddp23_comp_app helloworld` → `ddp23_load_app helloworld` → `ddp23_execute`
 - **Flags:** none.
 
-## hello_ddp23
-Hello-world variant that also demonstrates loading a byte vector from a hex file.
-- **Sim:** `ddp23_make APP=hello_ddp23`
-- **Flags:** none.
-
 ## hello_ddr
 Exercises the DDR interface. Requires a DDR model define.
 - **Sim (real DDR2 model):** `ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC"`
 - **Sim (fast pseudo-DDR):** `ddp23_make APP=hello_ddr XRUN_FLAGS="+define+DDR_INTRFC+PSD_DDR"`
 - **Flags:** `DDR_INTRFC` (RTL) enables the DDR controller/pins; `PSD_DDR` swaps in the fast functional model.
-
-## hello_gpp_xbox
-Reads/writes the XBOX `host_regs` register file over the APB bus — the control
-path every accelerator uses.
-- **Sim:** `ddp23_make APP=hello_gpp_xbox`
-- **Flags:** none.
 
 ## ddr_loopback_test
 Writes a known pattern to DDR and reads it back to verify the controller and
@@ -67,12 +55,6 @@ address mapping. The go-to test when bringing DDR up on a board.
 - **Sim:** `ddp23_make APP=ddr_loopback_test XRUN_FLAGS="+define+DDR_INTRFC"`
 - **FPGA:** standard `comp/load/execute` (the board's DDR2 is real).
 - **Flags:** `DDR_INTRFC` (RTL) in sim.
-
-## xbox_tcm_access_test
-CPU-side read/write of the XBOX shared SRAM (`xbox_mfarm`) at `0x0020_0000` — the
-memory every accelerator reads its inputs from and writes results to.
-- **Sim:** `ddp23_make APP=xbox_tcm_access_test`
-- **Flags:** none.
 
 ## dma_test
 Drives **XLR3**, the intra-SRAM line-copy engine (`tr_dma_copy`) used for weight
@@ -133,16 +115,6 @@ The same layer and tokens as `llama_layer_test`, with the weights, row scales, g
 ## llama_layer_test
 One decoder layer of a small Llama-shaped model (hidden 32, 2 query heads, 1 kv head, D = 16, ffn 64) over 20 tokens, run token by token through `tr_llama_layer`: float32 residual on the CPU, raw int8 matmuls on the MAC array, VPU RMSNorm / softmax tiles / SwiGLU, integer attention with the KV cache. Outputs compared bit-exactly (float32 bit patterns) with `tools/models/layer_fw.py`.
 - **Sim:** `ddp23_make APP=llama_layer_test` (regenerate data: `python3 tools/scripts/testgen/gen_llama_layer.py`)
-
-## xlrtr_example1 / xlrtr_example2
-Minimal, heavily-commented examples of the XLR trigger/handshake and SRAM I/O —
-the starting point for writing a new accelerator driver.
-- **Sim:** `ddp23_make APP=xlrtr_example1` (or `2`)
-- **Flags:** none.
-
-## ascii_art
-Prints ASCII art over UART — a quick, human-readable link/console sanity check.
-- **Sim / FPGA:** standard commands.
 
 ## load_err_msg
 A tiny image the loader flow can drop in to print a clear error banner; not run
