@@ -2,7 +2,7 @@
 """Generate test data for apps/llama_softmax_test from the golden package.
 
 Takes N_TILES evenly spaced real Llama attention tiles (8 int8 scores in Q4.4) from
-tools/data/llama32_1b/golden/recommended.npz (tools/scripts/llama32_1b/export_golden.py) with their bit-exact probabilities
+tools/data/llama32_1b/golden/golden_vectors.npz (tools/scripts/llama32_1b/export_golden.py) with their bit-exact probabilities
 (uint8, Q0.8) and tile offsets z (int8). The simulation image loads at most 24 KB of initialized data, hence the subset.
 
 Usage: python3 tools/scripts/testgen/gen_llama_softmax.py
@@ -17,7 +17,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from infra.emit import c_array, c_define, write_header  # noqa: E402
 
-GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "recommended.npz")
+GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "golden_vectors.npz")
 OUT = os.path.join(ROOT, "src", "ips", "pulpenix_sw", "apps", "llama_softmax_test", "weights.h")
 N_TILES = 900
 

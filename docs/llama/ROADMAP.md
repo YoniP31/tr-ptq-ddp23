@@ -1,14 +1,14 @@
 # Llama on the VPU: roadmap
 
-Status: frozen on 2026-11-21 (tags in [overview](overview.md#branches-and-tags)). This page records the final state and what was left open; detail lives in the linked pages.
+Status: frozen on 2026-11-21 (branch `LLAMA-20261121` and tags in [overview](overview.md#branches-and-tags)). This page records the final state and what was left open; detail lives in the linked pages.
 
 ## Final state
 
 | Workstream | State | Detail |
 |---|---|---|
-| Software reference and accuracy study | done | [accuracy study](accuracy-study.md) |
+| Software reference and accuracy study | done | [accuracy study](accuracy-study.md), [reproduce](reproduce.md) |
 | RTL: shared ln, RMSNorm (reciprocal-sqrt unit, 12-bit Q6.6 code), SwiGLU (64-entry sigma, 12-bit code), softmax tile | done, bit-exact against the golden models (all `verify_block` regressions) | [hardware spec](hardware-spec.md) |
-| Timing and area, `tr_soc_top_int` at 3.3 ns (65 nm) | met; 180,303 cell area, VPU 46,679 (RTL `353d5e4`) | [synthesis](synthesis-results.md) |
+| Timing and area, `tr_soc_top_int` at 3.3 ns (65 nm) | met; cell area 180,303 µm², VPU 46,679 µm² (RTL `353d5e4`) | [synthesis](synthesis-results.md) |
 | Shared VPU against dedicated and divider-based operator blocks | area, timing and energy per tile at the same flow | [operator comparison](standalone-comparison.md) |
 | FPGA fit (Cyclone IV E) | SoC 67,106 LEs, 10 MHz system clock met; VPU alone 5,004 LEs, 62 MHz | [synthesis](synthesis-results.md#fpga-fit-cyclone-iv-e) |
 | Perplexity | against each model's own W8A8 dataflow, 300 windows of 256 tokens: 1B +1.80%, 3B +1.61%, 8B +2.44%; 4 windows of 2048 tokens: +2.07%, +1.60%, +2.38%; inside the +3% target | [accuracy study](accuracy-study.md#validation-on-llama-32-3b-and-llama-31-8b) |
@@ -20,13 +20,12 @@ Status: frozen on 2026-11-21 (tags in [overview](overview.md#branches-and-tags))
 ## Milestones
 
 - [x] M0 Python reference of the datapath and operator-level study
-- [x] M1 End-to-end accuracy on a production W8A8 checkpoint (`RECOMMENDED`: 0.9687 logit correlation on 4 prompts)
+- [x] M1 End-to-end accuracy on a production W8A8 checkpoint
 - [x] M2 Shared `tr_ln_alu` (piecewise-linear) in RTL
 - [x] M3 Tiled RMSNorm, two-pass SwiGLU and softmax tile with `z` in RTL, each against a golden model
 - [x] M4 Synthesis closes 3.3 ns on `tr_soc_top_int`
 - [x] M5 Firmware runs a full Llama layer: bit-exact in RTL simulation at small size and on the host at full size
 - [x] M7 Perplexity on full models: 1B, 3B and 8B inside +3% of W8A8 at 256 and 2048 tokens
-- [ ] M6 End-to-end evaluation with RTL-equivalent operators on 20 to 50 prompts, all positions (superseded by M7)
 
 ## Left open
 
@@ -38,5 +37,5 @@ Status: frozen on 2026-11-21 (tags in [overview](overview.md#branches-and-tags))
 | Full test set, fp16 baselines | the perplexity tables use 300 windows of 256 tokens and 4 of 2048, against each model's W8A8 dataflow; no fp16 reference for 3B and 8B |
 | Remaining 8B RMSNorm cost | +1.65% alone at Q6.6; 12-bit resolution or the reciprocal-sqrt register, not isolated |
 | Clock sweep | Genus stops at zero slack, so the 3.3 ns runs show no margin; `run_sweep.tcl` was not run on the frozen RTL |
-| Hardware normalization | whether the Genus cell area is in um^2 or library units; 28 nm or NAND2-equivalent comparison with published designs |
+| Hardware normalization | the areas are Genus cell area at 65 nm in µm²; a 28 nm or NAND2-equivalent comparison with published designs was not made |
 | Unified shift-round-saturate path in `vecmul_out_cast` | about 1.5% of the chip; not built |

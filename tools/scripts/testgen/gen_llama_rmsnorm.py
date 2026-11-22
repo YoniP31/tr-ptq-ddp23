@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate test data for apps/llama_rmsnorm_test from the golden package.
 
-Input rows are taken from tools/data/llama32_1b/golden/recommended.npz (written by
+Input rows are taken from tools/data/llama32_1b/golden/golden_vectors.npz (written by
 tools/scripts/llama32_1b/export_golden.py): real Llama RMSNorm rows (n = 2048)
 and synthetic rows covering other lengths, small means and saturation.
 Expected outputs are the bit-exact 12-bit Q6.6 apply codes of the flow (vpu_ops.HW: reciprocal-sqrt unit fed by the rounded mean,
@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from infra.emit import c_array, c_define, write_header  # noqa: E402
 import models.vpu_ops as O  # noqa: E402
 
-GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "recommended.npz")
+GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "golden_vectors.npz")
 OUT = os.path.join(ROOT, "src", "ips", "pulpenix_sw", "apps", "llama_rmsnorm_test", "weights.h")
 
 REAL = [0, 1]                       # real Llama rows, n = 2048

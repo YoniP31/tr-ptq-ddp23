@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Capture REAL activations from the clean W8A8 backbone (exact RMSNorm / SiLU / attention) in one pass, for the
-offline ablations (ablate.py, stage_ablation_*.py).
+offline use (e.g. the firmware calibration of `calibrate_fw.py`).
 
 Per prompt, per layer: x (ln1 input), x1 (ln2 input), gate, up (SwiGLU inputs, short prompts only) and the
 post-RoPE q, k, v (attention inputs). Saved as float32 to tools/data/llama32_1b/cache/acts.pkl.

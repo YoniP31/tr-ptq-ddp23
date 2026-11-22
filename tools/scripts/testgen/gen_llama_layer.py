@@ -21,7 +21,7 @@ import models.vpu_ops as O  # noqa: E402
 import models.llama32_1b as M  # noqa: E402
 from models import vpu_softmax_attn as VA  # noqa: E402
 
-GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "recommended.npz")
+GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "golden_vectors.npz")
 OUT = os.path.join(ROOT, "src", "ips", "pulpenix_sw", "apps", "llama_layer_test", "weights.h")
 DDR_APP = os.path.join(ROOT, "src", "ips", "pulpenix_sw", "apps", "llama_layer_ddr_test")
 CFG = LF.Cfg(hidden=32, H=2, Hkv=1, D=16, ffn=64)

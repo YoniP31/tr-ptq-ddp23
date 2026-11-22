@@ -5,9 +5,9 @@
 
 // ─── Hardware acceleration is the DEFAULT ────────────────────────────────────
 // The hardware path (streaming matmul and the VPU operators on the XBOX
-// accelerator) is enabled by default.  Build with -DTR_SCALAR_FALLBACK to force
+// accelerator) is enabled by default.  Build with -DTR_SCALAR_MATMUL to force
 // the pure-software reference path (useful for A/B accuracy checks).
-#if !defined(TR_SCALAR_FALLBACK) && !defined(TR_USE_HW_MATMUL)
+#if !defined(TR_SCALAR_MATMUL) && !defined(TR_USE_HW_MATMUL)
 #  define TR_USE_HW_MATMUL
 #endif
 

@@ -84,7 +84,7 @@ def main():
                 worst = max(worst, float(np.abs(y - o[0, qi, kh * g + gi]).max()))
     print(f"2. variant attention, fw_torch against the numpy reference ({S1} queries x {H} heads): max |diff| = {worst:.3g}")
     # 3. operator level on the golden attention-like tiles
-    d = np.load(os.path.join(D1, "golden", "recommended.npz"), allow_pickle=True)
+    d = np.load(os.path.join(D1, "golden", "golden_vectors.npz"), allow_pickle=True)
     tiles = d["sm_tiles"].astype(np.int64)
     p44, z44 = VA.softmax_hw_ex_vec(tiles.astype(np.int8), np.load(TB, allow_pickle=True)["ln16"])
     res = {"Q4.4": (p44.astype(np.int64), z44.astype(np.int64) / 16.0)}

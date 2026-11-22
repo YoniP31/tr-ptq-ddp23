@@ -9,12 +9,12 @@ Repository: tr-ptq-ddp23. Hardware environment: ddp23_pnx. Each page starts with
 | [llama/ROADMAP.md](llama/ROADMAP.md) | final state, milestones, what was left open |
 | [llama/overview.md](llama/overview.md) | goal, approach, result, where things live |
 | [llama/hardware-spec.md](llama/hardware-spec.md) | commands, registers, what was built, verification, limitations |
-| [llama/accuracy-study.md](llama/accuracy-study.md) | design history, then the frozen design: leave-one-out, 3B / 8B validation, interface precision; how to reproduce |
-| [llama/synthesis-results.md](llama/synthesis-results.md) | 65 nm timing, area, power, FPGA fit, run history |
-| [llama/standalone-comparison.md](llama/standalone-comparison.md) | shared VPU against dedicated and divider-based operator blocks (generated tables: [results](llama/standalone-comparison-results.md)) |
+| [llama/accuracy-study.md](llama/accuracy-study.md) | accuracy of the frozen design: leave-one-out, 3B / 8B validation, RMSNorm output range, interface precision |
+| [llama/reproduce.md](llama/reproduce.md) | how to regenerate every result: commands, revisions, tools |
+| [llama/synthesis-results.md](llama/synthesis-results.md) | 65 nm timing, area, power, FPGA fit |
+| [llama/standalone-comparison.md](llama/standalone-comparison.md) | shared VPU against dedicated and divider-based operator blocks |
 | [llama/cycle-counts.md](llama/cycle-counts.md) | cycle counts of the firmware building blocks and a layer (RTL simulation), per-token estimate |
-| [llama/handoff.md](llama/handoff.md) | historical: spec, firmware dataflow and oracle files for the GPU port |
-| [llama/literature.md](llama/literature.md) | related work and how our numbers compare |
+| [llama/literature.md](llama/literature.md) | related work (papers read) and how our numbers compare |
 
 ## Platform
 

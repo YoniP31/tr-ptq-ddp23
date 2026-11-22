@@ -44,7 +44,7 @@ Firmware `-D` defines go through `INCDIR` (it reaches both the app and the
 shared library build):
 
 ```csh
-ddp23_make APP=trsoc_matmul_test INCDIR="-DTR_SCALAR_FALLBACK"
+ddp23_make APP=trsoc_matmul_test INCDIR="-DTR_SCALAR_MATMUL"
 ```
 
 > `.build_flags` tracks `INCDIR`/`CDEFINES`, so changing a define forces a
@@ -70,7 +70,7 @@ Set the `APP_CDEFINES` environment variable **before** `ddp23_comp_app` (it is
 applied to the app *and* the libs, which compile in one gcc invocation):
 
 ```powershell
-$env:APP_CDEFINES="-DTR_SCALAR_FALLBACK"
+$env:APP_CDEFINES="-DTR_SCALAR_MATMUL"
 ddp23_comp_app trsoc_matmul_test
 # ...
 Remove-Item Env:APP_CDEFINES        # clear it when done (it is sticky per session)
@@ -87,8 +87,8 @@ These are C `-D` defines. In sim pass via `INCDIR="-D..."`; on FPGA via
 
 | Flag | Effect | Default |
 |---|---|---|
-| `TR_USE_HW_MATMUL` | Run the matmul on the XBOX accelerator. | **on** (define `TR_SCALAR_FALLBACK` to opt out) |
-| `TR_SCALAR_FALLBACK` | Force the pure-software reference datapath (for A/B accuracy checks). | off |
+| `TR_USE_HW_MATMUL` | Run the matmul on the XBOX accelerator. | **on** (define `TR_SCALAR_MATMUL` to opt out) |
+| `TR_SCALAR_MATMUL` | Force the pure-software reference datapath (for A/B accuracy checks). | off |
 
 App-specific flags are documented in each app's page in [apps.md](apps.md).
 

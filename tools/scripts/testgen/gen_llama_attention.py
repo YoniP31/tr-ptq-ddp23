@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join
 from infra.emit import c_array, c_define, write_header  # noqa: E402
 from models import attn_int as A, vpu_softmax_attn as VA  # noqa: E402
 
-GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "recommended.npz")
+GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "golden_vectors.npz")
 OUT = os.path.join(ROOT, "src", "ips", "pulpenix_sw", "apps", "llama_attention_test", "weights.h")
 S, H, HKV, D, NQ, SH = 40, 4, 2, 64, 4, 24
 LN16 = np.load(GOLDEN, allow_pickle=True)["ln16"]

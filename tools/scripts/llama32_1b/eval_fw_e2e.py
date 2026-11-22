@@ -22,7 +22,7 @@ import models.llama32_1b as M  # noqa: E402
 import models.fw_model as FW  # noqa: E402
 from models import vpu_softmax_attn as VA  # noqa: E402
 
-LN16 = np.load(os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "recommended.npz"), allow_pickle=True)["ln16"]
+LN16 = np.load(os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "golden_vectors.npz"), allow_pickle=True)["ln16"]
 
 
 def tile(x8):

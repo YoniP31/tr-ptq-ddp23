@@ -1,4 +1,4 @@
 [submodule "src/ips/tr_ptq"]
 	path = src/ips/tr_ptq
-	url = git@github.com:enics-labs/TR-PTQ.git
+	url = https://github.com/enics-labs/TR-PTQ.git
 	branch = tr-vpu_rtl

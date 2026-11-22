@@ -7,7 +7,8 @@ XBOX slot and runs the nonlinear operators of INT8 Llama inference (Llama-3.2-1B
 
 | Branch | Content |
 |---|---|
-| `llama-research` (frozen, tag `llama-freeze-20261121`) | Llama on the shared VPU: tiled RMSNorm, two-pass SwiGLU, softmax tile; see [docs/llama](docs/llama/overview.md) |
+| `main` | development continues here, starting from the frozen Llama design below |
+| `LLAMA-20261121` (frozen, tag `llama-freeze-20261121`) | Llama on the shared VPU: tiled RMSNorm, two-pass SwiGLU, softmax tile; see [docs/llama](docs/llama/overview.md). The design and results of the thesis |
 | `ISCAS-20261013` | frozen ViT-Tiny snapshot with the paper-era RTL; ViT, GELU and the MX variant live only there |
 
 ---

@@ -23,17 +23,12 @@ Run every script from the repository root with `python3`; each locates the root 
 
 ## Llama study (`scripts/llama32_1b/`)
 
-Usage, reproduction commands and results: [accuracy study](../docs/llama/accuracy-study.md). Golden vectors for a port:
-[handoff](../docs/llama/handoff.md).
+Reproduction commands: [reproduce](../docs/llama/reproduce.md); results: [accuracy study](../docs/llama/accuracy-study.md).
 
 | Script | Purpose |
 |---|---|
 | `gather_activations.py` | capture real activations once (cache is git-ignored) |
-| `ablate.py` | operator-level knob ablation |
-| `stage_ablation.py` | replace one pipeline stage by exact float |
 | `e2e_eval.py` | 16-layer logit check against fp16 |
-| `swiglu_gain_study.py` | SwiGLU row-gain realizations |
-| `calibrate_llama.py` | static activation scales |
 | `test_attn_int.py` | host test of the C integer attention helpers against `models/attn_int.py` |
 | `calibrate_fw.py` | static per-head Q/K/V scales for the firmware flow and the BOS K/V entries (`fw_scales.npz`) |
 | `export_fw_model.py` | packs the W8A8 model into the DDR image the firmware streams (`fw/model.bin`, layout JSON and header; git-ignored) |
@@ -43,14 +38,12 @@ Usage, reproduction commands and results: [accuracy study](../docs/llama/accurac
 | `gen_rom_sv.py` | the table modules of the frozen design as SystemVerilog (`sigma_rom`, the `rsq_unit` table) |
 | `prompts.py` | the short prompts of the operator-level study |
 | `ppl_prepare.py`, `ppl_ref.py`, `ppl_host_worker.sh` | WikiText-2 windows, fp16 / W8A8 reference perplexity, one host-build perplexity window per cluster job |
-| `export_oracle.py` | oracle files of the firmware dataflow (`data/llama32_1b/oracle/`) |
 | `calib_static_gain.py` | static per-layer SwiGLU gain exponents at a percentile (leave-one-out row 3b) |
 | `loo_report.py` | tables of the leave-one-out study |
 | `rms_round_check.py` | operator-level effect of the rounding in the RMSNorm apply |
 | `export_tables_sm_q46.py`, `sm_q46_check.py`, `sm_q46_report.py` | the Q4.6 ln-to-exp softmax variant (model only): tables, checks, report |
 | `test_fw_torch.py` | `models/fw_torch.py` against the per-token predictor `models/fw_model.py` on a short prompt: logits must be bit-identical |
-| `ablate_ppl.py` | WikiText-2 perplexity of every operator combination and single-stage probe in the firmware dataflow (needs a GPU for speed; `docs/llama/accuracy-study.md#operator-ablation-on-the-gpu`) |
-| `diag_rms.py` | error of the RMSNorm inverse-rms register per row, by mean-square index and by layer |
+| `ablate_ppl.py` | WikiText-2 perplexity of every operator combination and single-stage probe in the firmware dataflow (needs a GPU for speed; commands in `docs/llama/reproduce.md`) |
 
 ## Larger models (`scripts/llama_scale/`)
 

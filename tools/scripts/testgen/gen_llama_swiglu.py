@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate test data for apps/llama_swiglu_test from the golden package.
 
-Rows come from tools/data/llama32_1b/golden/recommended.npz (written by
+Rows come from tools/data/llama32_1b/golden/golden_vectors.npz (written by
 tools/scripts/llama32_1b/export_golden.py): real Llama FFN rows (n = 8192) and synthetic rows of other lengths,
 including a row whose gain hits the cap. Expected outputs are the bit-exact 12-bit results and the row gain e of the flow (vpu_ops.HW: symmetric 64-entry sigma, gain for 2047),
 computed here from the input rows.
@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from infra.emit import c_array, c_define, write_header  # noqa: E402
 import models.vpu_ops as O  # noqa: E402
 
-GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "recommended.npz")
+GOLDEN = os.path.join(ROOT, "tools", "data", "llama32_1b", "golden", "golden_vectors.npz")
 OUT = os.path.join(ROOT, "src", "ips", "pulpenix_sw", "apps", "llama_swiglu_test", "weights.h")
 
 REAL = [(1, 2)]                   # (layer, row): n = 8192, gain 2

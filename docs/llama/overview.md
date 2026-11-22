@@ -16,11 +16,11 @@ which trade area against accuracy, and which are not worth building.
    float as in its recipe) as the backbone.
 2. Replace one nonlinear operator at a time with a bit-level model of the VPU datapath and measure the damage on
    real captured activations and end to end (logit correlation against fp16). Attribute the error stage by stage.
-3. Fix the dominant causes in the shared blocks, keep the fixes that matter, drop the rest ([accuracy study](accuracy-study.md)).
+3. Fix the dominant causes in the shared blocks, keep the fixes that matter, drop the rest (the development is in the git history up to `62fd2df`).
 4. Implement the result in RTL, one block at a time, each against a C++ golden model that equals the Python reference
    ([hardware specification](hardware-spec.md)).
 5. Measure perplexity on WikiText-2 with a bit-exact GPU port of the firmware dataflow, find the remaining costs, and validate on larger models
-   with the same frozen tables ([accuracy study](accuracy-study.md)).
+   with the same frozen tables ([accuracy study](accuracy-study.md); commands in [reproduce](reproduce.md)).
 6. Synthesize and close timing; compare against dedicated and divider-based operator blocks ([synthesis results](synthesis-results.md),
    [operator comparison](standalone-comparison.md)); measure cycles ([cycle counts](cycle-counts.md)).
 
@@ -68,12 +68,12 @@ weights, not by the accelerator ([cycle counts](cycle-counts.md)).
 
 | Ref | Meaning |
 |---|---|
-| `llama-research` (this repository), tag `llama-freeze-20261121` | this work; the tag marks the frozen design and results |
+| `LLAMA-20261121` (this repository), tag `llama-freeze-20261121` | frozen: this work, the design and results of the thesis. `main` starts from it and carries later development |
 | tag `tr-vpu_rtl-LLAMA-20261121` (TR-PTQ) | the frozen RTL (`353d5e4` plus the removal of the MX variant) |
 | tag `tr-vpu_synthesis-LLAMA-20261121` (TR-PTQ) | the synthesis reports of the frozen RTL |
 | `ISCAS-20261013` (this repository) | frozen ViT-Tiny snapshot; its RTL submodule is pinned to the tag below. ViT, GELU, the paper's baselines and the MX variant live only there |
 | tag `tr-vpu_rtl-ISCAS-20261013` (TR-PTQ) | paper-era RTL (single-tile RMSNorm, GELU always built) |
 | tag `tr-vpu_synthesis-ISCAS-20261013` (TR-PTQ) | paper-era synthesis reports |
 
-`llama-research` carries no ViT code, data, documents or GELU hardware: the two works use different RTL, and the ISCAS
+`LLAMA-20261121` (and `main`) carry no ViT code, data, documents or GELU hardware: the two works use different RTL, and the ISCAS
 branch is the place to reproduce the paper.
