@@ -2,7 +2,7 @@
 
 Scope: what the RTL does for Llama, as built. Audience: RTL and firmware engineers.
 Status: verified against C++ golden models that equal the Python reference
-(`tools/models/vpu_ops.py`); RTL commit `56c819e` (branch `tr-vpu_rtl`).
+(`tools/models/vpu_ops.py`); RTL `353d5e4` (the frozen design, Q6.6 RMSNorm output code; branch `tr-vpu_rtl`).
 Port-level detail of every module: `src/ips/tr_ptq/docs/module_reference/`.
 
 ## Operators and host sequences
@@ -50,14 +50,14 @@ Probabilities are held on the output only while the command is in its done state
 | `mac_array_engine` (in the VPU) | accumulates the sum of squares across tiles | RMSNorm, softmax |
 | RMSNorm scale path | `mk = round(S >> (4 + log2N - 2))`, saturated to 16 bits, into the ln lane; `rsq_unit` reads a 2 x 32-entry, 12-bit table indexed by the lane's leading-one parity and top 5 mantissa bits and shifts by `(k + 1) >> 1`: `inv_rms` 12 bits unsigned with 8 fractional bits (no exp, no growth branch, no `recip_rom`) | RMSNorm |
 | `vec_mul_array_engine` | second operand 12 bits; results 20 bits | RMSNorm, SwiGLU |
-| `vecmul_out_cast` | 12-bit output (`vpu_data_out` is 12 bits wide); scale modes `011` softmax probabilities (unsigned saturate), `101` RMSNorm apply (shift 5), `110` SwiGLU apply (shifter first, then +1 and shift: round half up) | all |
+| `vecmul_out_cast` | 12-bit output (`vpu_data_out` is 12 bits wide); scale modes `011` softmax probabilities (unsigned saturate), `101` RMSNorm apply (shift 6, Q6.6 code), `110` SwiGLU apply (shifter first, then +1 and shift: round half up) | all |
 | `sigma_rom` | 64 entries x 7 bits on `abs(x) >> 1`, negative codes `64 - entry`: sigmoid in Q.6 for every int8 gate code | SwiGLU |
 | `scratch_a` | 12 bits per lane | SwiGLU |
 | `piped_max` | 20 bits, input selectable: softmax row max or `abs(silu*up)` | SwiGLU, softmax |
 | Controller | commands above, registers, gain function `e = max k in [-8,10] with 4*max*2^k <= 2047*2^10`, `sw_shift = 10 - e` registered | all |
 
 Row gain: real `ffn_h = y_code * up_scale / 2^e` (12-bit `y_code`). The cap `e <= 10` keeps the shift non-negative; real rows have
-`e` between 1 and 6 with the 12-bit code (between -3 and 2 with the earlier 8-bit code).
+`e` between 1 and 6 with the 12-bit code.
 
 ## Scope of the build
 
