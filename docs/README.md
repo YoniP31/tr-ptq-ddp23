@@ -15,6 +15,7 @@ Repository: tr-ptq-ddp23. Hardware environment: ddp23_pnx. Each page starts with
 | [llama/standalone-comparison.md](llama/standalone-comparison.md) | shared VPU against dedicated and divider-based operator blocks |
 | [llama/cycle-counts.md](llama/cycle-counts.md) | cycle counts of the firmware building blocks and a layer (RTL simulation), per-token estimate |
 | [llama/literature.md](llama/literature.md) | related work (papers read) and how our numbers compare |
+| [llama/firmware-workarounds.md](llama/firmware-workarounds.md) | cost of the BOS and gate-clip workarounds; revision of the 1B checkpoint |
 
 ## Platform
 
