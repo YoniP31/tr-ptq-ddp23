@@ -6,7 +6,7 @@ G = os.path.dirname(os.path.abspath(__file__))
 PNX = "/project/generic/users/yonatap/ws/ddp23_pulpenix/ddp23_pnx"
 EXP = "/project/test_project/users/yonatap/ws/TR-PTQ_runs/gated_io10/export"
 T = 16
-d = np.load(PNX + "/tools/data/llama32_1b/golden/recommended.npz", allow_pickle=True)
+d = np.load(PNX + "/tools/data/llama32_1b/golden/golden_vectors.npz", allow_pickle=True)
 def hexf(name, a):
     with open(f"{G}/{name}.hex", "w") as f:
         for v in np.asarray(a).reshape(-1): f.write("%02x\n" % (int(v) & 255))

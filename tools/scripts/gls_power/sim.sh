@@ -6,10 +6,10 @@ G=/project/test_project/users/yonatap/ws/TR-PTQ_runs/gls
 R=/project/test_project/users/yonatap/ws/TR-PTQ/tr-vpu_rtl
 E=/project/test_project/users/yonatap/ws/TR-PTQ_runs/gated_io10/export
 CELLS=$(grep -v '^//\|^--\|^$' /project/test_project/users/yonatap/ws/TR-PTQ/libraries/libraries.ARM65LP_SC.f | grep '\.v$')
-declare -A MOD=( [tr_rmsnorm]=tr_rmsnorm [tr_swiglu]=tr_swiglu [tr_softmax]=tr_softmax [vpu_rmsnorm]=tr_nonlinear_vpu [vpu_swiglu]=tr_nonlinear_vpu [vpu_softmax]=tr_nonlinear_vpu )
+declare -A MOD=( [tr_rmsnorm]=tr_rmsnorm [tr_swiglu]=tr_swiglu [tr_softmax]=tr_softmax [ibert_rmsnorm]=ibert_rmsnorm [ibert_swiglu]=ibert_swiglu [ibert_softmax]=ibert_softmax [vpu_rmsnorm]=tr_nonlinear_vpu [vpu_swiglu]=tr_nonlinear_vpu [vpu_softmax]=tr_nonlinear_vpu )
 for n in ${@:-tr_rmsnorm tr_swiglu tr_softmax vpu_rmsnorm vpu_swiglu vpu_softmax}; do
   m=${MOD[$n]}
-  if [ $m = tr_nonlinear_vpu ]; then f=$R/tb_soc/tr_nonlinear_vpu/tr_nonlinear_vpu_rmsnorm_energy.f; else f=$R/tb_baseline/tr_baseline/$m/${m}_energy.f; fi
+  if [ $m = tr_nonlinear_vpu ]; then f=$R/tb_soc/tr_nonlinear_vpu/tr_nonlinear_vpu_rmsnorm_energy.f; else case $m in ibert_*) f=$R/tb_baseline/ibert_baseline/$m/${m}_energy.f;; *) f=$R/tb_baseline/tr_baseline/$m/${m}_energy.f;; esac; fi
   RTL=$(grep '\.sv$' $f | grep -v '_tb\.sv' | sed "s|^\.\./|$R/|")
   for kind in rtl gate; do
     d=$G/run/$n/$kind; rm -rf $d; mkdir -p $d; cd $d

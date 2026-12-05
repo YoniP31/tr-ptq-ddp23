@@ -10,7 +10,7 @@ def window(tag):
 res={}
 print("%-12s %-5s %7s %7s %7s %7s %9s %8s"%("pilot","act","P uW","reg","logic","clock","cyc/tile","pJ/tile"))
 for op in ["rmsnorm","swiglu","softmax"]:
-    for d in ["tr","vpu"]:
+    for d in ["ibert","tr","vpu"]:
         for k in ["rtl","gate"]:
             tag=f"mt_{d}_{op}_{k}"; r=total(tag); W=window(tag); E=r["Subtotal"]*W/16/1000; res[(d,op,k)]=(r["Subtotal"],E)
             print("%-12s %-5s %7.0f %7.0f %7.0f %7.0f %9.1f %8.1f"%(d+"_"+op,k,r["Subtotal"],r["register"],r["logic"],r["clock"],W/3.3/16,E))
