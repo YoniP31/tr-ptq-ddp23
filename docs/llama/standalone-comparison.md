@@ -6,7 +6,8 @@ shared, clock-gated `tr_nonlinear_vpu`. Audience: thesis results chapter. All nu
 
 > **Power and energy:** the figures on this page come from RTL activity of one repeated tile. Netlist simulation with 16 consecutive tiles of real data ([gate-level power](gate-level-power.md))
 > refines them: energy per tile VPU / dedicated 2.8x (RMSNorm), 1.5x (SwiGLU) and 3.4x (softmax), against 2.7x, 1.8x and 3.7x below; absolute powers differ, and the published
-> VPU SwiGLU pilot was measured with a stale row gain. Area and timing on this page are unaffected.
+> VPU SwiGLU pilot was measured with a stale row gain. For the divider-based blocks, energy per tile `ibert_*` / `tr_*` is 15.8x, 6.7x and 9.0x on netlist activity (17.0x, 7.9x and 10.4x below), and
+> VPU / `ibert_*` is 0.17x, 0.22x and 0.38x (0.16x, 0.22x and 0.36x below). Area and timing on this page are unaffected.
 
 ## Setup
 
