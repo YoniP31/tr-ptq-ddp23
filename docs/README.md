@@ -13,6 +13,7 @@ Repository: tr-ptq-ddp23. Hardware environment: ddp23_pnx. Each page starts with
 | [llama/reproduce.md](llama/reproduce.md) | how to regenerate every result: commands, revisions, tools |
 | [llama/synthesis-results.md](llama/synthesis-results.md) | 65 nm timing, area, power, FPGA fit |
 | [llama/standalone-comparison.md](llama/standalone-comparison.md) | shared VPU against dedicated and divider-based operator blocks |
+| [llama/gate-level-power.md](llama/gate-level-power.md) | netlist-simulation power and energy: VPU against dedicated blocks, matmul dot engine, cost of sharing per token |
 | [llama/cycle-counts.md](llama/cycle-counts.md) | cycle counts of the firmware building blocks and a layer (RTL simulation), per-token estimate |
 | [llama/literature.md](llama/literature.md) | related work (papers read) and how our numbers compare |
 | [llama/firmware-workarounds.md](llama/firmware-workarounds.md) | cost of the BOS and gate-clip workarounds; revision of the 1B checkpoint |
